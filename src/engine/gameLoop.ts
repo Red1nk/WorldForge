@@ -259,8 +259,22 @@ export async function processPlayerTurn(params: {
   next.turn += 1;
   if (next.turn % 3 === 0) advanceTime(next, 1);
 
-  const currentLoc =
+  let currentLoc =
     next.locations.find((l) => l.id === next.currentLocationId) ?? next.locations[0];
+
+  // If the player explicitly walks/heads to a connected location by name, move them there seamlessly!
+  const lowerAct = playerAction.toLowerCase();
+  if (/\b(walk|head|go|travel|step|enter|visit|stroll|fly|launch|move)\b/.test(lowerAct)) {
+    const matchedExit = currentLoc.connectedIds
+      .map((id) => next.locations.find((l) => l.id === id))
+      .find((dest) => dest && lowerAct.includes(dest.name.toLowerCase()));
+    if (matchedExit) {
+      next.currentLocationId = matchedExit.id;
+      matchedExit.state = 'explored';
+      matchedExit.visitCount += 1;
+      currentLoc = matchedExit;
+    }
+  }
 
   // Record player message
   next.chronicle.push({
