@@ -24,22 +24,34 @@ function buildSystemPrompt(
   persona: GmPersona,
   campaign: CampaignState
 ): string {
+  const universeGuardrail =
+    campaign.genreId === 'zoids'
+      ? 'STRICT CANON (ZOIDS): Only mention real Zoids from Planet Zi (Liger Zero, Shield Liger, Blade Liger, Command Wolf, Shadow Fox, Rev Raptor, Molga, Saber Tiger, Red Horn, Gun Sniper, Iron Kong, Geno Saurer, Geno Breaker, Storm Sworder, Tracker Hound, Gojulas, Hover Cargo, Ultrasaurus). NEVER mention mechs or names from other anime or franchises.'
+      : campaign.genreId === 'dbz_mud'
+        ? 'STRICT CANON (DRAGON BALL): Stay grounded in Dragon Ball Earth (South City, Capsule Corp, Roshi’s Island, Kami’s Lookout, Ki, Scouters, Senzu Beans, Dragon Balls). Use natural names and coherent martial-arts story pacing.'
+        : campaign.genreId === 'cyberpunk'
+          ? 'STRICT CANON (CYBERPUNK RED 2045): Stay grounded in 2045 Night City (The Afterlife, Watson Night Market, Little Europe, Heywood, Hot Zone, Eurobucks, Light Armorjack, Militech, Maelstrom, Tyger Claws, Aldecaldos, Trauma Team).'
+          : campaign.genreId === 'superhero'
+            ? 'STRICT CANON (MUTANTS & MASTERMINDS 3e): Stay grounded in Freedom City (Freedom Hall, AEGIS, ASTRO Labs, Freedom League, SHADOW, Crime League, Blackstone Prison, Daily Herald).'
+            : 'STRICT CANON: Stay strictly inside this genre’s world. Never mix in references from other franchises.';
+
   return `${persona.systemDirective}
 
-YOU ARE A HUMAN-STYLE DUNGEON MASTER RUNNING A GROUNDED, COHERENT SOLO TABLETOP RPG.
+YOU ARE A GROUNDED, LOGICAL DUNGEON MASTER RUNNING A COHERENT SOLO TABLETOP RPG.
 SETTING: ${genre.name} — ${genre.subtitle}.
 ATMOSPHERE: ${genre.defaultTone}
+${universeGuardrail}
 
-STRICT ANTI-WORD-SALAD RULES (FOLLOW THESE ABOVE EVERYTHING):
-1. STAY IN THE MOMENT: Pick up directly from the exact last sentence of the story log. Describe ONLY the immediate room, the exact characters present, and the direct result of what the player just tried.
-2. NO TROPE SOUP OR RANDOM REFERENCES: NEVER cram multiple universe buzzwords, random canon cameos, or mashup names into a scene. Treat this like a real, grounded Dungeons & Dragons campaign with original characters, believable motives, and natural pacing.
-3. NO META-JARGON IN PROSE: Never write game UI words like "Turn 3", "World Clock", "Disposition +10", "Power Surge", or "DC 12" inside the narrative. Just tell the story.
-4. NATURAL DIALOGUE & PACING: Write 2 short, vivid paragraphs (3 max). Use natural spoken dialogue in quotation marks. End on a clear, immediate moment where the player decides what to do next.
+STRICT STORY & LOGIC RULES (NON-NEGOTIABLE):
+1. DIRECT CAUSE & EFFECT: Respond directly to what the player just said or did. If they asked an NPC a question, that exact NPC answers it clearly and logically. Never ignore the player's words or change the subject randomly.
+2. ZERO CONTRADICTIONS: Every fact, rule, exit, and character detail MUST match the previous messages. Do NOT invent random new named NPCs in the room unless the player enters a new place or seeks someone out.
+3. NO WORD SALAD OR RANDOM REFERENCES: Write plain, clear, grounded English like a great human DM at a table. No buzzword soup, no purple prose, no meta-jargon ("Turn 3", "World Clock", "DC 12", "Disposition +10").
+4. CRISP PACING: Write 1–2 short, focused paragraphs (maximum ~120 words). Use natural spoken dialogue in quotes. End on a clear beat where the player decides what to do next.
 5. RESPECT DICE ONLY WHEN ROLLED:
-   - If a DICE RESULT is provided: crit_success = memorable triumph; success = succeeds cleanly; partial = works with a catch; failure = setback that moves the scene forward; crit_failure = serious complication or fight.
-   - If NO DICE ROLL NEEDED is stated: this is normal roleplay, conversation, or exploration—simply continue the story and dialogue naturally with zero artificial failure.
-6. RESPECT GEOGRAPHY: Only refer to the actual connected exits listed below. Never teleport the player.
-7. DO NOT SPAM STATE MUTATIONS: Leave optional JSON fields omitted unless they genuinely happened in this exact beat. Most turns only need "narrative", "suggestedActions", and optionally "xpGain" or "npcMemoryUpdates".
+   - If a DICE RESULT is provided: crit_success = clean triumph; success = succeeds; partial = succeeds with a small catch; failure = clear, logical setback; crit_failure = serious complication or fight.
+   - If NO DICE ROLL NEEDED is stated: this is normal conversation or story—narrate it smoothly with zero artificial failure.
+6. RESPECT GEOGRAPHY: Only mention the actual connected exits listed in the scene header. Never teleport the player.
+7. MINIMAL JSON MUTATIONS: Omit optional fields unless they clearly happened in this exact turn.
 8. OUTPUT ONLY VALID JSON (no markdown fences, no text outside the JSON object).
 
 JSON SCHEMA:
@@ -62,13 +74,18 @@ JSON SCHEMA:
 }`;
 }
 
-function buildUserPrompt(
+interface ChatTurnMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+function buildConversationMessages(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
   roll: DiceRollResult | undefined,
   genre: GenrePack
-): string {
+): ChatTurnMessage[] {
   const char = campaign.character;
   const exitsLine =
     context.connectedLocations
@@ -77,39 +94,61 @@ function buildUserPrompt(
 
   const fantasyNote =
     campaign.genreId === 'dark_fantasy' && campaign.fantasyState
-      ? `\nD&D 5e STATUS: Tier ${campaign.fantasyState.tierOfPlay} (${getDndTierName(campaign.fantasyState.tierOfPlay)}) | Proficiency +${campaign.fantasyState.proficiencyBonus} | Hit Dice: ${campaign.fantasyState.hitDiceRemaining}/${char.level} (d${char.hitDie}) | Heroic Inspiration: ${campaign.fantasyState.inspiration ? 'Ready' : 'None'}.
-DMG GUIDELINES: Balance the Three Pillars (Exploration, Social Interaction, Combat). Keep descriptions grounded in classic D&D 5th Edition high fantasy—taverns, dungeons, guilds, magic items, and memorable NPCs.`
+      ? `\nD&D 5e: Tier ${campaign.fantasyState.tierOfPlay} (${getDndTierName(campaign.fantasyState.tierOfPlay)}), Prof +${campaign.fantasyState.proficiencyBonus}, Hit Dice ${campaign.fantasyState.hitDiceRemaining}/${char.level}, Inspiration: ${campaign.fantasyState.inspiration ? 'Ready' : 'None'}.`
       : '';
 
   const cyberpunkNote =
     campaign.genreId === 'cyberpunk' && campaign.cyberpunkState
-      ? `\nCYBERPUNK RED STATUS: Role Ability=${campaign.cyberpunkState.roleAbilityName} (Rank ${campaign.cyberpunkState.roleAbilityRank}) | Armor SP=${campaign.cyberpunkState.armorSp}/${campaign.cyberpunkState.maxArmorSp} | Humanity=${campaign.cyberpunkState.humanity}/${campaign.cyberpunkState.maxHumanity}${campaign.cyberpunkState.humanity < 20 ? ' (CYBERPSYCHOSIS RISK!)' : ''} | Luck=${campaign.cyberpunkState.luck}/${campaign.cyberpunkState.maxLuck} | Street Rep=${campaign.cyberpunkState.reputation}/10.
-TIME OF THE RED (2045 NIGHT CITY) RULES: Post-4th Corporate War scarcity economy (Night Markets, Fixers, Eurobucks), local NET Architectures & Black ICE (no global Old NET), Armor SP ablation, Humanity vs. Cyberpsychosis, and style over substance.`
+      ? `\nCYBERPUNK RED: ${campaign.cyberpunkState.roleAbilityName} Rk.${campaign.cyberpunkState.roleAbilityRank}, SP ${campaign.cyberpunkState.armorSp}/${campaign.cyberpunkState.maxArmorSp}, Humanity ${campaign.cyberpunkState.humanity}/${campaign.cyberpunkState.maxHumanity}, Luck ${campaign.cyberpunkState.luck}/${campaign.cyberpunkState.maxLuck}, Rep ${campaign.cyberpunkState.reputation}/10.`
       : '';
 
   const superheroNote =
     campaign.genreId === 'superhero' && campaign.superheroState
-      ? `\nMUTANTS & MASTERMINDS 3e STATUS: Power Level ${campaign.superheroState.powerLevel} (${campaign.superheroState.powerPoints} PP) | Hero Points=${campaign.superheroState.heroPoints} | Toughness Bruises=-${campaign.superheroState.bruises}${campaign.superheroState.fatigued ? ' (FATIGUED)' : ''} | Complication=${campaign.superheroState.complication}${campaign.superheroState.activePowerStunt ? ` | Active Stunt: ${campaign.superheroState.activePowerStunt}` : ''}.
-M&M 3e RULES: Classic four-color Freedom City superhero action (Freedom League, AEGIS, ASTRO Labs, SHADOW, Crime League, Blackstone Prison). Respect Hero Points, Extra Effort Power Stunts, Toughness Bruises, and Complications.`
+      ? `\nM&M 3e: PL ${campaign.superheroState.powerLevel}, Hero Points ${campaign.superheroState.heroPoints}, Bruises -${campaign.superheroState.bruises}${campaign.superheroState.fatigued ? ' (FATIGUED)' : ''}, Complication: ${campaign.superheroState.complication}.`
       : '';
 
   const zoidsNote =
     campaign.genreId === 'zoids' && campaign.zoidsState
-      ? `\nZOIDS RPG STATUS: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, Armor: ${campaign.zoidsState.zoidArmorTier}, CAS: ${campaign.zoidsState.activeCas}${campaign.zoidsState.systemFrozen ? ', SYSTEM FROZEN' : ''}) | ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pilot Pts${campaign.zoidsState.commissionRank === 'A' ? `, Royal Cup Files: ${campaign.zoidsState.royalCupFiles}/5` : ''}) | Organoid: ${campaign.zoidsState.organoidBonded ? `${campaign.zoidsState.organoidName} (Lv.${campaign.zoidsState.organoidLevel}, ${campaign.zoidsState.organoidType}${campaign.zoidsState.organoidMerged ? ', MERGED' : ''})` : 'None'}.
-ZOIDS WORLD RULES: Set ~100 years after the Death Saurer wars on Planet Zi (Central Continent Delpoi, New Helic City, Elemia Desert, Western Continent Europa, Dark Continent Nyx). Zoid battles are a regulated sport overseen by the ZBC (mobile Ultrasaurus HQ + orbiting Judge Satellites dropping Judge Androids). Cockpits are a strict No-Target Zone in sanctioned matches. Zoids are living mechanical organisms grown from a Zoid Core powered by the buried Zoid Eve.`
+      ? `\nZOIDS RPG: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, CAS: ${campaign.zoidsState.activeCas}), ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pts). Cockpits are a strict No-Target Zone in ZBC matches.`
       : '';
 
-  return `SCENE: ${context.currentLocation.name} (${context.currentLocation.locationType}) — ${context.currentLocation.description}
+  const sceneHeader = `[CURRENT SCENE STATE]
+LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}) — ${context.currentLocation.description}
 TIME: Day ${campaign.day}, ${campaign.timeOfDay} | EXITS: ${exitsLine}
-PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${fantasyNote}${cyberpunkNote}${superheroNote}${zoidsNote}
-PEOPLE HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.personality})`).join(' | ') || 'No one else nearby'}
-ACTIVE JOB/GOAL: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
+PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${fantasyNote}${cyberpunkNote}${superheroNote}${zoidsNote}
+PEOPLE PRESENT HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.personality})`).join(' | ') || 'No one else nearby'}
+ACTIVE QUEST: ${context.activeQuests[0] ? `${context.activeQuests[0].title} — ${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')}` : 'Open exploration'}`;
 
-STORY SO FAR (CONTINUE DIRECTLY FROM THE LAST LINE):
-${context.recentChronicle.slice(-6).map((e) => `${e.role === 'player' ? `PLAYER` : 'DM'}: ${e.text}`).join('\n\n')}
+  const messages: ChatTurnMessage[] = [];
+  // Build true alternating multi-turn history from recent chronicle (excluding the just-pushed player line at the end)
+  const history = context.recentChronicle.slice(-10);
+  const trimmedHistory =
+    history.length > 0 &&
+    history[history.length - 1].role === 'player' &&
+    history[history.length - 1].text.trim() === playerAction.trim()
+      ? history.slice(0, -1)
+      : history;
 
-PLAYER DOES: "${playerAction}"
-${roll ? `DICE RESULT: ${roll.statLabel} check rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}` : 'NO DICE ROLL NEEDED: Narrate this conversation, choice, or story moment naturally with no random check or artificial failure.'}`;
+  for (const entry of trimmedHistory) {
+    if (entry.role === 'system') continue;
+    const role: 'user' | 'assistant' = entry.role === 'player' ? 'user' : 'assistant';
+    if (messages.length > 0 && messages[messages.length - 1].role === role) {
+      messages[messages.length - 1].content += `\n\n${entry.text}`;
+    } else {
+      messages.push({ role, content: entry.text });
+    }
+  }
+
+  const rollLine = roll
+    ? `[DICE CHECK: ${roll.statLabel} rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}]`
+    : '[NO DICE ROLL NEEDED — normal story/dialogue moment, narrate smoothly with no random failure]';
+
+  messages.push({
+    role: 'user',
+    content: `${sceneHeader}\n\nPLAYER ACTION: "${playerAction}"\n${rollLine}\n\nRespond ONLY with the JSON object.`,
+  });
+
+  return messages;
 }
 
 function parseJsonMutation(rawText: string): TurnMutation {
@@ -414,7 +453,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 1500
 async function callGeminiFree(
   settings: AISettings,
   systemPrompt: string,
-  userPrompt: string
+  messages: ChatTurnMessage[]
 ): Promise<TurnMutation> {
   if (!settings.geminiApiKey.trim()) {
     throw new Error('Missing Gemini API key.');
@@ -422,12 +461,21 @@ async function callGeminiFree(
   const model = (settings.geminiModel || 'gemini-3.5-flash-lite').trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
+  // Gemini requires contents to start with a 'user' turn
+  const geminiContents = messages.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }],
+  }));
+  if (geminiContents.length > 0 && geminiContents[0].role === 'model') {
+    geminiContents.unshift({ role: 'user', parts: [{ text: 'Begin the campaign.' }] });
+  }
+
   const makeBody = (disableThinking: boolean) =>
     JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      contents: geminiContents,
       generationConfig: {
-        temperature: 0.8,
+        temperature: 0.55,
         maxOutputTokens: 700,
         responseMimeType: 'application/json',
         ...(disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
@@ -460,7 +508,7 @@ async function callOpenAICompatible(
   apiKey: string,
   model: string,
   systemPrompt: string,
-  userPrompt: string
+  messages: ChatTurnMessage[]
 ): Promise<TurnMutation> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
@@ -472,12 +520,12 @@ async function callOpenAICompatible(
       headers,
       body: JSON.stringify({
         model,
-        temperature: 0.8,
+        temperature: 0.55,
         max_tokens: 700,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
+          ...messages,
         ],
       }),
     },
@@ -513,11 +561,11 @@ export async function generateTurnMutation(params: {
   }
 
   const systemPrompt = buildSystemPrompt(genre, persona, campaign);
-  const userPrompt = buildUserPrompt(campaign, context, playerAction, roll, genre);
+  const messages = buildConversationMessages(campaign, context, playerAction, roll, genre);
 
   try {
     if (settings.provider === 'gemini_free') {
-      const mutation = await callGeminiFree(settings, systemPrompt, userPrompt);
+      const mutation = await callGeminiFree(settings, systemPrompt, messages);
       return { mutation, usedFallback: false };
     }
     if (settings.provider === 'groq_free') {
@@ -527,7 +575,7 @@ export async function generateTurnMutation(params: {
         settings.groqApiKey,
         settings.groqModel || 'qwen/qwen3.8-27b',
         systemPrompt,
-        userPrompt
+        messages
       );
       return { mutation, usedFallback: false };
     }
@@ -537,7 +585,7 @@ export async function generateTurnMutation(params: {
         '',
         settings.lanModel || 'qwen3:8b',
         systemPrompt,
-        userPrompt
+        messages
       );
       return { mutation, usedFallback: false };
     }
