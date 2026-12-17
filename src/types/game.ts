@@ -1,0 +1,520 @@
+export type GenreId =
+  | 'dark_fantasy'
+  | 'cyberpunk'
+  | 'scifi'
+  | 'cosmic_horror'
+  | 'post_apoc'
+  | 'western'
+  | 'superhero'
+  | 'historical_intrigue'
+  | 'noir_mystery'
+  | 'custom';
+
+export type GmPersonaId =
+  | 'irreverent_tavern'
+  | 'grimdark_brutal'
+  | 'epic_cinematic'
+  | 'dry_noir'
+  | 'chaotic_trickster';
+
+export type AIProviderId =
+  | 'offline_oracle'
+  | 'gemini_free'
+  | 'groq_free'
+  | 'lan_ollama'
+  | 'on_device_gguf';
+
+export interface GenreTheme {
+  bg: string;
+  surface: string;
+  surfaceElevated: string;
+  accent: string;
+  accentSoft: string;
+  secondary: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  danger: string;
+  success: string;
+  warning: string;
+}
+
+export interface StatDefinition {
+  key: string;
+  label: string;
+  shortLabel: string;
+  description: string;
+}
+
+export interface ResourceDefinition {
+  key: 'vitality' | 'energy' | 'signature';
+  label: string;
+  shortLabel: string;
+  color: string;
+  invertedDanger?: boolean; // e.g. Heat or Radiation where higher = worse
+}
+
+export interface ItemRarityMeta {
+  rarity: ItemRarity;
+  color: string;
+  label: string;
+}
+
+export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'mythic';
+export type ItemSlot = 'weapon' | 'armor' | 'accessory' | 'tool' | 'consumable' | 'material' | 'quest';
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  slot: ItemSlot;
+  rarity: ItemRarity;
+  description: string;
+  quantity: number;
+  equipped?: boolean;
+  statBonuses?: Record<string, number>;
+  healVitality?: number;
+  healEnergy?: number;
+  deltaSignature?: number;
+  damageBonus?: number;
+  armorBonus?: number;
+  value: number;
+  tags: string[];
+}
+
+export interface CraftingRecipe {
+  id: string;
+  name: string;
+  description: string;
+  ingredients: { materialName: string; count: number }[];
+  result: Omit<InventoryItem, 'id' | 'quantity' | 'equipped'>;
+}
+
+export interface RaceTemplate {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  statBonuses: Record<string, number>;
+  traits: string[];
+  bonusVitality?: number;
+  bonusEnergy?: number;
+}
+
+export interface ClassFeature {
+  level: number;
+  name: string;
+  description: string;
+  isSubclassFeature?: boolean;
+}
+
+export interface SubclassTemplate {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  features: ClassFeature[]; // features unlocked at Lv 3, 7, 11, 15, 18
+}
+
+export interface ClassTemplate {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  hitDie: 6 | 8 | 10 | 12;
+  primaryStats: string[];
+  statModifiers: Record<string, number>;
+  startingPerks: string[];
+  startingItems: Omit<InventoryItem, 'id'>[];
+  startingCurrency: number;
+  features: ClassFeature[]; // Lv 1..20 core class roadmap
+  subclasses: SubclassTemplate[]; // Unlocked at Level 3
+}
+
+export interface ArchetypeTemplate {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  statModifiers: Record<string, number>;
+  startingPerks: string[];
+  startingItems: Omit<InventoryItem, 'id'>[];
+  startingCurrency: number;
+}
+
+export interface EnemyTemplate {
+  id: string;
+  name: string;
+  tier: 1 | 2 | 3 | 4;
+  description: string;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  xpReward: number;
+  currencyReward: number;
+  abilities: string[];
+  lootTable: string[];
+}
+
+export interface DiscoveryTables {
+  regionPrefixes: string[];
+  regionNouns: string[];
+  locationTypes: { name: string; dangerRange: [number, number]; tags: string[] }[];
+  locationAdjectives: string[];
+  npcFirstNames: string[];
+  npcLastNames: string[];
+  npcRoles: string[];
+  npcQuirks: string[];
+  factionNames: { name: string; ethos: string }[];
+  rumorTemplates: string[];
+  loreTemplates: string[];
+  clockTemplates: { name: string; segments: number; consequence: string }[];
+  lootTemplates: Omit<InventoryItem, 'id' | 'quantity' | 'equipped'>[];
+  craftingRecipes: CraftingRecipe[];
+  enemies: EnemyTemplate[];
+}
+
+export interface GenrePack {
+  id: GenreId;
+  name: string;
+  subtitle: string;
+  icon: string; // Ionicons name
+  currencyName: string;
+  theme: GenreTheme;
+  stats: StatDefinition[];
+  resources: ResourceDefinition[];
+  archetypes: ArchetypeTemplate[];
+  defaultTone: string;
+  openingHook: string;
+  discovery: DiscoveryTables;
+}
+
+export interface GmPersona {
+  id: GmPersonaId;
+  name: string;
+  tagline: string;
+  systemDirective: string;
+  icon: string;
+}
+
+export interface StatusEffect {
+  id: string;
+  name: string;
+  type: 'buff' | 'debuff';
+  description: string;
+  turnsRemaining: number;
+  statModifier?: Record<string, number>;
+  vitalityPerTurn?: number;
+}
+
+export interface PlayerCharacter {
+  name: string;
+  raceId: string;
+  raceName: string;
+  racialTraits: string[];
+  archetypeId: string;
+  archetypeName: string;
+  subclassId?: string;
+  subclassName?: string;
+  hitDie: 6 | 8 | 10 | 12;
+  alignment?: string;
+  backstory: string;
+  level: number;
+  xp: number;
+  xpToNext: number;
+  unspentStatPoints: number;
+  pendingSubclassChoice: boolean;
+  unlockedFeatures: ClassFeature[];
+  stats: Record<string, number>;
+  vitality: number;
+  maxVitality: number;
+  energy: number;
+  maxEnergy: number;
+  signature: number;
+  maxSignature: number;
+  currency: number;
+  perks: string[];
+  statusEffects: StatusEffect[];
+  inventory: InventoryItem[];
+}
+
+export type DiscoveryState = 'rumored' | 'discovered' | 'explored';
+
+export interface WorldLocation {
+  id: string;
+  name: string;
+  region: string;
+  locationType: string;
+  description: string;
+  x: number; // 0..100 normalized map coord
+  y: number; // 0..100 normalized map coord
+  danger: number; // 1..5
+  state: DiscoveryState;
+  connectedIds: string[];
+  tags: string[];
+  secrets: string[];
+  discoveredSecrets: string[];
+  visitCount: number;
+  discoveredAtTurn: number;
+}
+
+export interface NpcMemory {
+  turn: number;
+  summary: string;
+  sentiment: 'positive' | 'neutral' | 'negative';
+}
+
+export interface WorldNpc {
+  id: string;
+  name: string;
+  role: string;
+  factionId?: string;
+  locationId: string;
+  personality: string;
+  appearance: string;
+  disposition: number; // -100 to +100
+  status: 'alive' | 'wounded' | 'missing' | 'dead';
+  memories: NpcMemory[];
+  discoveredAtTurn: number;
+}
+
+export interface WorldFaction {
+  id: string;
+  name: string;
+  ethos: string;
+  reputation: number; // -100 to +100
+  influence: number; // 1..10
+  discoveredAtTurn: number;
+}
+
+export interface QuestObjective {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+export interface WorldQuest {
+  id: string;
+  title: string;
+  giverNpcId?: string;
+  locationId?: string;
+  description: string;
+  status: 'active' | 'completed' | 'failed';
+  objectives: QuestObjective[];
+  rewardXp: number;
+  rewardCurrency: number;
+  discoveredAtTurn: number;
+}
+
+export interface WorldClock {
+  id: string;
+  name: string;
+  filled: number;
+  segments: number;
+  consequence: string;
+  triggered: boolean;
+  discoveredAtTurn: number;
+}
+
+export interface LoreEntry {
+  id: string;
+  title: string;
+  category: 'history' | 'rumor' | 'secret' | 'faction' | 'bestiary' | 'artifact';
+  content: string;
+  tags: string[];
+  discoveredAtTurn: number;
+}
+
+export interface DiceRollResult {
+  id: string;
+  formula: string;
+  statKey?: string;
+  statLabel?: string;
+  statModifier: number;
+  rawRolls: number[];
+  keptRoll: number;
+  total: number;
+  difficulty: number;
+  advantage?: 'advantage' | 'disadvantage' | 'normal';
+  outcome: 'crit_success' | 'success' | 'partial' | 'failure' | 'crit_failure';
+}
+
+export interface CombatEnemy {
+  id: string;
+  templateId: string;
+  name: string;
+  hp: number;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  intent: string;
+  abilities: string[];
+  xpReward: number;
+  currencyReward: number;
+  lootTable: string[];
+  stunnedTurns?: number;
+}
+
+export interface ActiveCombat {
+  id: string;
+  round: number;
+  enemies: CombatEnemy[];
+  playerDefending: boolean;
+  log: string[];
+  locationId: string;
+}
+
+export interface DiscoveryEventBadge {
+  type:
+    | 'location'
+    | 'npc'
+    | 'quest'
+    | 'lore'
+    | 'item'
+    | 'clock'
+    | 'reputation'
+    | 'combat'
+    | 'level_up'
+    | 'secret';
+  label: string;
+}
+
+export interface ChronicleEntry {
+  id: string;
+  turn: number;
+  day: number;
+  role: 'player' | 'gm' | 'system';
+  text: string;
+  roll?: DiceRollResult;
+  badges?: DiscoveryEventBadge[];
+  suggestedActions?: string[];
+  timestamp: number;
+}
+
+export interface CampaignState {
+  id: string;
+  title: string;
+  genreId: GenreId;
+  customGenreConfig?: {
+    name: string;
+    subtitle: string;
+    currencyName: string;
+    signatureResourceName: string;
+    worldPremise: string;
+    accentColor: string;
+  };
+  gmPersonaId: GmPersonaId;
+  turn: number;
+  day: number;
+  timeOfDay: 'Dawn' | 'Day' | 'Dusk' | 'Night';
+  currentLocationId: string;
+  character: PlayerCharacter;
+  locations: WorldLocation[];
+  npcs: WorldNpc[];
+  factions: WorldFaction[];
+  quests: WorldQuest[];
+  clocks: WorldClock[];
+  lore: LoreEntry[];
+  chronicle: ChronicleEntry[];
+  rollingSummary: string;
+  activeCombat: ActiveCombat | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AISettings {
+  provider: AIProviderId;
+  geminiApiKey: string;
+  geminiModel: string;
+  groqApiKey: string;
+  groqModel: string;
+  lanBaseUrl: string;
+  lanModel: string;
+  onDeviceModelId: string;
+  downloadedModels: string[];
+  difficulty: 'story' | 'balanced' | 'brutal';
+  enableHaptics: boolean;
+}
+
+export interface LocalModelSpec {
+  id: string;
+  name: string;
+  family: 'Gemma' | 'Qwen' | 'Llama' | 'Phi';
+  params: string;
+  sizeGb: number;
+  minRamGb: number;
+  quantization: string;
+  tagline: string;
+  huggingFaceRepo: string;
+  recommended?: boolean;
+}
+
+export interface DynamicContextSlice {
+  currentLocation: WorldLocation;
+  connectedLocations: WorldLocation[];
+  presentNpcs: WorldNpc[];
+  relevantNpcs: WorldNpc[];
+  activeQuests: WorldQuest[];
+  relevantFactions: WorldFaction[];
+  activeClocks: WorldClock[];
+  relevantLore: LoreEntry[];
+  recentChronicle: ChronicleEntry[];
+  rollingSummary: string;
+  estimatedTokens: number;
+}
+
+export interface TurnMutation {
+  narrative: string;
+  suggestedActions: string[];
+  vitalityDelta?: number;
+  energyDelta?: number;
+  signatureDelta?: number;
+  currencyDelta?: number;
+  xpGain?: number;
+  newLocations?: {
+    name: string;
+    locationType: string;
+    description: string;
+    danger: number;
+    state: DiscoveryState;
+    tags?: string[];
+    secret?: string;
+  }[];
+  newNpcs?: {
+    name: string;
+    role: string;
+    personality: string;
+    appearance: string;
+    disposition?: number;
+    memory?: string;
+  }[];
+  npcMemoryUpdates?: {
+    npcName: string;
+    memory: string;
+    dispositionDelta: number;
+  }[];
+  newQuest?: {
+    title: string;
+    description: string;
+    objectives: string[];
+  };
+  completeObjectiveText?: string;
+  newLore?: {
+    title: string;
+    category: LoreEntry['category'];
+    content: string;
+  };
+  newItemName?: string;
+  factionDelta?: {
+    factionName: string;
+    delta: number;
+  };
+  clockTickName?: string;
+  clockTickAmount?: number;
+  newClock?: {
+    name: string;
+    segments: number;
+    consequence: string;
+  };
+  triggerCombat?: boolean;
+  revealSecret?: boolean;
+}
