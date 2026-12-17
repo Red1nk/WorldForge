@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -76,7 +77,24 @@ export function PlayScreen({
 }) {
   const [input, setInput] = useState('');
   const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [keyboardPad, setKeyboardPad] = useState(0);
   const scrollRef = useRef<any>(null);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      if (Platform.OS === 'android') {
+        setKeyboardPad(e.endCoordinates?.height ? Math.max(0, e.endCoordinates.height) : 0);
+      }
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardPad(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const theme = genre.theme;
   const char = campaign.character;
   const currentLoc =
@@ -102,9 +120,12 @@ export function PlayScreen({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: theme.bg }]}
+      style={[
+        styles.container,
+        { backgroundColor: theme.bg, paddingBottom: Platform.OS === 'android' ? keyboardPad : 0 },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={80}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       {/* Top HUD */}
       <View style={[styles.hud, { backgroundColor: theme.surface, borderColor: theme.border }]}>

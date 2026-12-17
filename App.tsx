@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -49,6 +49,16 @@ function WorldForgeRoot() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [diceVisible, setDiceVisible] = useState(false);
   const [combatVisible, setCombatVisible] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -404,7 +414,8 @@ function WorldForgeRoot() {
             )}
           </View>
 
-          {/* Bottom Tab Bar */}
+          {/* Bottom Tab Bar (hidden while keyboard is open so typing stays cleanly visible) */}
+          {!keyboardOpen && (
           <View
             style={[
               styles.tabBar,
@@ -447,6 +458,7 @@ function WorldForgeRoot() {
               );
             })}
           </View>
+          )}
 
           <DiceTrayModal
             visible={diceVisible}

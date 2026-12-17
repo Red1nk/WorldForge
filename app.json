@@ -16,6 +16,7 @@
     "android": {
       "package": "com.worldforge.rpg",
       "versionCode": 1,
+      "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "backgroundColor": "#0B0D14",
         "foregroundImage": "./assets/android-icon-foreground.png",
