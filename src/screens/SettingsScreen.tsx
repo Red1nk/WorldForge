@@ -279,10 +279,10 @@ export function SettingsScreen({
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {[
-                'deepseek/deepseek-chat-v3-0324:free',
+                'openrouter/free',
+                'nvidia/nemotron-3-ultra-550b-a55b:free',
+                'deepseek/deepseek-chat-v3-0324',
                 'anthropic/claude-sonnet-4',
-                'openai/gpt-4o-mini',
-                'meta-llama/llama-3.3-70b-instruct:free',
               ].map((m) => (
                 <Pressable
                   key={m}
@@ -310,7 +310,7 @@ export function SettingsScreen({
             <TextInput
               value={settings.openRouterModel}
               onChangeText={(openRouterModel) => update({ openRouterModel })}
-              placeholder="deepseek/deepseek-chat-v3-0324:free"
+              placeholder="openrouter/free"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               autoCorrect={false}

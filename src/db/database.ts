@@ -56,6 +56,12 @@ function migrateSettings(raw: Partial<AISettings>): AISettings {
   if (merged.groqModel === 'llama-3.3-70b-versatile') {
     merged.groqModel = 'qwen/qwen3.8-27b';
   }
+  if (
+    merged.openRouterModel === 'deepseek/deepseek-chat-v3-0324:free' ||
+    merged.openRouterModel === 'meta-llama/llama-3.3-70b-instruct:free'
+  ) {
+    merged.openRouterModel = 'openrouter/free';
+  }
   return merged;
 }
 

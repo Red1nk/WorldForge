@@ -540,12 +540,14 @@ async function callOpenAICompatible(
   };
   if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
 
-  const makePayload = (withPenalties: boolean) =>
+  const isOpenRouter = url.includes('openrouter.ai');
+  const makePayload = (withExtras: boolean) =>
     JSON.stringify({
       model,
       temperature: 0.7,
-      max_tokens: 700,
-      ...(withPenalties ? { presence_penalty: 0.55, frequency_penalty: 0.45 } : {}),
+      max_tokens: 900,
+      ...(withExtras ? { presence_penalty: 0.55, frequency_penalty: 0.45 } : {}),
+      ...(withExtras && isOpenRouter ? { reasoning: { effort: 'none' } } : {}),
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -627,7 +629,7 @@ export async function generateTurnMutation(params: {
       const mutation = await callOpenAICompatible(
         'https://openrouter.ai/api/v1/chat/completions',
         settings.openRouterApiKey,
-        settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+        settings.openRouterModel || 'openrouter/free',
         systemPrompt,
         messages,
         { 'HTTP-Referer': 'https://github.com/Red1nk/WorldForge', 'X-Title': 'WorldForge RPG' }
@@ -733,7 +735,7 @@ Write a fresh, unhurried opening scene in JSON.`,
       mut = await callOpenAICompatible(
         'https://openrouter.ai/api/v1/chat/completions',
         settings.openRouterApiKey,
-        settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+        settings.openRouterModel || 'openrouter/free',
         systemPrompt,
         userMsg,
         { 'HTTP-Referer': 'https://github.com/Red1nk/WorldForge', 'X-Title': 'WorldForge RPG' }
@@ -821,7 +823,7 @@ export async function testAiConnection(settings: AISettings): Promise<{ ok: bool
     }
     if (settings.provider === 'openrouter') {
       if (!settings.openRouterApiKey.trim()) return { ok: false, message: 'Paste your OpenRouter API key first.' };
-      const model = (settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free').trim();
+      const model = (settings.openRouterModel || 'openrouter/free').trim();
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
