@@ -20,6 +20,8 @@ import {
   saveSettings,
 } from './src/db/database';
 import { getEffectiveGenrePack } from './src/engine/genres';
+import { generateDynamicOpening } from './src/engine/aiProviders';
+import { discoverNewNpc } from './src/engine/dynamicDiscovery';
 import { processPlayerTurn, restAtLocation, travelToLocation } from './src/engine/gameLoop';
 import { CombatActionType, resolveCombatTurn } from './src/engine/combat';
 import { craftRecipe, toggleEquipItem, useConsumableItem } from './src/engine/crafting';
@@ -133,6 +135,44 @@ function WorldForgeRoot() {
     await persistActive(created);
     setTab('play');
     setRoute('campaign');
+
+    // If a live AI provider is configured, craft a brand-new, unique opening scene tailored to this character
+    if (settings.provider !== 'offline_oracle' && settings.provider !== 'on_device_gguf') {
+      const effGenre = getEffectiveGenrePack(created);
+      setBusy(true);
+      try {
+        const opening = await generateDynamicOpening({
+          campaign: created,
+          genre: effGenre,
+          settings,
+        });
+        if (opening) {
+          const updated: CampaignState = JSON.parse(JSON.stringify(created));
+          if (updated.chronicle[0]) {
+            updated.chronicle[0].text = opening.narrative;
+            updated.chronicle[0].suggestedActions = opening.suggestedActions;
+          }
+          if (opening.newNpc && opening.newNpc.length > 0) {
+            const nn = opening.newNpc[0];
+            if (!updated.npcs.some((n) => n.name.toLowerCase() === nn.name.toLowerCase())) {
+              updated.npcs.push(
+                discoverNewNpc(effGenre, updated.currentLocationId, updated.factions, 1, {
+                  name: nn.name,
+                  role: nn.role,
+                  personality: nn.personality,
+                  appearance: nn.appearance,
+                  disposition: nn.disposition,
+                  memory: nn.memory,
+                })
+              );
+            }
+          }
+          await persistActive(updated);
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
   };
 
   const handleDeleteCampaign = async (id: string) => {

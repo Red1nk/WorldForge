@@ -623,6 +623,105 @@ export async function generateTurnMutation(params: {
   }
 }
 
+const OPENING_MOOD_SEEDS = [
+  'You have just arrived here after a long stretch on the road and are taking a quiet moment to get your bearings.',
+  'Weather is shifting outside—light rain, wind, or a crisp change in the air—making this spot feel lived-in and calm.',
+  'It is a busy local hour; people are coming and going with their own everyday business, paying you no special mind yet.',
+  'It is unusually quiet here right now, with only one or two locals tending to routine work nearby.',
+  'You are checking over your gear and supplies while watching the room settle into the rhythm of the hour.',
+  'A minor everyday detail catches your eye—a posted flyer, a half-heard remark, or a traveler passing through—without forcing you into anything.',
+  'You stopped here looking for a bite to eat, a drink, or a moment of rest before deciding where to go next.',
+  'The light of the hour casts long shadows across the space; everything feels wide open and unhurried.',
+];
+
+/**
+ * Generates a unique, non-linear, character-tailored opening scene via the live AI
+ * so no two campaigns in the same genre ever start the same way.
+ */
+export async function generateDynamicOpening(params: {
+  campaign: CampaignState;
+  genre: GenrePack;
+  settings: AISettings;
+}): Promise<{ narrative: string; suggestedActions: string[]; newNpc?: TurnMutation['newNpcs'] } | null> {
+  const { campaign, genre, settings } = params;
+  if (settings.provider === 'offline_oracle' || settings.provider === 'on_device_gguf') {
+    return null;
+  }
+  const loc =
+    campaign.locations.find((l) => l.id === campaign.currentLocationId) ?? campaign.locations[0];
+  const char = campaign.character;
+  const moodSeed = pickRandom(OPENING_MOOD_SEEDS);
+  const presentNpcs = campaign.npcs.filter((n) => n.locationId === loc.id);
+
+  const systemPrompt = `You are a grounded, human-style tabletop Dungeon Master opening a brand-new, non-linear sandbox campaign.
+SETTING: ${genre.name} — ${genre.subtitle}.
+ATMOSPHERE: ${genre.defaultTone}
+
+STRICT OPENING SCENE RULES:
+1. MAKE IT UNIQUE: Tailor this opening specifically to the player's character (${char.name}, ${char.raceName}${char.subraceName ? ` / ${char.subraceName}` : ''}, ${char.archetypeName}, ${char.alignment || 'Neutral'}) and the starting location (${loc.name}, ${campaign.timeOfDay}).
+2. ZERO RAILROADING: Do NOT shove a quest, bounty, emergency, or mission down the player's throat. Do NOT list all compass exits like a tour guide. Just establish ONE calm, grounded, atmospheric moment in this exact place.
+3. ONE BEAT ONLY: Write 2 short, vivid paragraphs (~80-110 words max). If someone is nearby, at most ONE person gives a natural, low-pressure greeting or is simply going about their business. End cleanly so the player decides what to say or do first.
+4. OUTPUT ONLY VALID JSON:
+{
+  "narrative": "2 short grounded paragraphs opening the campaign",
+  "suggestedActions": ["3 brief, open-ended roleplay ideas (e.g. look around, talk, step outside)"],
+  "newNpcs": [{ "name": "string", "role": "string", "personality": "string", "appearance": "string", "disposition": 0, "memory": "string" }] (ONLY if you introduced a new named local who isn't already listed)
+}`;
+
+  const userMsg: ChatTurnMessage[] = [
+    {
+      role: 'user',
+      content: `STARTING LOCATION: ${loc.name} (${loc.locationType}) — ${loc.description}
+TIME: Day 1, ${campaign.timeOfDay}
+PLAYER: ${char.name} (${char.raceName} ${char.archetypeName}) — Backstory: ${char.backstory}
+LOCALS ALREADY HERE: ${presentNpcs.map((n) => `${n.name} (${n.role})`).join(', ') || 'None yet — you may introduce one ordinary local if natural'}
+MOOD SEED: ${moodSeed}
+
+Write a fresh, unhurried opening scene in JSON.`,
+    },
+  ];
+
+  try {
+    let mut: TurnMutation | null = null;
+    if (settings.provider === 'gemini_free' && settings.geminiApiKey.trim()) {
+      mut = await callGeminiFree(settings, systemPrompt, userMsg);
+    } else if (settings.provider === 'groq_free' && settings.groqApiKey.trim()) {
+      mut = await callOpenAICompatible(
+        'https://api.groq.com/openai/v1/chat/completions',
+        settings.groqApiKey,
+        settings.groqModel || 'qwen/qwen3.8-27b',
+        systemPrompt,
+        userMsg
+      );
+    } else if (settings.provider === 'openrouter' && settings.openRouterApiKey.trim()) {
+      mut = await callOpenAICompatible(
+        'https://openrouter.ai/api/v1/chat/completions',
+        settings.openRouterApiKey,
+        settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+        systemPrompt,
+        userMsg,
+        { 'HTTP-Referer': 'https://github.com/Red1nk/WorldForge', 'X-Title': 'WorldForge RPG' }
+      );
+    } else if (settings.provider === 'lan_ollama' && settings.lanBaseUrl.trim()) {
+      mut = await callOpenAICompatible(
+        settings.lanBaseUrl.trim(),
+        '',
+        settings.lanModel || 'qwen3:8b',
+        systemPrompt,
+        userMsg
+      );
+    }
+    if (!mut?.narrative) return null;
+    return {
+      narrative: mut.narrative,
+      suggestedActions: mut.suggestedActions.slice(0, 3),
+      newNpc: mut.newNpcs,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function testAiConnection(settings: AISettings): Promise<{ ok: boolean; message: string }> {
   if (settings.provider === 'offline_oracle') {
     return { ok: true, message: 'Offline Procedural Oracle is active — zero internet or API key required.' };

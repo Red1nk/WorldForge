@@ -278,6 +278,12 @@ export function seedInitialCampaign(params: {
     locations.push(nbLoc);
   }
 
+  // Pick a randomized safe starting location from the world so no two campaigns always begin in the same room
+  const safeStarts = locations.filter((l) => l.danger <= 2 && l.state !== 'rumored');
+  const chosenStart = safeStarts.length > 0 ? pickRandom(safeStarts) : startLoc;
+  chosenStart.state = 'explored';
+  chosenStart.visitCount = 1;
+
   // Seed factions
   const factions: WorldFaction[] = genre.discovery.factionNames.slice(0, 3).map((f) => ({
     id: makeId('fac'),
@@ -288,7 +294,7 @@ export function seedInitialCampaign(params: {
     discoveredAtTurn: 1,
   }));
 
-  // Seed hand-crafted starting NPCs tied directly to the opening scene
+  // Seed world NPCs in the main hub (plus a local if starting elsewhere)
   const npcs: WorldNpc[] = bp.npcs.map((n, idx) => ({
     id: makeId('npc'),
     name: n.name,
@@ -303,25 +309,14 @@ export function seedInitialCampaign(params: {
     discoveredAtTurn: 1,
   }));
 
-  const firstNeighbor = locations[1] ?? startLoc;
-  const startQuest: WorldQuest = {
-    id: makeId('qst'),
-    title: bp.quest.title,
-    giverNpcId: npcs[0]?.id,
-    locationId: firstNeighbor.id,
-    description: bp.quest.description,
-    status: 'active',
-    objectives: bp.quest.objectives.map((text) => ({
-      id: makeId('obj'),
-      text,
-      completed: false,
-    })),
-    rewardXp: 150,
-    rewardCurrency: Math.max(45, Math.round(character.currency * 0.5)),
-    discoveredAtTurn: 1,
-  };
+  if (chosenStart.id !== startLoc.id) {
+    npcs.push(discoverNewNpc(genre, chosenStart.id, factions, 1));
+  }
 
-  const clockTpl = genre.discovery.clockTemplates[0];
+  // Open sandbox: no forced linear quest on Turn 1 (quests emerge organically from player choices!)
+  const startQuests: WorldQuest[] = [];
+
+  const clockTpl = pickRandom(genre.discovery.clockTemplates);
   const startClock: WorldClock = {
     id: makeId('clk'),
     name: clockTpl.name,
@@ -337,16 +332,24 @@ export function seedInitialCampaign(params: {
       id: makeId('lor'),
       title: `Chronicle of ${regionName}`,
       category: 'history',
-      content: genre.discovery.loreTemplates[0] ?? bp.storyArc.premise,
+      content: pickRandom(genre.discovery.loreTemplates) ?? bp.storyArc.premise,
       tags: [regionName.toLowerCase(), genre.id],
       discoveredAtTurn: 1,
     },
   ];
 
+  const startTime = pickRandom(['Dawn', 'Day', 'Dusk', 'Night'] as const);
+  const localNpc = npcs.find((n) => n.locationId === chosenStart.id);
   const introText =
-    genre.id === 'custom' && customGenreConfig?.worldPremise
-      ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
-      : bp.openingNarrative;
+    chosenStart.id === startLoc.id
+      ? genre.id === 'custom' && customGenreConfig?.worldPremise
+        ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
+        : bp.openingNarrative
+      : `${startTime} settles over ${chosenStart.name}. ${chosenStart.description}\n\n${
+          localNpc
+            ? `Nearby, ${localNpc.name} (${localNpc.role.toLowerCase()}) glances your way with a quiet nod before returning to their work.`
+            : 'No one is rushing you—the space is yours to take in.'
+        }`;
 
   const storyArc =
     genre.id === 'custom' && customGenreConfig?.worldPremise
@@ -362,15 +365,16 @@ export function seedInitialCampaign(params: {
     gmPersonaId,
     turn: 1,
     day: 1,
-    timeOfDay: 'Dusk',
-    currentLocationId: startLoc.id,
+    timeOfDay: startTime,
+    currentLocationId: chosenStart.id,
     character,
     locations,
     npcs,
     factions,
-    quests: [startQuest],
+    quests: startQuests,
     clocks: [startClock],
     lore,
+    storyEvents: [],
     chronicle: [
       {
         id: makeId('chr'),
@@ -379,15 +383,13 @@ export function seedInitialCampaign(params: {
         role: 'gm',
         text: introText,
         badges: [
-          { type: 'location', label: `Explored: ${startLoc.name}` },
-          { type: 'quest', label: `Quest: ${startQuest.title}` },
-          { type: 'clock', label: `Clock: ${startClock.name} (1/${startClock.segments})` },
+          { type: 'location', label: `Explored: ${chosenStart.name}` },
         ],
         suggestedActions: [...bp.openingSuggestions],
         timestamp: now,
       },
     ],
-    rollingSummary: `${character.name} (${character.raceName} ${character.archetypeName}) began at ${startLoc.name} in ${regionName}. ${storyArc.premise}`,
+    rollingSummary: `${character.name} (${character.raceName} ${character.archetypeName}) began at ${chosenStart.name} in ${regionName}.`,
     activeCombat: null,
     createdAt: now,
     updatedAt: now,
