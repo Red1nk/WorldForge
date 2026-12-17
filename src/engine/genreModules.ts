@@ -157,6 +157,7 @@ const ZOIDS_CHASSIS_LINES: Record<
 > = {
   zd_liger: { stages: ['Liger Zero', 'Liger Zero (Tuned)', 'Liger Zero Apex'], potential: 20, armor: 'Light' },
   zd_wolf: { stages: ['Command Wolf', 'Konig Wolf', 'Konig Wolf Mk-II'], potential: 17, armor: 'Standard' },
+  zd_shadowfox: { stages: ['Shadow Fox', 'Fire Fox', 'Shadow Fox Custom'], potential: 24, armor: 'Light' },
   zd_tyranno: { stages: ['Geno Saurer', 'Geno Breaker', 'Geno Breaker Jet'], potential: 22, armor: 'Enhanced' },
   zd_tiger: { stages: ['Saber Tiger', 'Lightning Saix', 'Lightning Saix BS'], potential: 19, armor: 'Standard' },
   zd_saurer: { stages: ['Gojulas', 'Gojulas The Ogre', 'Gojulas Giga'], potential: 18, armor: 'Heavy' },
