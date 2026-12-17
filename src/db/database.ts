@@ -53,6 +53,9 @@ function migrateSettings(raw: Partial<AISettings>): AISettings {
   if (merged.geminiModel === 'gemini-2.5-flash') {
     merged.geminiModel = 'gemini-3.5-flash-lite';
   }
+  if (merged.groqModel === 'llama-3.3-70b-versatile') {
+    merged.groqModel = 'qwen/qwen3.8-27b';
+  }
   return merged;
 }
 

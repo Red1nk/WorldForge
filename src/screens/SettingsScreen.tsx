@@ -213,10 +213,35 @@ export function SettingsScreen({
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
             <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {['qwen/qwen3.8-27b', 'openai/gpt-oss-20b'].map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => update({ groqModel: m })}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: settings.groqModel === m ? theme.accent : theme.bg,
+                      borderColor: settings.groqModel === m ? theme.accent : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: settings.groqModel === m ? '#090B10' : theme.textMuted,
+                      fontWeight: '800',
+                      fontSize: 11,
+                    }}
+                  >
+                    {m}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <TextInput
               value={settings.groqModel}
               onChangeText={(groqModel) => update({ groqModel })}
-              placeholder="llama-3.3-70b-versatile"
+              placeholder="qwen/qwen3.8-27b"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               autoCorrect={false}

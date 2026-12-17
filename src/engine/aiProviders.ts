@@ -528,7 +528,7 @@ export async function generateTurnMutation(params: {
       const mutation = await callOpenAICompatible(
         'https://api.groq.com/openai/v1/chat/completions',
         settings.groqApiKey,
-        settings.groqModel || 'llama-3.3-70b-versatile',
+        settings.groqModel || 'qwen/qwen3.8-27b',
         systemPrompt,
         userPrompt
       );
@@ -597,6 +597,7 @@ export async function testAiConnection(settings: AISettings): Promise<{ ok: bool
     }
     if (settings.provider === 'groq_free') {
       if (!settings.groqApiKey.trim()) return { ok: false, message: 'Paste your free Groq API key first.' };
+      const model = (settings.groqModel || 'qwen/qwen3.8-27b').trim();
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -604,13 +605,20 @@ export async function testAiConnection(settings: AISettings): Promise<{ ok: bool
           Authorization: `Bearer ${settings.groqApiKey.trim()}`,
         },
         body: JSON.stringify({
-          model: settings.groqModel || 'llama-3.3-70b-versatile',
+          model,
           max_tokens: 10,
           messages: [{ role: 'user', content: 'Reply OK.' }],
         }),
       });
-      if (!res.ok) return { ok: false, message: `Groq returned HTTP ${res.status}. Check your key.` };
-      return { ok: true, message: `Connected to Groq (${settings.groqModel})!` };
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errJson = await res.json();
+          detail = errJson?.error?.message ? ` — ${errJson.error.message.slice(0, 140)}` : '';
+        } catch {}
+        return { ok: false, message: `Groq HTTP ${res.status}${detail}` };
+      }
+      return { ok: true, message: `Connected to Groq (${model})!` };
     }
     if (settings.provider === 'lan_ollama') {
       const res = await fetch(settings.lanBaseUrl.trim(), {
