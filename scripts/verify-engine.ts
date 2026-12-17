@@ -81,7 +81,10 @@ async function main() {
     gmPersonaId: 'irreverent_tavern',
     character: freshChar,
   });
-  check(campaign.locations.length === 4, 'Should seed hub + 3 coherent starting neighbors');
+  check(df.name === 'Fantasy' && df.currencyName === 'Gold Pieces', 'Fantasy genre should use classic PHB/DMG naming and Gold Pieces');
+  check(dfClasses.length === 12, 'Fantasy genre should have all 12 official PHB classes');
+  check(campaign.locations.length === 10, 'Should seed classic 10-room Fantasy frontier');
+  check(!!campaign.fantasyState && campaign.fantasyState.proficiencyBonus === 2 && campaign.fantasyState.tierOfPlay === 1, 'Should seed D&D 5e Tier 1 & Prof +2 state');
   check(!!campaign.storyArc && campaign.storyArc.premise.length > 20, 'Should seed coherent Story Arc');
   const hub = campaign.locations[0];
   const northNode = campaign.locations[1];
@@ -123,12 +126,14 @@ async function main() {
   );
 
   // 5. Travel & Fog-of-War expansion
-  const targetLoc = campaign.locations.find((l) => l.id !== campaign.currentLocationId);
+  const targetLoc =
+    campaign.locations.find((l) => l.id !== campaign.currentLocationId && l.connectedIds.length <= 1) ??
+    campaign.locations.find((l) => l.id !== campaign.currentLocationId);
   if (!targetLoc) throw new Error('Should have another location to travel to');
   const beforeLocCount = campaign.locations.length;
   campaign = travelToLocation(campaign, targetLoc.id, df);
   check(campaign.currentLocationId === targetLoc.id, 'Should arrive at target location');
-  check(campaign.locations.length > beforeLocCount, 'Traveling to unvisited node should dynamically expand map');
+  check(campaign.locations.length > beforeLocCount, 'Traveling to unvisited frontier node should dynamically expand map');
   console.log(`✓ Travel expanded map from ${beforeLocCount} -> ${campaign.locations.length} nodes`);
 
   // 6. Combat encounter & resolution

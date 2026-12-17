@@ -3,6 +3,7 @@ import {
   DbzMudState,
   DiceRollResult,
   DynamicContextSlice,
+  FantasyDndState,
   GenrePack,
   GmPersona,
   TurnMutation,
@@ -164,7 +165,41 @@ const ZOIDS_CHASSIS_LINES: Record<
   zd_organoid: { stages: ['Shield Liger', 'Blade Liger', 'Blade Liger AB'], potential: 19, armor: 'Standard' },
 };
 
+export function getDndTierName(tier: 1 | 2 | 3 | 4): string {
+  if (tier === 1) return 'Local Hero';
+  if (tier === 2) return 'Hero of the Realm';
+  if (tier === 3) return 'Master of the Realm';
+  return 'Master of the World';
+}
+
+export function syncFantasyDndState(campaign: CampaignState): void {
+  if (campaign.genreId !== 'dark_fantasy') return;
+  const lvl = Math.max(1, campaign.character.level);
+  const prof = Math.floor((lvl - 1) / 4) + 2;
+  const tier: 1 | 2 | 3 | 4 = lvl <= 4 ? 1 : lvl <= 10 ? 2 : lvl <= 16 ? 3 : 4;
+  if (!campaign.fantasyState) {
+    const f: FantasyDndState = {
+      proficiencyBonus: prof,
+      tierOfPlay: tier,
+      inspiration: true,
+      hitDiceRemaining: lvl,
+      shortRestsTaken: 0,
+      longRestsTaken: 0,
+      attunedItems: [],
+    };
+    campaign.fantasyState = f;
+  } else {
+    campaign.fantasyState.proficiencyBonus = prof;
+    campaign.fantasyState.tierOfPlay = tier;
+    campaign.fantasyState.hitDiceRemaining = clamp(campaign.fantasyState.hitDiceRemaining, 0, lvl);
+  }
+}
+
 export function seedGenreModuleState(campaign: CampaignState): void {
+  if (campaign.genreId === 'dark_fantasy') {
+    syncFantasyDndState(campaign);
+  }
+
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
     const statSum = Object.values(campaign.character.stats).reduce((a, b) => a + b, 0);
     const basePl = Math.round(statSum * 10 + randInt(50, 150));
@@ -271,6 +306,16 @@ export function getDbzCombatBonus(campaign: CampaignState): {
 }
 
 export function onCombatVictoryModuleHook(campaign: CampaignState): string | null {
+  if (campaign.genreId === 'dark_fantasy') {
+    syncFantasyDndState(campaign);
+    const f = campaign.fantasyState!;
+    if (!f.inspiration) {
+      f.inspiration = true;
+      return `DMG Heroic Inspiration earned! (Tier ${f.tierOfPlay}: ${getDndTierName(f.tierOfPlay)}, Proficiency +${f.proficiencyBonus})`;
+    }
+    return `Encounter cleared (Tier ${f.tierOfPlay}: ${getDndTierName(f.tierOfPlay)}, Proficiency +${f.proficiencyBonus}).`;
+  }
+
   if (campaign.genreId === 'dbz_mud' && campaign.dbzState) {
     const boost = Math.round(campaign.dbzState.powerLevel * 0.14 + randInt(40, 120));
     campaign.dbzState.powerLevel += boost;
@@ -679,6 +724,138 @@ export function runZoidsOracle(
       ? `${z.organoidMerged ? 'Disengage' : 'Activate'} Organoid Merge (${z.organoidName})`
       : 'Search ruins for an Organoid capsule',
     z.systemFrozen ? 'Use Zoid Tool Kit to clear System Freeze' : 'Field Repair & Vent Core Heat',
+  ];
+  return mutation;
+}
+
+/**
+ * Bespoke Offline D&D 5e (PHB + DMG) Dungeon Master Oracle for Fantasy.
+ */
+export function runFantasyDndOracle(
+  campaign: CampaignState,
+  context: DynamicContextSlice,
+  playerAction: string,
+  roll: DiceRollResult,
+  genre: GenrePack,
+  _persona: GmPersona
+): TurnMutation {
+  syncFantasyDndState(campaign);
+  const f = campaign.fantasyState!;
+  const char = campaign.character;
+  const lower = playerAction.toLowerCase();
+  const loc = context.currentLocation;
+  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll.outcome === 'partial';
+
+  const mutation: TurnMutation = {
+    narrative: '',
+    suggestedActions: [],
+    xpGain: isSuccess ? 30 : isPartial ? 18 : 10,
+  };
+
+  // 1. PHB SHORT REST (Spend Hit Die)
+  if (/(short rest|catch breath|hit die|hit dice)/.test(lower)) {
+    if (f.hitDiceRemaining > 0) {
+      f.hitDiceRemaining -= 1;
+      f.shortRestsTaken += 1;
+      const conMod = Math.floor(((char.stats.grit ?? 10) - 10) / 2);
+      const heal = Math.max(4, randInt(1, char.hitDie) + conMod + f.proficiencyBonus);
+      mutation.vitalityDelta = heal;
+      mutation.energyDelta = Math.max(6, Math.round(char.maxEnergy * 0.45));
+      mutation.xpGain = 5;
+      mutation.narrative = `You take a **Short Rest** at ${loc.name}, binding wounds and spending 1 Hit Die (d${char.hitDie}).\n\nYou recover **+${heal} Hit Points** and recharge Short-Rest focus (${f.hitDiceRemaining}/${char.level} Hit Dice remaining).`;
+    } else {
+      mutation.xpGain = 0;
+      mutation.narrative = `You catch your breath at ${loc.name}, but you have **0 Hit Dice** remaining—take a **Long Rest** to recover your full strength and Hit Dice.`;
+    }
+  }
+  // 2. PHB LONG REST (Full HP, Spell Slots, Half Hit Dice)
+  else if (/(long rest|make camp|sleep|inn room)/.test(lower)) {
+    f.longRestsTaken += 1;
+    f.hitDiceRemaining = Math.min(char.level, f.hitDiceRemaining + Math.max(1, Math.floor(char.level / 2)));
+    mutation.vitalityDelta = 999;
+    mutation.energyDelta = 999;
+    mutation.xpGain = 10;
+    mutation.narrative = `You settle in for a full **Long Rest** at ${loc.name}. By dawn, your **Hit Points** and **Spell Slots / Focus** are completely restored, and you recover Hit Dice (${f.hitDiceRemaining}/${char.level} ready).`;
+  }
+  // 3. DMG HEROIC INSPIRATION
+  else if (/(inspiration|heroic surge)/.test(lower)) {
+    if (f.inspiration) {
+      f.inspiration = false;
+      mutation.energyDelta = 10;
+      mutation.signatureDelta = 15;
+      mutation.xpGain = 35;
+      mutation.narrative = `You spend your **Heroic Inspiration**! Your resolve sharpens (+10 Focus, Advantage momentum) as you size up ${loc.name} with clear eyes.`;
+    } else {
+      mutation.narrative = `You don’t currently hold **Heroic Inspiration**—earn it by overcoming encounters or rolling a critical success on bold deeds.`;
+    }
+  }
+  // 4. EXPLORATION / DUNGEON SEARCH / LOOT (DMG Pillar 1)
+  else if (/(search|inspect|investigate|explore|loot|chest|secret|track|scout)/.test(lower)) {
+    if (isSuccess) {
+      const loot = pickRandom(genre.discovery.lootTemplates);
+      mutation.newItemName = loot.name;
+      mutation.currencyDelta = randInt(15, 45) * f.tierOfPlay;
+      if (roll.outcome === 'crit_success') f.inspiration = true;
+      if (Math.random() < 0.45) {
+        const newType = pickRandom(genre.discovery.locationTypes);
+        const newName = `${pickRandom(genre.discovery.locationAdjectives)} ${newType.name}`;
+        mutation.newLocations = [
+          {
+            name: newName,
+            locationType: newType.name,
+            description: `Charted while exploring beyond ${loc.name}.`,
+            danger: randInt(newType.dangerRange[0], newType.dangerRange[1]),
+            state: 'discovered',
+          },
+        ];
+        mutation.narrative = `Your keen search of ${loc.name} pays off! You uncover **${loot.name}** along with **${mutation.currencyDelta} Gold Pieces**, and spot a weathered trail leading toward **${newName}**.`;
+      } else {
+        mutation.narrative = `You carefully examine ${loc.name}, checking loose flagstones and shadowed alcoves. Hidden inside an ironbound satchel you recover **${loot.name}** and **${mutation.currencyDelta} Gold Pieces**!`;
+      }
+    } else {
+      mutation.triggerCombat = loc.danger >= 2 && Math.random() < 0.6;
+      mutation.narrative = mutation.triggerCombat
+        ? `As you probe the shadows of ${loc.name}, a tripwire snaps—hostile monsters lunge out to ambush you! Roll for Initiative!`
+        : `You scour ${loc.name} carefully, finding fresh tracks and signs of recent passage, though nothing of value sits in the open.`;
+    }
+  }
+  // 5. COMBAT / CHALLENGE (DMG Pillar 3)
+  else if (/(attack|fight|ambush|charge|clear|hunt|battle)/.test(lower)) {
+    mutation.triggerCombat = true;
+    mutation.narrative = `Steel rings clear of its scabbard at ${loc.name}! Roll for Initiative—your foes move to engage!`;
+  }
+  // 6. SOCIAL INTERACTION (DMG Pillar 2)
+  else {
+    const npc = context.presentNpcs[0];
+    if (npc) {
+      mutation.npcMemoryUpdates = [
+        { npcName: npc.name, memory: `Spoke with Lv.${char.level} ${char.archetypeName} at ${loc.name}.`, dispositionDelta: isSuccess ? 12 : -4 },
+      ];
+      mutation.narrative = `${npc.name} (${npc.role}) listens closely and leans in. "${pickRandom(genre.discovery.rumorTemplates)}"`;
+      if (isSuccess) mutation.currencyDelta = randInt(10, 30);
+    } else {
+      const fName = `${pickRandom(genre.discovery.npcFirstNames)} ${pickRandom(genre.discovery.npcLastNames)}`;
+      const role = pickRandom(genre.discovery.npcRoles);
+      mutation.newNpcs = [
+        {
+          name: fName,
+          role,
+          personality: `Seasoned ${role.toLowerCase()} who ${pickRandom(genre.discovery.npcQuirks)}.`,
+          appearance: `Travel-worn cloak and sturdy boots at ${loc.name}.`,
+          disposition: 10,
+          memory: `Met you at ${loc.name}.`,
+        },
+      ];
+      mutation.narrative = `A ${role.toLowerCase()} named **${fName}** steps out along the path at ${loc.name}, nodding toward your gear and asking what brings a Tier ${f.tierOfPlay} adventurer this way.`;
+    }
+  }
+
+  mutation.suggestedActions = [
+    'Search the area for clues, traps, and treasure',
+    context.presentNpcs[0] ? `Talk to ${context.presentNpcs[0].name} about local leads` : 'Scout the trail ahead',
+    f.hitDiceRemaining > 0 ? `Take a Short Rest (${f.hitDiceRemaining}/${char.level} Hit Dice)` : 'Take a Long Rest to recover',
+    'Draw steel and sweep the area for monsters',
   ];
   return mutation;
 }

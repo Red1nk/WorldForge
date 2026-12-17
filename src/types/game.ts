@@ -450,6 +450,16 @@ export interface StoryArc {
   openThreads: string[];
 }
 
+export interface FantasyDndState {
+  proficiencyBonus: number; // +2 (Lv1-4), +3 (Lv5-8), +4 (Lv9-12), +5 (Lv13-16), +6 (Lv17-20)
+  tierOfPlay: 1 | 2 | 3 | 4; // DMG Tiers: Local Heroes, Heroes of the Realm, Masters of the Realm, Masters of the World
+  inspiration: boolean; // PHB/DMG Heroic Inspiration
+  hitDiceRemaining: number; // PHB Short Rest Hit Dice
+  shortRestsTaken: number;
+  longRestsTaken: number;
+  attunedItems: string[]; // DMG max 3 attuned magic items
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -463,6 +473,7 @@ export interface CampaignState {
     accentColor: string;
   };
   storyArc?: StoryArc;
+  fantasyState?: FantasyDndState;
   dbzState?: DbzMudState;
   zoidsState?: ZoidsZiState;
   gmPersonaId: GmPersonaId;

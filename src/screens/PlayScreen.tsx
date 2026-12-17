@@ -13,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
-import { getEffectiveDbzPowerLevel } from '../engine/genreModules';
+import { getDndTierName, getEffectiveDbzPowerLevel } from '../engine/genreModules';
 import { getCompassDirection } from '../engine/worldBlueprints';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
@@ -160,6 +160,51 @@ export function PlayScreen({
             compact
           />
         </View>
+
+        {campaign.fantasyState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                TIER {campaign.fantasyState.tierOfPlay} ({getDndTierName(campaign.fantasyState.tierOfPlay)}) · Prof +{campaign.fantasyState.proficiencyBonus}
+              </Text>
+              <Text style={{ color: campaign.fantasyState.inspiration ? theme.accent : theme.textMuted, fontSize: 11, fontWeight: '800' }}>
+                HD: {campaign.fantasyState.hitDiceRemaining}/{campaign.character.level} · {campaign.fantasyState.inspiration ? '★ Inspired' : 'No Insp.'}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Take a Short Rest and spend a Hit Die')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.success }]}>Short Rest</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Take a Long Rest to recover HP and Spell Slots')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Long Rest</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Search the area for clues, secret doors, and treasure')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Search</Text>
+              </Pressable>
+              {campaign.fantasyState.inspiration && (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Spend Heroic Inspiration for a heroic surge')}
+                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Inspire</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
 
         {campaign.dbzState && (
           <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
