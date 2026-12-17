@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, GenreId, GmPersonaId } from '../types/game';
 import { GENRE_PACKS, getGenrePack } from '../engine/genres';
@@ -24,6 +24,19 @@ export function NewCampaignScreen({
   onCreated: (campaign: CampaignState) => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step > 1) {
+        setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4 | 5) : 1));
+        return true;
+      }
+      onCancel();
+      return true;
+    });
+    return () => sub.remove();
+  }, [step, onCancel]);
   const [genreId, setGenreId] = useState<GenreId>('dark_fantasy');
   const [raceIdx, setRaceIdx] = useState(0);
   const [subraceIdx, setSubraceIdx] = useState(0);

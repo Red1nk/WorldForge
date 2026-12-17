@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -60,6 +60,38 @@ function WorldForgeRoot() {
       setCampaigns(loadedCampaigns);
     })();
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (diceVisible) {
+        setDiceVisible(false);
+        return true;
+      }
+      if (combatVisible) {
+        setCombatVisible(false);
+        return true;
+      }
+      if (route === 'settings_global') {
+        setRoute('home');
+        return true;
+      }
+      if (route === 'campaign') {
+        if (tab !== 'play') {
+          setTab('play');
+          return true;
+        }
+        setRoute('home');
+        return true;
+      }
+      if (route === 'new_campaign') {
+        setRoute('home');
+        return true;
+      }
+      return false; // On home screen, allow Android to exit normally
+    });
+    return () => sub.remove();
+  }, [diceVisible, combatVisible, route, tab]);
 
   const genre = useMemo(
     () => (activeCampaign ? getEffectiveGenrePack(activeCampaign) : null),
