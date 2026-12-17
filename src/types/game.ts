@@ -21,6 +21,7 @@ export type AIProviderId =
   | 'offline_oracle'
   | 'gemini_free'
   | 'groq_free'
+  | 'openrouter'
   | 'lan_ollama'
   | 'on_device_gguf';
 
@@ -481,6 +482,13 @@ export interface SuperheroMnMState {
   activePowerStunt: string | null;
 }
 
+export interface StoryEventEntry {
+  turn: number;
+  day: number;
+  location: string;
+  summary: string;
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -512,6 +520,7 @@ export interface CampaignState {
   clocks: WorldClock[];
   lore: LoreEntry[];
   chronicle: ChronicleEntry[];
+  storyEvents?: StoryEventEntry[];
   rollingSummary: string;
   activeCombat: ActiveCombat | null;
   createdAt: number;
@@ -524,6 +533,8 @@ export interface AISettings {
   geminiModel: string;
   groqApiKey: string;
   groqModel: string;
+  openRouterApiKey: string;
+  openRouterModel: string;
   lanBaseUrl: string;
   lanModel: string;
   onDeviceModelId: string;
@@ -562,6 +573,7 @@ export interface DynamicContextSlice {
 export interface TurnMutation {
   narrative: string;
   suggestedActions: string[];
+  eventSummary?: string;
   vitalityDelta?: number;
   energyDelta?: number;
   signatureDelta?: number;

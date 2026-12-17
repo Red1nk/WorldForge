@@ -42,8 +42,14 @@ const PROVIDERS: { id: AIProviderId; title: string; subtitle: string; badge: str
   {
     id: 'groq_free',
     title: 'Groq Cloud (Free API)',
-    subtitle: 'Fast, gritty Llama 3.3 70B. Free key from console.groq.com.',
+    subtitle: 'Ultra-fast Qwen 3.8 27B / GPT-OSS. Free key from console.groq.com.',
     badge: '$0 · FAST',
+  },
+  {
+    id: 'openrouter',
+    title: 'OpenRouter (Claude / DeepSeek / Free)',
+    subtitle: 'One key for Claude Sonnet, DeepSeek V3, ChatGPT, Grok & free big models (openrouter.ai).',
+    badge: 'TOP RP',
   },
   {
     id: 'lan_ollama',
@@ -242,6 +248,69 @@ export function SettingsScreen({
               value={settings.groqModel}
               onChangeText={(groqModel) => update({ groqModel })}
               placeholder="qwen/qwen3.8-27b"
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+              style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
+            />
+          </View>
+        )}
+
+        {settings.provider === 'openrouter' && (
+          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+            <Text style={[styles.section, { color: theme.accent }]}>OPENROUTER SETUP (CLAUDE / DEEPSEEK / FREE)</Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              Paste your key from openrouter.ai/keys (free models end in :free)
+            </Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>API Key</Text>
+            <TextInput
+              value={settings.openRouterApiKey}
+              onChangeText={(openRouterApiKey) => update({ openRouterApiKey })}
+              placeholder="sk-or-v1-..."
+              placeholderTextColor={theme.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+              style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
+            />
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {[
+                'deepseek/deepseek-chat-v3-0324:free',
+                'anthropic/claude-sonnet-4',
+                'openai/gpt-4o-mini',
+                'meta-llama/llama-3.3-70b-instruct:free',
+              ].map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => update({ openRouterModel: m })}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: settings.openRouterModel === m ? theme.accent : theme.bg,
+                      borderColor: settings.openRouterModel === m ? theme.accent : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: settings.openRouterModel === m ? '#090B10' : theme.textMuted,
+                      fontWeight: '800',
+                      fontSize: 10,
+                    }}
+                  >
+                    {m}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              value={settings.openRouterModel}
+              onChangeText={(openRouterModel) => update({ openRouterModel })}
+              placeholder="deepseek/deepseek-chat-v3-0324:free"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               autoCorrect={false}

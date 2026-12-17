@@ -22,8 +22,15 @@ import { getCompassDirection } from './worldBlueprints';
 function buildSystemPrompt(
   genre: GenrePack,
   persona: GmPersona,
-  campaign: CampaignState
+  campaign: CampaignState,
+  context: DynamicContextSlice
 ): string {
+  const char = campaign.character;
+  const exitsLine =
+    context.connectedLocations
+      .map((l) => `(${getCompassDirection(context.currentLocation, l)}) ${l.name}`)
+      .join(', ') || 'None';
+
   const universeGuardrail =
     campaign.genreId === 'zoids'
       ? 'STRICT CANON (ZOIDS): Only mention real Zoids from Planet Zi (Liger Zero, Shield Liger, Blade Liger, Command Wolf, Shadow Fox, Rev Raptor, Molga, Saber Tiger, Red Horn, Gun Sniper, Iron Kong, Geno Saurer, Geno Breaker, Storm Sworder, Tracker Hound, Gojulas, Hover Cargo, Ultrasaurus). NEVER mention mechs or names from other anime or franchises.'
@@ -35,41 +42,71 @@ function buildSystemPrompt(
             ? 'STRICT CANON (MUTANTS & MASTERMINDS 3e): Stay grounded in Freedom City (Freedom Hall, AEGIS, ASTRO Labs, Freedom League, SHADOW, Crime League, Blackstone Prison, Daily Herald).'
             : 'STRICT CANON: Stay strictly inside this genre’s world. Never mix in references from other franchises.';
 
+  const genreStateLine =
+    campaign.genreId === 'dark_fantasy' && campaign.fantasyState
+      ? `D&D 5e: Tier ${campaign.fantasyState.tierOfPlay} (${getDndTierName(campaign.fantasyState.tierOfPlay)}), Prof +${campaign.fantasyState.proficiencyBonus}, Hit Dice ${campaign.fantasyState.hitDiceRemaining}/${char.level}, Inspiration: ${campaign.fantasyState.inspiration ? 'Ready' : 'None'}.`
+      : campaign.genreId === 'cyberpunk' && campaign.cyberpunkState
+        ? `CYBERPUNK RED: ${campaign.cyberpunkState.roleAbilityName} Rk.${campaign.cyberpunkState.roleAbilityRank}, SP ${campaign.cyberpunkState.armorSp}/${campaign.cyberpunkState.maxArmorSp}, Humanity ${campaign.cyberpunkState.humanity}/${campaign.cyberpunkState.maxHumanity}, Luck ${campaign.cyberpunkState.luck}/${campaign.cyberpunkState.maxLuck}, Rep ${campaign.cyberpunkState.reputation}/10.`
+        : campaign.genreId === 'superhero' && campaign.superheroState
+          ? `M&M 3e: PL ${campaign.superheroState.powerLevel}, Hero Points ${campaign.superheroState.heroPoints}, Bruises -${campaign.superheroState.bruises}${campaign.superheroState.fatigued ? ' (FATIGUED)' : ''}, Complication: ${campaign.superheroState.complication}.`
+          : campaign.genreId === 'zoids' && campaign.zoidsState
+            ? `ZOIDS RPG: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, CAS: ${campaign.zoidsState.activeCas}), ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pts). Cockpits are a strict No-Target Zone in ZBC matches.`
+            : '';
+
+  const recentEvents = (campaign.storyEvents ?? [])
+    .slice(-15)
+    .map((e) => `- Day ${e.day} (${e.location}): ${e.summary}`)
+    .join('\n');
+
+  const npcsHere =
+    context.presentNpcs
+      .map((n) => {
+        const lastMem = n.memories[n.memories.length - 1]?.summary;
+        return `${n.name} (${n.role}; ${n.personality}${lastMem ? `; remembers: ${lastMem}` : ''})`;
+      })
+      .join(' | ') || 'No one else nearby';
+
   return `${persona.systemDirective}
 
-YOU ARE A GROUNDED, LOGICAL DUNGEON MASTER RUNNING A COHERENT SOLO TABLETOP RPG.
+YOU ARE A GROUNDED, RESPONSIVE DUNGEON MASTER RUNNING AN EVENT-DRIVEN SOLO TABLETOP RPG.
 SETTING: ${genre.name} — ${genre.subtitle}.
-ATMOSPHERE: ${genre.defaultTone}
 ${universeGuardrail}
 
-STRICT STORY & LOGIC RULES (NON-NEGOTIABLE):
-1. DIRECT CAUSE & EFFECT: Respond directly to what the player just said or did. If they asked an NPC a question, that exact NPC answers it clearly and logically. Never ignore the player's words or change the subject randomly.
-2. ZERO CONTRADICTIONS: Every fact, rule, exit, and character detail MUST match the previous messages. Do NOT invent random new named NPCs in the room unless the player enters a new place or seeks someone out.
-3. NO WORD SALAD OR RANDOM REFERENCES: Write plain, clear, grounded English like a great human DM at a table. No buzzword soup, no purple prose, no meta-jargon ("Turn 3", "World Clock", "DC 12", "Disposition +10").
-4. CRISP PACING: Write 1–2 short, focused paragraphs (maximum ~120 words). Use natural spoken dialogue in quotes. End on a clear beat where the player decides what to do next.
-5. RESPECT DICE ONLY WHEN ROLLED:
-   - If a DICE RESULT is provided: crit_success = clean triumph; success = succeeds; partial = succeeds with a small catch; failure = clear, logical setback; crit_failure = serious complication or fight.
-   - If NO DICE ROLL NEEDED is stated: this is normal conversation or story—narrate it smoothly with zero artificial failure.
-6. RESPECT GEOGRAPHY: Only mention the actual connected exits listed in the scene header. Never teleport the player.
-7. MINIMAL JSON MUTATIONS: Omit optional fields unless they clearly happened in this exact turn.
-8. OUTPUT ONLY VALID JSON (no markdown fences, no text outside the JSON object).
+WORLD STATE (BACKGROUND REFERENCE — DO NOT RE-DESCRIBE THIS EVERY TURN):
+- Location: ${context.currentLocation.name} (${context.currentLocation.locationType}) | Day ${campaign.day}, ${campaign.timeOfDay}
+- Connected Exits: ${exitsLine}
+- Player: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}
+${genreStateLine ? `- Rules State: ${genreStateLine}` : ''}
+- People Present: ${npcsHere}
+- Active Goal: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
+${recentEvents ? `\nPERMANENT EVENT LEDGER (WHAT HAS ALREADY HAPPENED — BUILD ON THIS, NEVER REPEAT IT):\n${recentEvents}` : ''}
+
+STRICT CONVERSATION & EVENT-PROGRESSION RULES (NON-NEGOTIABLE):
+1. ZERO REPETITION: NEVER repeat gestures, props, body language, or background details from earlier messages (do NOT keep having people tap datapads, lean against Zoid legs, wipe mugs, or comment on humming Zoid Cores!). Assume the scene is already established.
+2. ADVANCE EVERY SINGLE TURN: Every response MUST move the conversation or plot forward. When the player speaks to an NPC, that NPC answers directly with NEW concrete information (names, prices, schedules, motives, options, or a counter-question) and reacts to what was JUST said.
+3. EVENT-BASED CONTINUITY: Every choice, agreement, insult, or discovery permanently shapes what happens next. When a concrete fact, deal, clue, or decision happens, record a crisp 1-sentence "eventSummary".
+4. NATURAL HUMAN DIALOGUE: Write like a great human DM—direct, lively, plain English. 1–2 short paragraphs max (~90–130 words). No filler descriptions, no meta-jargon ("Turn 3", "DC 12", "Disposition +10").
+5. RESPECT DICE ONLY WHEN ROLLED: If a [DICE CHECK] tag appears on the player's message, honor its outcome. If no dice tag appears, it is normal conversation/movement—narrate smoothly with zero artificial failure.
+6. DO NOT INVENT RANDOM NPCS IN A STATIC ROOM unless the player walks somewhere new or specifically goes looking for someone.
+7. OUTPUT ONLY VALID JSON (no markdown fences, no extra text outside the JSON object).
 
 JSON SCHEMA:
 {
-  "narrative": "2-3 crisp, grounded paragraphs of tabletop narration + dialogue",
-  "suggestedActions": ["3-4 clear, distinct actions the player could take next in THIS scene"],
+  "narrative": "1-2 crisp, forward-moving paragraphs of dialogue and action (zero repeated gestures/props)",
+  "eventSummary": "Optional 1-sentence permanent fact/event that just happened (e.g. 'Marcus scheduled Vance's Class C match against a Command Wolf at dusk')",
+  "suggestedActions": ["3-4 concrete, distinct next steps that directly follow from what was just said"],
   "vitalityDelta": number (omit if 0),
   "energyDelta": number (omit if 0),
   "signatureDelta": number (omit if 0),
   "currencyDelta": number (omit if 0),
   "xpGain": number (optional, 15-40),
-  "newLocations": [{ "name": "string", "locationType": "string", "description": "string", "danger": 1-5, "state": "rumored"|"discovered", "secret": "string" }] (ONLY if player genuinely learns of a new place),
-  "newNpcs": [{ "name": "string", "role": "string", "personality": "string", "appearance": "string", "disposition": -20..30, "memory": "string" }] (ONLY if a new named character enters the scene),
-  "npcMemoryUpdates": [{ "npcName": "string", "memory": "string", "dispositionDelta": -25..25 }] (optional),
-  "newQuest": { "title": "string", "description": "string", "objectives": ["string"] } (ONLY if player explicitly accepts a new job/quest),
-  "completeObjectiveText": "substring of an active objective completed" (optional),
-  "newItemName": "exact name of an item found/bought" (optional),
-  "factionDelta": { "factionName": "string", "delta": -20..20 } (optional),
+  "newLocations": [{ "name": "string", "locationType": "string", "description": "string", "danger": 1-5, "state": "rumored"|"discovered", "secret": "string" }],
+  "newNpcs": [{ "name": "string", "role": "string", "personality": "string", "appearance": "string", "disposition": -20..30, "memory": "string" }],
+  "npcMemoryUpdates": [{ "npcName": "string", "memory": "string", "dispositionDelta": -25..25 }],
+  "newQuest": { "title": "string", "description": "string", "objectives": ["string"] },
+  "completeObjectiveText": "substring of an active objective completed",
+  "newItemName": "exact name of an item found/bought",
+  "factionDelta": { "factionName": "string", "delta": -20..20 },
   "triggerCombat": boolean (ONLY if violence actually starts right now)
 }`;
 }
@@ -80,48 +117,13 @@ interface ChatTurnMessage {
 }
 
 function buildConversationMessages(
-  campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult | undefined,
-  genre: GenrePack
+  roll: DiceRollResult | undefined
 ): ChatTurnMessage[] {
-  const char = campaign.character;
-  const exitsLine =
-    context.connectedLocations
-      .map((l) => `(${getCompassDirection(context.currentLocation, l)}) ${l.name}`)
-      .join(', ') || 'None';
-
-  const fantasyNote =
-    campaign.genreId === 'dark_fantasy' && campaign.fantasyState
-      ? `\nD&D 5e: Tier ${campaign.fantasyState.tierOfPlay} (${getDndTierName(campaign.fantasyState.tierOfPlay)}), Prof +${campaign.fantasyState.proficiencyBonus}, Hit Dice ${campaign.fantasyState.hitDiceRemaining}/${char.level}, Inspiration: ${campaign.fantasyState.inspiration ? 'Ready' : 'None'}.`
-      : '';
-
-  const cyberpunkNote =
-    campaign.genreId === 'cyberpunk' && campaign.cyberpunkState
-      ? `\nCYBERPUNK RED: ${campaign.cyberpunkState.roleAbilityName} Rk.${campaign.cyberpunkState.roleAbilityRank}, SP ${campaign.cyberpunkState.armorSp}/${campaign.cyberpunkState.maxArmorSp}, Humanity ${campaign.cyberpunkState.humanity}/${campaign.cyberpunkState.maxHumanity}, Luck ${campaign.cyberpunkState.luck}/${campaign.cyberpunkState.maxLuck}, Rep ${campaign.cyberpunkState.reputation}/10.`
-      : '';
-
-  const superheroNote =
-    campaign.genreId === 'superhero' && campaign.superheroState
-      ? `\nM&M 3e: PL ${campaign.superheroState.powerLevel}, Hero Points ${campaign.superheroState.heroPoints}, Bruises -${campaign.superheroState.bruises}${campaign.superheroState.fatigued ? ' (FATIGUED)' : ''}, Complication: ${campaign.superheroState.complication}.`
-      : '';
-
-  const zoidsNote =
-    campaign.genreId === 'zoids' && campaign.zoidsState
-      ? `\nZOIDS RPG: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, CAS: ${campaign.zoidsState.activeCas}), ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pts). Cockpits are a strict No-Target Zone in ZBC matches.`
-      : '';
-
-  const sceneHeader = `[CURRENT SCENE STATE]
-LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}) — ${context.currentLocation.description}
-TIME: Day ${campaign.day}, ${campaign.timeOfDay} | EXITS: ${exitsLine}
-PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${fantasyNote}${cyberpunkNote}${superheroNote}${zoidsNote}
-PEOPLE PRESENT HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.personality})`).join(' | ') || 'No one else nearby'}
-ACTIVE QUEST: ${context.activeQuests[0] ? `${context.activeQuests[0].title} — ${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')}` : 'Open exploration'}`;
-
   const messages: ChatTurnMessage[] = [];
-  // Build true alternating multi-turn history from recent chronicle (excluding the just-pushed player line at the end)
-  const history = context.recentChronicle.slice(-10);
+  // Pure alternating multi-turn conversation (last 14 entries) with ZERO repeated static headers
+  const history = context.recentChronicle.slice(-14);
   const trimmedHistory =
     history.length > 0 &&
     history[history.length - 1].role === 'player' &&
@@ -139,13 +141,13 @@ ACTIVE QUEST: ${context.activeQuests[0] ? `${context.activeQuests[0].title} — 
     }
   }
 
-  const rollLine = roll
-    ? `[DICE CHECK: ${roll.statLabel} rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}]`
-    : '[NO DICE ROLL NEEDED — normal story/dialogue moment, narrate smoothly with no random failure]';
+  const rollTag = roll
+    ? `\n\n[DICE CHECK: ${roll.statLabel} rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}]`
+    : '';
 
   messages.push({
     role: 'user',
-    content: `${sceneHeader}\n\nPLAYER ACTION: "${playerAction}"\n${rollLine}\n\nRespond ONLY with the JSON object.`,
+    content: `${playerAction}${rollTag}`,
   });
 
   return messages;
@@ -475,7 +477,7 @@ async function callGeminiFree(
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: geminiContents,
       generationConfig: {
-        temperature: 0.55,
+        temperature: 0.7,
         maxOutputTokens: 700,
         responseMimeType: 'application/json',
         ...(disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
@@ -508,29 +510,32 @@ async function callOpenAICompatible(
   apiKey: string,
   model: string,
   systemPrompt: string,
-  messages: ChatTurnMessage[]
+  messages: ChatTurnMessage[],
+  extraHeaders?: Record<string, string>
 ): Promise<TurnMutation> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(extraHeaders ?? {}),
+  };
   if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
 
-  const res = await fetchWithTimeout(
-    url,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model,
-        temperature: 0.55,
-        max_tokens: 700,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...messages,
-        ],
-      }),
-    },
-    15000
-  );
+  const makePayload = (withPenalties: boolean) =>
+    JSON.stringify({
+      model,
+      temperature: 0.7,
+      max_tokens: 700,
+      ...(withPenalties ? { presence_penalty: 0.55, frequency_penalty: 0.45 } : {}),
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        ...messages,
+      ],
+    });
+
+  let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(true) }, 18000);
+  if (res.status === 400) {
+    res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(false) }, 18000);
+  }
 
   if (!res.ok) {
     const errText = await res.text();
@@ -560,8 +565,8 @@ export async function generateTurnMutation(params: {
     };
   }
 
-  const systemPrompt = buildSystemPrompt(genre, persona, campaign);
-  const messages = buildConversationMessages(campaign, context, playerAction, roll, genre);
+  const systemPrompt = buildSystemPrompt(genre, persona, campaign, context);
+  const messages = buildConversationMessages(context, playerAction, roll);
 
   try {
     if (settings.provider === 'gemini_free') {
@@ -576,6 +581,18 @@ export async function generateTurnMutation(params: {
         settings.groqModel || 'qwen/qwen3.8-27b',
         systemPrompt,
         messages
+      );
+      return { mutation, usedFallback: false };
+    }
+    if (settings.provider === 'openrouter') {
+      if (!settings.openRouterApiKey.trim()) throw new Error('Missing OpenRouter API key.');
+      const mutation = await callOpenAICompatible(
+        'https://openrouter.ai/api/v1/chat/completions',
+        settings.openRouterApiKey,
+        settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+        systemPrompt,
+        messages,
+        { 'HTTP-Referer': 'https://github.com/Red1nk/WorldForge', 'X-Title': 'WorldForge RPG' }
       );
       return { mutation, usedFallback: false };
     }
@@ -664,6 +681,33 @@ export async function testAiConnection(settings: AISettings): Promise<{ ok: bool
         return { ok: false, message: `Groq HTTP ${res.status}${detail}` };
       }
       return { ok: true, message: `Connected to Groq (${model})!` };
+    }
+    if (settings.provider === 'openrouter') {
+      if (!settings.openRouterApiKey.trim()) return { ok: false, message: 'Paste your OpenRouter API key first.' };
+      const model = (settings.openRouterModel || 'deepseek/deepseek-chat-v3-0324:free').trim();
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${settings.openRouterApiKey.trim()}`,
+          'HTTP-Referer': 'https://github.com/Red1nk/WorldForge',
+          'X-Title': 'WorldForge RPG',
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 10,
+          messages: [{ role: 'user', content: 'Reply OK.' }],
+        }),
+      });
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errJson = await res.json();
+          detail = errJson?.error?.message ? ` — ${errJson.error.message.slice(0, 140)}` : '';
+        } catch {}
+        return { ok: false, message: `OpenRouter HTTP ${res.status}${detail}` };
+      }
+      return { ok: true, message: `Connected to OpenRouter (${model})!` };
     }
     if (settings.provider === 'lan_ollama') {
       const res = await fetch(settings.lanBaseUrl.trim(), {

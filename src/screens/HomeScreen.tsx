@@ -8,6 +8,7 @@ const PROVIDER_LABELS: Record<AISettings['provider'], string> = {
   offline_oracle: 'Offline Oracle ($0)',
   gemini_free: 'Gemini Free API',
   groq_free: 'Groq Free API',
+  openrouter: 'OpenRouter AI',
   lan_ollama: 'Desktop LAN Ollama',
   on_device_gguf: 'On-Device GGUF',
 };

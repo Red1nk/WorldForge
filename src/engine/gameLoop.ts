@@ -239,6 +239,20 @@ function applyTurnMutation(
     }
   }
 
+  // Record permanent Story Event in the campaign Event Ledger (for long-term continuity)
+  if (mutation.eventSummary && mutation.eventSummary.trim().length > 6) {
+    if (!campaign.storyEvents) campaign.storyEvents = [];
+    campaign.storyEvents.push({
+      turn: campaign.turn,
+      day: campaign.day,
+      location: currentLoc.name,
+      summary: mutation.eventSummary.trim(),
+    });
+    if (campaign.storyEvents.length > 60) {
+      campaign.storyEvents = campaign.storyEvents.slice(-60);
+    }
+  }
+
   // Combat Trigger
   if (mutation.triggerCombat && !campaign.activeCombat) {
     campaign.activeCombat = spawnCombatEncounter(campaign, genre, currentLoc.id);
