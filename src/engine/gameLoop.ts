@@ -9,7 +9,7 @@ import { clamp, makeId, pickRandom } from '../utils/id';
 import { generateTurnMutation } from './aiProviders';
 import { applyXpAndLevelUp, spawnCombatEncounter } from './combat';
 import { addItemToInventory } from './crafting';
-import { inferStatForAction, rollSkillCheck } from './dice';
+import { actionRequiresDiceRoll, inferStatForAction, rollSkillCheck } from './dice';
 import {
   discoverNewLocation,
   discoverNewNpc,
@@ -272,15 +272,20 @@ export async function processPlayerTurn(params: {
     timestamp: Date.now(),
   });
 
-  // Infer stat & roll dice
-  const { statKey, statLabel } = inferStatForAction(playerAction, genre);
-  const roll = rollSkillCheck({
-    character: next.character,
-    statKey,
-    statLabel,
-    danger: currentLoc.danger,
-    difficultyMode: settings.difficulty,
-  });
+  // Only roll dice when the action is genuinely risky, contested, or uncertain (true tabletop DM pacing)
+  const needsRoll = actionRequiresDiceRoll(playerAction, currentLoc.danger);
+  const roll = needsRoll
+    ? (() => {
+        const { statKey, statLabel } = inferStatForAction(playerAction, genre);
+        return rollSkillCheck({
+          character: next.character,
+          statKey,
+          statLabel,
+          danger: currentLoc.danger,
+          difficultyMode: settings.difficulty,
+        });
+      })()
+    : undefined;
 
   // Dynamic Context Discovery
   const context = retrieveDynamicContext(next, playerAction);

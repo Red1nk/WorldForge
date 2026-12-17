@@ -487,7 +487,7 @@ export function runDbzMudOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   _persona: GmPersona
 ): TurnMutation {
@@ -495,8 +495,8 @@ export function runDbzMudOracle(
   const dbz = campaign.dbzState!;
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
   const header = formatMudRoomHeader(context, dbz);
 
   const mutation: TurnMutation = {
@@ -636,7 +636,7 @@ export function runZoidsOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   _persona: GmPersona
 ): TurnMutation {
@@ -644,8 +644,8 @@ export function runZoidsOracle(
   const z = campaign.zoidsState!;
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
   const winTarget = z.commissionRank === 'C' ? '/20W' : z.commissionRank === 'B' ? '/30W' : 'W';
   const royalTag = z.commissionRank === 'A' ? ` | Royal Cup: ${z.royalCupFiles}/5 Files` : '';
   const freezeTag = z.systemFrozen ? ' | SYSTEM FROZEN' : '';
@@ -837,7 +837,7 @@ export function runFantasyDndOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   _persona: GmPersona
 ): TurnMutation {
@@ -846,8 +846,8 @@ export function runFantasyDndOracle(
   const char = campaign.character;
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
 
   const mutation: TurnMutation = {
     narrative: '',
@@ -898,7 +898,7 @@ export function runFantasyDndOracle(
       const loot = pickRandom(genre.discovery.lootTemplates);
       mutation.newItemName = loot.name;
       mutation.currencyDelta = randInt(15, 45) * f.tierOfPlay;
-      if (roll.outcome === 'crit_success') f.inspiration = true;
+      if (roll?.outcome === 'crit_success') f.inspiration = true;
       if (Math.random() < 0.45) {
         const newType = pickRandom(genre.discovery.locationTypes);
         const newName = `${pickRandom(genre.discovery.locationAdjectives)} ${newType.name}`;
@@ -969,7 +969,7 @@ export function runCyberpunkRedOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   _persona: GmPersona
 ): TurnMutation {
@@ -977,8 +977,8 @@ export function runCyberpunkRedOracle(
   const cp = campaign.cyberpunkState!;
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
   const psychoTag = cp.humanity < 20 ? ' | CYBERPSYCHOSIS RISK' : '';
   const hudHeader = `[${loc.name} | ${cp.roleAbilityName} Rk.${cp.roleAbilityRank} | SP ${cp.armorSp}/${cp.maxArmorSp} | HUM ${cp.humanity}/${cp.maxHumanity} | LUCK ${cp.luck}/${cp.maxLuck}${psychoTag}]`;
 
@@ -1090,7 +1090,7 @@ export function runSuperheroMnMOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   _persona: GmPersona
 ): TurnMutation {
@@ -1098,8 +1098,8 @@ export function runSuperheroMnMOracle(
   const sh = campaign.superheroState!;
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
   const statusTag = `${sh.fatigued ? ' | FATIGUED' : ''}${sh.bruises > 0 ? ` | Bruises: -${sh.bruises}` : ''}`;
   const hudHeader = `[${loc.name} | PL ${sh.powerLevel} (${sh.powerPoints} PP) | ★ Hero Pts: ${sh.heroPoints}${statusTag}]`;
 

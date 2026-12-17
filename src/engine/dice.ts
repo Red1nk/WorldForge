@@ -34,6 +34,32 @@ export function rollArbitraryDice(sides: number, count = 1, bonus = 0): { rolls:
   return { rolls, total };
 }
 
+/**
+ * Tabletop DM rule: only call for a dice roll when an action is genuinely
+ * contested, risky, deceptive, physical, or uncertain — NOT for normal
+ * conversation, arriving somewhere, looking around, resting, or routine choices.
+ */
+export function actionRequiresDiceRoll(action: string, locationDanger = 1): boolean {
+  const lower = action.toLowerCase().trim();
+
+  // Explicit risky / contested / uncertain actions ALWAYS warrant a skill check
+  const riskyPattern =
+    /\b(attack|fight|shoot|strike|ambush|slash|punch|kick|grapple|disarm|brawl|duel|confront|intervene|challenge|sneak|hide|stealth|steal|pickpocket|lockpick|pick lock|break in|force|smash|pry|hack|breach|jack in|bypass|bluff|lie|deceive|intimidate|threaten|bribe|haggle|interrogate|persuade|convince|seduce|climb|leap|jump|dodge|flee|escape|chase|disable|defuse|cast|ritual|hex|train|gravity|extra effort|power stunt|salvage|search|investigate|track|scout|scan|radar|patrol|evolve|organoid)\b/;
+  if (riskyPattern.test(lower)) {
+    return true;
+  }
+
+  // Routine story, dialogue, arrival, rest, gear/mode switches NEVER need a roll
+  const routinePattern =
+    /\b(arrive|talk|speak|ask|tell|say|greet|introduce|meet|listen|hear|chat|reply|answer|nod|sit|stand|walk|head|go|step|enter|leave|browse|buy|order|drink|eat|rest|sleep|recover|repair|coolant|vent|swap|transform|luck|hero point|inspiration|prepare|check|read|look around|watch|wait|accept|decline|agree|refuse|thank)\b/;
+  if (routinePattern.test(lower)) {
+    return false;
+  }
+
+  // Open-ended creative actions only roll if the room itself is actively dangerous (danger >= 3)
+  return locationDanger >= 3;
+}
+
 export function inferStatForAction(action: string, genre: GenrePack): { statKey: string; statLabel: string } {
   const lower = action.toLowerCase();
   const stats = genre.stats;

@@ -35,12 +35,9 @@ STRICT ANTI-WORD-SALAD RULES (FOLLOW THESE ABOVE EVERYTHING):
 2. NO TROPE SOUP OR RANDOM REFERENCES: NEVER cram multiple universe buzzwords, random canon cameos, or mashup names into a scene. Treat this like a real, grounded Dungeons & Dragons campaign with original characters, believable motives, and natural pacing.
 3. NO META-JARGON IN PROSE: Never write game UI words like "Turn 3", "World Clock", "Disposition +10", "Power Surge", or "DC 12" inside the narrative. Just tell the story.
 4. NATURAL DIALOGUE & PACING: Write 2 short, vivid paragraphs (3 max). Use natural spoken dialogue in quotation marks. End on a clear, immediate moment where the player decides what to do next.
-5. RESPECT THE DICE ROLL:
-   - crit_success: clean, memorable triumph.
-   - success: the player accomplishes what they tried.
-   - partial: it works, but with a realistic catch, cost, or complication.
-   - failure: it doesn't go their way, moving the scene forward with a setback.
-   - crit_failure: things go badly wrong (embarrassment, injury, or a fight breaking out).
+5. RESPECT DICE ONLY WHEN ROLLED:
+   - If a DICE RESULT is provided: crit_success = memorable triumph; success = succeeds cleanly; partial = works with a catch; failure = setback that moves the scene forward; crit_failure = serious complication or fight.
+   - If NO DICE ROLL NEEDED is stated: this is normal roleplay, conversation, or exploration—simply continue the story and dialogue naturally with zero artificial failure.
 6. RESPECT GEOGRAPHY: Only refer to the actual connected exits listed below. Never teleport the player.
 7. DO NOT SPAM STATE MUTATIONS: Leave optional JSON fields omitted unless they genuinely happened in this exact beat. Most turns only need "narrative", "suggestedActions", and optionally "xpGain" or "npcMemoryUpdates".
 8. OUTPUT ONLY VALID JSON (no markdown fences, no text outside the JSON object).
@@ -69,7 +66,7 @@ function buildUserPrompt(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack
 ): string {
   const char = campaign.character;
@@ -112,7 +109,7 @@ STORY SO FAR (CONTINUE DIRECTLY FROM THE LAST LINE):
 ${context.recentChronicle.slice(-6).map((e) => `${e.role === 'player' ? `PLAYER` : 'DM'}: ${e.text}`).join('\n\n')}
 
 PLAYER DOES: "${playerAction}"
-DICE RESULT: ${roll.statLabel} check rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}`;
+${roll ? `DICE RESULT: ${roll.statLabel} check rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}` : 'NO DICE ROLL NEEDED: Narrate this conversation, choice, or story moment naturally with no random check or artificial failure.'}`;
 }
 
 function parseJsonMutation(rawText: string): TurnMutation {
@@ -148,7 +145,7 @@ export function runOfflineOracle(
   campaign: CampaignState,
   context: DynamicContextSlice,
   playerAction: string,
-  roll: DiceRollResult,
+  roll: DiceRollResult | undefined,
   genre: GenrePack,
   persona: GmPersona
 ): TurnMutation {
@@ -169,9 +166,9 @@ export function runOfflineOracle(
   }
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
-  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
-  const isPartial = roll.outcome === 'partial';
-  const isCritFail = roll.outcome === 'crit_failure';
+  const isSuccess = !roll || roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll?.outcome === 'partial';
+  const isCritFail = roll?.outcome === 'crit_failure';
 
   const voiceOpeners: Record<string, string[]> = {
     irreverent_tavern: [
@@ -349,7 +346,7 @@ export function runOfflineOracle(
       }
     }
   } else if (fighting) {
-    if (roll.outcome === 'crit_success') {
+    if (roll?.outcome === 'crit_success') {
       const loot = pickRandom(genre.discovery.lootTemplates);
       mutation.newItemName = loot.name;
       mutation.currencyDelta = randInt(12, 30);
@@ -502,7 +499,7 @@ export async function generateTurnMutation(params: {
   campaign: CampaignState;
   context: DynamicContextSlice;
   playerAction: string;
-  roll: DiceRollResult;
+  roll?: DiceRollResult;
   genre: GenrePack;
   persona: GmPersona;
 }): Promise<{ mutation: TurnMutation; usedFallback: boolean; errorNote?: string }> {
