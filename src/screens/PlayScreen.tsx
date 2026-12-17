@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
+import { getEffectiveDbzPowerLevel } from '../engine/genreModules';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
   const outcomeColors: Record<DiceRollResult['outcome'], string> = {
@@ -153,6 +154,100 @@ export function PlayScreen({
             compact
           />
         </View>
+
+        {campaign.dbzState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                PL: {getEffectiveDbzPowerLevel(campaign).toLocaleString()} ({campaign.dbzState.activeForm})
+              </Text>
+              <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                🐉 Balls: {campaign.dbzState.dragonBallsFound.length}/7 · {campaign.dbzState.gravitySetting}x G
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Train in Gravity Chamber')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Train</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Transform and power up')}
+                style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.accent }]}>Transform</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Scan room with Dragon Radar')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Radar</Text>
+              </Pressable>
+              {campaign.dbzState.dragonBallsFound.length >= 7 && (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Summon Eternal Dragon for a Wish')}
+                  style={[styles.modBtn, { backgroundColor: theme.accent, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: '#090B10' }]}>WISH!</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
+
+        {campaign.zoidsState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                RANK {campaign.zoidsState.commissionRank} ({campaign.zoidsState.arenaWins}W) · CAS: {campaign.zoidsState.activeCas}
+              </Text>
+              <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                Organoid: {campaign.zoidsState.organoidBonded ? (campaign.zoidsState.organoidMerged ? 'MERGED' : campaign.zoidsState.organoidName) : 'None'}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Swap CAS armor')}
+                style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.accent }]}>Swap CAS</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Enter Battle Commission Arena match')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Arena</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() =>
+                  submit(
+                    campaign.zoidsState?.organoidBonded
+                      ? 'Activate Organoid Merge'
+                      : 'Search ancient ruins for an Organoid'
+                  )
+                }
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Organoid</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Vent core heat and field repair')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.success }]}>Coolant</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
 
         {campaign.activeCombat && (
           <Pressable
@@ -319,6 +414,20 @@ const styles = StyleSheet.create({
   },
   miniPillText: { fontSize: 11, fontWeight: '700' },
   barsRow: { flexDirection: 'row', gap: 10 },
+  moduleStrip: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  modBtn: {
+    flex: 1,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  modBtnText: { fontSize: 11, fontWeight: '800' },
   combatBanner: {
     flexDirection: 'row',
     alignItems: 'center',

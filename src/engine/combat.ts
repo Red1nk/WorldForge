@@ -10,6 +10,7 @@ import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getEffectiveStat, statToModifier } from './dice';
 import { addItemToInventory } from './crafting';
 import { applyDndXpAndLevelUp } from './progression';
+import { getDbzCombatBonus, getZoidsCasCombatBonus, onCombatVictoryModuleHook } from './genreModules';
 
 export function getWeaponDamage(character: PlayerCharacter): number {
   const weapon = character.inventory.find((i) => i.equipped && i.slot === 'weapon');
@@ -118,12 +119,19 @@ export function resolveCombatTurn(
   const socialStatKey = genre.stats[4]?.key ?? genre.stats[0].key;
   const agilityStatKey = genre.stats[1]?.key ?? genre.stats[0].key;
   const atkMod = statToModifier(getEffectiveStat(char, primaryStatKey));
+  const dbzBonus = getDbzCombatBonus(next);
+  const zoidsBonus = getZoidsCasCombatBonus(next);
+  const moduleDmgBonus = dbzBonus.damageBonus + zoidsBonus.damageBonus;
+  const moduleArmBonus = dbzBonus.armorBonus + zoidsBonus.armorBonus;
 
   // Player action
   if (action === 'attack') {
     const roll = randInt(1, 20) + atkMod;
     if (roll >= 8 + target.defense) {
-      const dmg = Math.max(2, getWeaponDamage(char) + randInt(1, 6) + Math.max(0, atkMod) - Math.floor(target.defense / 2));
+      const dmg = Math.max(
+        2,
+        getWeaponDamage(char) + moduleDmgBonus + randInt(1, 6) + Math.max(0, atkMod) - Math.floor(target.defense / 2)
+      );
       target.hp = Math.max(0, target.hp - dmg);
       combat.log.push(`You strike ${target.name} for ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
     } else {
@@ -133,12 +141,15 @@ export function resolveCombatTurn(
     const cost = 8;
     if (char.energy < cost) {
       combat.log.push(`Not enough ${genre.resources[1].label} (${cost} needed) — you fall back to a quick strike!`);
-      const dmg = Math.max(2, getWeaponDamage(char) + randInt(1, 4));
+      const dmg = Math.max(2, getWeaponDamage(char) + moduleDmgBonus + randInt(1, 4));
       target.hp = Math.max(0, target.hp - dmg);
       combat.log.push(`Quick strike hits ${target.name} for ${dmg} damage.`);
     } else {
       char.energy -= cost;
-      const dmg = Math.max(5, Math.round((getWeaponDamage(char) + randInt(4, 10) + Math.max(0, atkMod)) * 1.4));
+      const dmg = Math.max(
+        5,
+        Math.round((getWeaponDamage(char) + moduleDmgBonus + randInt(4, 10) + Math.max(0, atkMod)) * 1.4)
+      );
       target.hp = Math.max(0, target.hp - dmg);
       target.stunnedTurns = 1;
       combat.log.push(`Signature Technique! You unleash a devastating blow on ${target.name} for ${dmg} damage and STUN them!`);
@@ -200,15 +211,19 @@ export function resolveCombatTurn(
     if (lvl.leveledUp) {
       badges.push({ type: 'level_up', label: `Level Up! Lv.${lvl.newLevel}` });
     }
+    const moduleVictoryNote = onCombatVictoryModuleHook(next);
+    if (moduleVictoryNote) {
+      badges.push({ type: 'level_up', label: next.genreId === 'dbz_mud' ? 'Zenkai PL Surge!' : 'Commission Win!' });
+    }
     badges.push({ type: 'combat', label: `Victory (+${totalXp} XP, +${totalCurrency} ${genre.currencyName})` });
 
     next.activeCombat = null;
-    const summary = `Victory! You defeated ${combat.enemies.map((e) => e.name).join(' & ')}. Gained ${totalXp} XP and ${totalCurrency} ${genre.currencyName}${droppedItems.length ? `, looting ${droppedItems.join(', ')}` : ''}.${lvl.leveledUp ? ` You reached Level ${lvl.newLevel}!` : ''}`;
+    const summary = `Victory! You defeated ${combat.enemies.map((e) => e.name).join(' & ')}. Gained ${totalXp} XP and ${totalCurrency} ${genre.currencyName}${droppedItems.length ? `, looting ${droppedItems.join(', ')}` : ''}.${lvl.leveledUp ? ` You reached Level ${lvl.newLevel}!` : ''}${moduleVictoryNote ? `\n\n${moduleVictoryNote}` : ''}`;
     return { campaign: next, ended: true, victory: true, summary, badges };
   }
 
   // Enemy turns
-  const armor = getArmorRating(char) + (combat.playerDefending ? 5 : 0);
+  const armor = getArmorRating(char) + moduleArmBonus + (combat.playerDefending ? 5 : 0);
   for (const foe of aliveEnemies) {
     if (foe.stunnedTurns && foe.stunnedTurns > 0) {
       foe.stunnedTurns -= 1;

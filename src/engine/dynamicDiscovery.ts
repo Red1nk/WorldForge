@@ -15,6 +15,7 @@ import {
 import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getClassById, getRaceById, getSubraceById } from './characterCatalog';
 import { getXpToNextLevel } from './progression';
+import { seedGenreModuleState } from './genreModules';
 
 /**
  * Generates non-overlapping map coordinates near a parent node within [12, 88].
@@ -314,7 +315,7 @@ export function seedInitialCampaign(params: {
 
   const introText = `${genre.openingHook}\n\nNearby, ${npc1.name} (${npc1.role}) eyes you closely, while ${npc2.name} (${npc2.role}) lingers near the shadows. Word already points toward ${locA.name} and rumors of ${locB.name}.`;
 
-  return {
+  const seeded: CampaignState = {
     id: makeId('cmp'),
     title: title.trim() || `${genre.name}: ${regionName}`,
     genreId: genre.id,
@@ -358,6 +359,9 @@ export function seedInitialCampaign(params: {
     createdAt: now,
     updatedAt: now,
   };
+
+  seedGenreModuleState(seeded);
+  return seeded;
 }
 
 /**

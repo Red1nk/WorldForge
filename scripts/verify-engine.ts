@@ -1,6 +1,7 @@
 import { GENRE_PACKS, getEffectiveGenrePack } from '../src/engine/genres';
 import { getClassesForGenre, getRacesForGenre } from '../src/engine/characterCatalog';
 import { applyDndXpAndLevelUp, chooseCharacterSubclass, spendCharacterStatPoint } from '../src/engine/progression';
+import { getEffectiveDbzPowerLevel } from '../src/engine/genreModules';
 import { buildCharacterFromArchetype, retrieveDynamicContext, seedInitialCampaign } from '../src/engine/dynamicDiscovery';
 import { processPlayerTurn, restAtLocation, travelToLocation } from '../src/engine/gameLoop';
 import { resolveCombatTurn, spawnCombatEncounter } from '../src/engine/combat';
@@ -181,6 +182,64 @@ async function main() {
   check(eff.currencyName === 'Cogs', 'Custom currency override failed');
   check(eff.resources[2].label === 'Steam', 'Custom signature resource override failed');
   console.log('✓ Custom World Builder overrides verified');
+
+  // 9. DBZ MUD Offline Oracle Module (Power Level, Gravity Training, Transform, Eternal Dragon Wish)
+  const dbzPack = GENRE_PACKS.find((g) => g.id === 'dbz_mud')!;
+  const dbzRaces = getRacesForGenre('dbz_mud');
+  const dbzClasses = getClassesForGenre('dbz_mud');
+  let dbzCamp = seedInitialCampaign({
+    title: 'Saiyan Saga',
+    genre: dbzPack,
+    gmPersonaId: 'irreverent_tavern',
+    character: buildCharacterFromArchetype('Kakarot', dbzPack, dbzClasses[0].id, '', undefined, {
+      raceId: dbzRaces[0].id,
+      subraceId: dbzRaces[0].subraces[0].id,
+    }),
+  });
+  check(!!dbzCamp.dbzState && dbzCamp.dbzState.powerLevel > 0, 'DBZ state should seed with PL');
+  const startPl = dbzCamp.dbzState!.powerLevel;
+  dbzCamp = (
+    await processPlayerTurn({ campaign: dbzCamp, playerAction: 'Train in Gravity Chamber', genre: dbzPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(dbzCamp.dbzState!.powerLevel > startPl, 'Gravity training should increase Power Level');
+  dbzCamp = (
+    await processPlayerTurn({ campaign: dbzCamp, playerAction: 'Transform and power up', genre: dbzPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(dbzCamp.dbzState!.activeForm === 'Kaio-Ken x2', 'Should transform into Kaio-Ken x2');
+  check(getEffectiveDbzPowerLevel(dbzCamp) === dbzCamp.dbzState!.powerLevel * 2, 'Kaio-Ken x2 should double effective PL');
+  dbzCamp.dbzState!.dragonBallsFound = [1, 2, 3, 4, 5, 6, 7];
+  dbzCamp = (
+    await processPlayerTurn({ campaign: dbzCamp, playerAction: 'Summon Eternal Dragon for a Wish', genre: dbzPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(dbzCamp.dbzState!.wishesGranted === 1 && dbzCamp.dbzState!.dragonBallsFound.length === 0, 'Wish should grant & scatter Dragon Balls');
+  console.log(`✓ DBZ MUD offline module verified (PL: ${getEffectiveDbzPowerLevel(dbzCamp).toLocaleString()}, 1 Wish granted)`);
+
+  // 10. Zoids Planet Zi Offline Oracle Module (CAS Swap, Organoid Merge, Arena Match)
+  const zoidsPack = GENRE_PACKS.find((g) => g.id === 'zoids')!;
+  const zoidsRaces = getRacesForGenre('zoids');
+  const zoidsClasses = getClassesForGenre('zoids');
+  let zoidsCamp = seedInitialCampaign({
+    title: 'Royal Cup',
+    genre: zoidsPack,
+    gmPersonaId: 'epic_cinematic',
+    character: buildCharacterFromArchetype('Bit', zoidsPack, zoidsClasses[0].id, '', undefined, {
+      raceId: zoidsRaces[6].id, // Ancient Zoidian -> starts Organoid-bonded
+    }),
+  });
+  check(!!zoidsCamp.zoidsState && zoidsCamp.zoidsState.organoidBonded, 'Ancient Zoidian should start Organoid-bonded');
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Swap CAS armor to Schneider', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.zoidsState!.activeCas === 'Schneider', 'Should swap to CAS: Schneider');
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Activate Organoid Merge', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.zoidsState!.organoidMerged === true, 'Organoid should merge');
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Enter Battle Commission Arena match', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.activeCombat !== null, 'Arena match should trigger Battle Commission combat');
+  console.log(`✓ Zoids Planet Zi offline module verified (CAS: ${zoidsCamp.zoidsState!.activeCas}, Organoid: ${zoidsCamp.zoidsState!.organoidName} MERGED)`);
 
   console.log('--- ALL CHECKS PASSED ---');
 }

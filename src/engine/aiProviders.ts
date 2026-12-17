@@ -8,6 +8,7 @@ import {
   TurnMutation,
 } from '../types/game';
 import { pickRandom, randInt } from '../utils/id';
+import { getEffectiveDbzPowerLevel, runDbzMudOracle, runZoidsOracle } from './genreModules';
 
 function buildSystemPrompt(
   genre: GenrePack,
@@ -59,10 +60,16 @@ function buildUserPrompt(
   genre: GenrePack
 ): string {
   const char = campaign.character;
+  const moduleLine = campaign.dbzState
+    ? `\nDBZ MUD STATE: Power Level ${getEffectiveDbzPowerLevel(campaign).toLocaleString()} (${campaign.dbzState.activeForm}) | Gravity ${campaign.dbzState.gravitySetting}x | Dragon Balls ${campaign.dbzState.dragonBallsFound.length}/7`
+    : campaign.zoidsState
+      ? `\nZOIDS STATE: Battle Commission Rank ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W) | CAS: ${campaign.zoidsState.activeCas} | Organoid: ${campaign.zoidsState.organoidBonded ? `${campaign.zoidsState.organoidName}${campaign.zoidsState.organoidMerged ? ' (MERGED)' : ''}` : 'None'}`
+      : '';
+
   return `DAY ${campaign.day} (${campaign.timeOfDay}) | TURN ${campaign.turn}
 PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | Alignment: ${char.alignment || 'Neutral'}
 FEATURES & TRAITS: ${[...(char.racialTraits || []), ...(char.unlockedFeatures || []).map((f) => f.name)].join(', ') || 'None'}
-VITALS: HP ${char.vitality}/${char.maxVitality} | ${genre.resources[1].shortLabel} ${char.energy}/${char.maxEnergy} | ${genre.resources[2].shortLabel} ${char.signature}/${char.maxSignature} | ${char.currency} ${genre.currencyName}
+VITALS: HP ${char.vitality}/${char.maxVitality} | ${genre.resources[1].shortLabel} ${char.energy}/${char.maxEnergy} | ${genre.resources[2].shortLabel} ${char.signature}/${char.maxSignature} | ${char.currency} ${genre.currencyName}${moduleLine}
 LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}, Danger ${context.currentLocation.danger}/5) — ${context.currentLocation.description}
 CONNECTED PLACES: ${context.connectedLocations.map((l) => `${l.name} [${l.state}]`).join(', ') || 'None yet'}
 PRESENT NPCS: ${context.presentNpcs.map((n) => `${n.name} (${n.role}, disp ${n.disposition}, last memory: "${n.memories[n.memories.length - 1]?.summary || ''}")`).join(' | ') || 'None'}
@@ -114,6 +121,12 @@ export function runOfflineOracle(
   genre: GenrePack,
   persona: GmPersona
 ): TurnMutation {
+  if (campaign.genreId === 'dbz_mud') {
+    return runDbzMudOracle(campaign, context, playerAction, roll, genre, persona);
+  }
+  if (campaign.genreId === 'zoids') {
+    return runZoidsOracle(campaign, context, playerAction, roll, genre, persona);
+  }
   const lower = playerAction.toLowerCase();
   const loc = context.currentLocation;
   const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';

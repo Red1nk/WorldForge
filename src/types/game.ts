@@ -405,6 +405,29 @@ export interface ChronicleEntry {
   timestamp: number;
 }
 
+export interface DbzMudState {
+  powerLevel: number;
+  gravitySetting: number;
+  activeForm: string;
+  unlockedForms: string[];
+  dragonBallsFound: number[]; // star numbers 1..7
+  wishesGranted: number;
+  trainingSessions: number;
+}
+
+export type ZoidsCasMode = 'Zero' | 'Schneider' | 'Jager' | 'Panzer';
+export type ZoidsRank = 'F' | 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'Royal Champion';
+
+export interface ZoidsZiState {
+  commissionRank: ZoidsRank;
+  arenaWins: number;
+  activeCas: ZoidsCasMode;
+  organoidBonded: boolean;
+  organoidName: string;
+  organoidMerged: boolean;
+  cpcCharge: number; // 0..3
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -417,6 +440,8 @@ export interface CampaignState {
     worldPremise: string;
     accentColor: string;
   };
+  dbzState?: DbzMudState;
+  zoidsState?: ZoidsZiState;
   gmPersonaId: GmPersonaId;
   turn: number;
   day: number;
