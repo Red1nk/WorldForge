@@ -50,12 +50,15 @@ function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['the
   );
 }
 
+const EXIT_DIRS = ['N', 'E', 'S', 'W', 'U', 'D'];
+
 export function PlayScreen({
   campaign,
   genre,
   busy,
   statusBanner,
   onSendAction,
+  onTravel,
   onRest,
   onOpenDice,
   onOpenCombat,
@@ -66,6 +69,7 @@ export function PlayScreen({
   busy: boolean;
   statusBanner?: string | null;
   onSendAction: (action: string) => void;
+  onTravel: (locationId: string) => void;
   onRest: () => void;
   onOpenDice: () => void;
   onOpenCombat: () => void;
@@ -77,6 +81,9 @@ export function PlayScreen({
   const char = campaign.character;
   const currentLoc =
     campaign.locations.find((l) => l.id === campaign.currentLocationId) ?? campaign.locations[0];
+  const connectedExits = currentLoc.connectedIds
+    .map((id) => campaign.locations.find((l) => l.id === id))
+    .filter((l): l is NonNullable<typeof l> => Boolean(l));
 
   const latestGm = [...campaign.chronicle].reverse().find((e) => e.role === 'gm');
   const suggestions = latestGm?.suggestedActions ?? [
@@ -330,8 +337,41 @@ export function PlayScreen({
         )}
       </ScrollView>
 
-      {/* Quick Suggestions + Action Input */}
+      {/* Quick Exits, Suggestions & Action Input */}
       <View style={[styles.inputArea, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        {!campaign.activeCombat && connectedExits.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            {connectedExits.map((dest, i) => {
+              const dir = EXIT_DIRS[i % EXIT_DIRS.length];
+              return (
+                <Pressable
+                  key={dest.id}
+                  disabled={busy}
+                  onPress={() => onTravel(dest.id)}
+                  style={[
+                    styles.exitChip,
+                    { backgroundColor: theme.bg, borderColor: `${theme.accent}77` },
+                  ]}
+                >
+                  <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                    ({dir})
+                  </Text>
+                  <Text style={{ color: theme.text, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+                    {dest.name}
+                  </Text>
+                  {dest.state === 'rumored' && (
+                    <Text style={{ color: theme.secondary, fontSize: 10, fontWeight: '800' }}>?</Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
         {!campaign.activeCombat && (
           <ScrollView
             horizontal
@@ -480,6 +520,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chipRow: { gap: 8, paddingRight: 10 },
+  exitChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    maxWidth: 210,
+  },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,

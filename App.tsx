@@ -313,6 +313,7 @@ function WorldForgeRoot() {
                 busy={busy}
                 statusBanner={statusBanner}
                 onSendAction={handleSendAction}
+                onTravel={handleTravel}
                 onRest={handleRest}
                 onOpenDice={() => setDiceVisible(true)}
                 onOpenCombat={() => setCombatVisible(true)}
