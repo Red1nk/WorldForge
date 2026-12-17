@@ -444,7 +444,11 @@ export function runOfflineOracle(
   return mutation;
 }
 
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 15000): Promise<Response> {
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 20000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -491,20 +495,35 @@ async function callGeminiFree(
     'x-goog-api-key': settings.geminiApiKey.trim(),
   };
 
-  let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(true) }, 15000);
-  if (res.status === 400) {
-    // Fallback if a custom model does not accept thinkingConfig
-    res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(false) }, 15000);
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(true) }, 25000);
+      if (res.status === 400) {
+        // Fallback if a custom model does not accept thinkingConfig
+        res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(false) }, 25000);
+      }
+      if ((res.status === 429 || res.status === 503 || res.status === 502) && attempt === 0) {
+        await sleep(1800);
+        continue;
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 160)}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Gemini returned empty response.');
+      return parseJsonMutation(text);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await sleep(1200);
+        continue;
+      }
+    }
   }
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 160)}`);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned empty response.');
-  return parseJsonMutation(text);
+  throw lastErr instanceof Error ? lastErr : new Error('Gemini request failed.');
 }
 
 async function callOpenAICompatible(
@@ -534,19 +553,36 @@ async function callOpenAICompatible(
       ],
     });
 
-  let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(true) }, 18000);
-  if (res.status === 400) {
-    res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(false) }, 18000);
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(true) }, 22000);
+      if (res.status === 400) {
+        res = await fetchWithTimeout(url, { method: 'POST', headers, body: makePayload(false) }, 22000);
+      }
+      if ((res.status === 429 || res.status === 503 || res.status === 502) && attempt === 0) {
+        const retryAfter = Number(res.headers.get('retry-after'));
+        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 6 ? retryAfter * 1000 : 2200;
+        await sleep(delayMs);
+        continue;
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API ${res.status}: ${errText.slice(0, 160)}`);
+      }
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (!text) throw new Error('Provider returned empty response.');
+      return parseJsonMutation(text);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await sleep(1500);
+        continue;
+      }
+    }
   }
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`API ${res.status}: ${errText.slice(0, 160)}`);
-  }
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('Provider returned empty response.');
-  return parseJsonMutation(text);
+  throw lastErr instanceof Error ? lastErr : new Error('Provider request failed.');
 }
 
 export async function generateTurnMutation(params: {

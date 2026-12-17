@@ -800,7 +800,13 @@ export function runZoidsOracle(
       mutation.npcMemoryUpdates = [
         { npcName: npc.name, memory: `Spoke with Class ${z.commissionRank} pilot (${z.pilotPoints} Pilot Points) at ${loc.name}.`, dispositionDelta: isSuccess ? 12 : -4 },
       ];
-      mutation.narrative = `${cockpitHeader}\n\n${npc.name} (${npc.role}) leans against your ${z.zoidName}’s leg strut and nods. "${pickRandom(genre.discovery.rumorTemplates)}"`;
+      const gestures = [
+        `${npc.name} (${npc.role}) sets down a wrench and gives you a straight answer.`,
+        `${npc.name} (${npc.role}) lowers their voice as a transport hauler rolls past ${loc.name}.`,
+        `${npc.name} (${npc.role}) glances up from the bay roster and catches your eye.`,
+        `${npc.name} (${npc.role}) pauses beside a crate of spare actuators and nods toward you.`,
+      ];
+      mutation.narrative = `${cockpitHeader}\n\n${pickRandom(gestures)} "${pickRandom(genre.discovery.rumorTemplates)}"`;
       if (isSuccess) mutation.currencyDelta = randInt(80, 200);
     } else {
       const fName = `${pickRandom(genre.discovery.npcFirstNames)} ${pickRandom(genre.discovery.npcLastNames)}`;
