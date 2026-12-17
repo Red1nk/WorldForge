@@ -89,6 +89,16 @@ export interface CraftingRecipe {
   result: Omit<InventoryItem, 'id' | 'quantity' | 'equipped'>;
 }
 
+export interface SubraceTemplate {
+  id: string;
+  name: string;
+  tagline: string;
+  statBonuses: Record<string, number>;
+  trait: string;
+  bonusVitality?: number;
+  bonusEnergy?: number;
+}
+
 export interface RaceTemplate {
   id: string;
   name: string;
@@ -98,6 +108,7 @@ export interface RaceTemplate {
   traits: string[];
   bonusVitality?: number;
   bonusEnergy?: number;
+  subraces: SubraceTemplate[];
 }
 
 export interface ClassFeature {
@@ -210,6 +221,8 @@ export interface PlayerCharacter {
   name: string;
   raceId: string;
   raceName: string;
+  subraceId?: string;
+  subraceName?: string;
   racialTraits: string[];
   archetypeId: string;
   archetypeName: string;

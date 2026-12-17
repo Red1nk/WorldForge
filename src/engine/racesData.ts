@@ -1,123 +1,860 @@
-import { GenreId, RaceTemplate } from '../types/game';
+import { GenreId, RaceTemplate, SubraceTemplate } from '../types/game';
+
+function sr(
+  id: string,
+  name: string,
+  tagline: string,
+  statBonuses: Record<string, number>,
+  trait: string,
+  bonusVitality?: number,
+  bonusEnergy?: number
+): SubraceTemplate {
+  return { id, name, tagline, statBonuses, trait, bonusVitality, bonusEnergy };
+}
 
 export const RACES_BY_GENRE: Record<GenreId, RaceTemplate[]> = {
   dark_fantasy: [
-    { id: 'df_human', name: 'Ashlander Human', tagline: 'Stubborn, adaptable, impossible to keep down.', description: 'Born in the borderlands where empires bleed out. Versatile in any craft or blade.', statBonuses: { might: 1, wits: 1, guile: 1 }, traits: ['Versatile Ambition', 'Quick Learner'], bonusVitality: 4 },
-    { id: 'df_elf', name: 'Pale-Blood Elf', tagline: 'Long memories, sharper reflexes.', description: 'Aloof survivors of fallen twilight spires who see in the dark and hold centuries-long grudges.', statBonuses: { agility: 2, arcana: 1 }, traits: ['Darkvision', 'Fey Resistance'], bonusEnergy: 5 },
-    { id: 'df_dwarf', name: 'Deep-Delver Dwarf', tagline: 'Stone-blooded, poison-proof, relentless.', description: 'Forged in collapsed mines and iron citadels; stubborn as bedrock.', statBonuses: { might: 2, grit: 2 }, traits: ['Iron Stomach', 'Stonecunning'], bonusVitality: 8 },
-    { id: 'df_tiefling', name: 'Cinder-Born Tiefling', tagline: 'Horned, mistrusted, touched by embers.', description: 'Carrying infernal bloodlines that burn hot when cornered.', statBonuses: { arcana: 2, guile: 2 }, traits: ['Hellish Resistance', 'Ember Glare'], bonusEnergy: 4 },
-    { id: 'df_halforc', name: 'Iron-Tusk Half-Orc', tagline: 'When you drop, you get back up angrier.', description: 'Scarred frontier warriors feared in taverns and prized on battlefields.', statBonuses: { might: 3, grit: 1 }, traits: ['Relentless Endurance', 'Savage Strikes'], bonusVitality: 10 },
-    { id: 'df_halfling', name: 'Gutter-Folk Halfling', tagline: 'Lucky, quiet, always first out the window.', description: 'Nimble survivors who thrive in rookeries, caravans, and impossible odds.', statBonuses: { agility: 2, guile: 2 }, traits: ['Uncanny Luck', 'Slippery Target'] },
-    { id: 'df_dragonborn', name: 'Wyrm-Kin Dragonborn', tagline: 'Scaled pride and elemental breath.', description: 'Proud descendants of ancient drakes with smoldering blood.', statBonuses: { might: 2, guile: 1, grit: 1 }, traits: ['Draconic Breath', 'Scaled Hide'], bonusVitality: 6 },
-    { id: 'df_dhampir', name: 'Night-Drinker Dhampir', tagline: 'Half-living, all predator.', description: 'Cursed with vampiric hunger, spider-climb grace, and pale eyes.', statBonuses: { agility: 2, wits: 1, grit: 1 }, traits: ['Blood-Scent', 'Undying Thirst'], bonusVitality: 4 },
-    { id: 'df_warforged', name: 'Oath-Golem Warforged', tagline: 'Forged for a dead war, now free.', description: 'Living constructs of black iron and rune-bound timber that need no sleep.', statBonuses: { might: 2, grit: 2 }, traits: ['Constructed Resilience', 'Sentry Rest'], bonusVitality: 10 },
-    { id: 'df_gnome', name: 'Tinker-Kin Gnome', tagline: 'Clockwork minds and mischievous sparks.', description: 'Obsessive alchemists, illusionists, and ruin-delvers.', statBonuses: { wits: 2, arcana: 2 }, traits: ['Arcane Cunning', 'Clockwork Knack'], bonusEnergy: 6 },
-    { id: 'df_aasimar', name: 'Fallen-Touched Aasimar', tagline: 'Dimmed halo, heavy destiny.', description: 'Mortals bearing a fractured spark of celestial fire.', statBonuses: { arcana: 1, guile: 2, grit: 1 }, traits: ['Radiant Pulse', 'Healing Hands'], bonusEnergy: 4 },
-    { id: 'df_changeling', name: 'Skin-Walker Changeling', tagline: 'A hundred faces, zero loyalties.', description: 'Shapeshifters who slip between noble courts and gutter gangs unseen.', statBonuses: { guile: 3, agility: 1 }, traits: ['Shift Visage', 'Unreadable Tell'] },
+    {
+      id: 'df_human', name: 'Human', tagline: 'Adaptable, ambitious, impossible to keep down.',
+      description: 'Found in every tavern, court, and borderland. Versatile in any craft or blade.',
+      statBonuses: { might: 1, wits: 1 }, traits: ['Versatile Ambition'], bonusVitality: 4,
+      subraces: [
+        sr('df_hu_std', 'Standard Human', 'Balanced across mind and muscle.', { guile: 1, grit: 1 }, 'Quick Learner'),
+        sr('df_hu_ash', 'Ashlander', 'Hardened by bleak frontier winters.', { grit: 2 }, 'Frost-Hardened', 4),
+        sr('df_hu_imp', 'Imperial', 'Raised in gilded courts and legions.', { guile: 2 }, 'Noble Bearing'),
+      ],
+    },
+    {
+      id: 'df_elf', name: 'Elf', tagline: 'Long memories, keen eyes, timeless grace.',
+      description: 'Graceful, sharp-eyed folk attuned to shadow, forest, or ancient arcana.',
+      statBonuses: { agility: 2 }, traits: ['Darkvision', 'Fey Ancestry'], bonusEnergy: 4,
+      subraces: [
+        sr('df_el_high', 'High Elf', 'Scholarly heirs of twilight spires.', { arcana: 1, wits: 1 }, 'Cantrip Mastery', 0, 4),
+        sr('df_el_wood', 'Wood Elf', 'Fleet-footed stalkers of wild forests.', { agility: 1, grit: 1 }, 'Mask of the Wild'),
+        sr('df_el_drow', 'Dark Elf (Drow)', 'Cunning exiles of the deep underdark.', { guile: 1, arcana: 1 }, 'Superior Darkvision'),
+        sr('df_el_pale', 'Pale Elf', 'Touched by winter mist and shadow.', { wits: 1, grit: 1 }, 'Mist Step'),
+      ],
+    },
+    {
+      id: 'df_dwarf', name: 'Dwarf', tagline: 'Stone-blooded, poison-proof, relentless.',
+      description: 'Forged in mountain citadels and deep mines; stubborn as bedrock.',
+      statBonuses: { grit: 2 }, traits: ['Dwarven Resilience', 'Stonecunning'], bonusVitality: 6,
+      subraces: [
+        sr('df_dw_mtn', 'Mountain Dwarf', 'Armored smiths and axe-masters.', { might: 2 }, 'Iron Training', 4),
+        sr('df_dw_hill', 'Hill Dwarf', 'Sharp-eyed wardens of deep endurance.', { wits: 1, grit: 1 }, 'Dwarven Toughness', 8),
+        sr('df_dw_duer', 'Deep Dwarf (Duergar)', 'Grim survivors of subterranean realms.', { might: 1, arcana: 1 }, 'Shadow Enlarge'),
+      ],
+    },
+    {
+      id: 'df_tiefling', name: 'Tiefling', tagline: 'Horned, mistrusted, carrying infernal fire.',
+      description: 'Heirs of ancient fiendish bloodlines who thrive under suspicious stares.',
+      statBonuses: { guile: 2 }, traits: ['Hellish Resistance', 'Darkvision'], bonusEnergy: 4,
+      subraces: [
+        sr('df_tf_asmo', 'Infernal', 'Classic devil-touched sorcery and wit.', { arcana: 2 }, 'Infernal Legacy'),
+        sr('df_tf_cind', 'Cinder-Born', 'Smoldering veins and ruthless presence.', { might: 1, arcana: 1 }, 'Ember Glare', 4),
+        sr('df_tf_feral', 'Feral', 'Razor reflexes and rooftop agility.', { agility: 2 }, 'Predator Reflex'),
+      ],
+    },
+    {
+      id: 'df_halforc', name: 'Half-Orc', tagline: 'When you drop, you get back up angrier.',
+      description: 'Scarred warriors feared in tavern brawls and prized on battlefields.',
+      statBonuses: { might: 2 }, traits: ['Relentless Endurance'], bonusVitality: 8,
+      subraces: [
+        sr('df_ho_tusk', 'Iron-Tusk', 'Relentless frontline bruisers.', { might: 1, grit: 1 }, 'Savage Attacks', 4),
+        sr('df_ho_wild', 'Wasteland', 'Fierce trackers of ash and crag.', { agility: 1, wits: 1 }, 'Bloodhound Scent'),
+        sr('df_ho_oath', 'Oath-Sworn', 'Disciplined mercenary veterans.', { grit: 2 }, 'Unshakable Nerve'),
+      ],
+    },
+    {
+      id: 'df_halfling', name: 'Halfling', tagline: 'Lucky, quiet, always first out the window.',
+      description: 'Nimble survivors who outwit giants and dodge impossible odds.',
+      statBonuses: { agility: 2 }, traits: ['Uncanny Luck', 'Brave'],
+      subraces: [
+        sr('df_hl_light', 'Lightfoot', 'Vanishes in crowds and shadows.', { guile: 2 }, 'Naturally Stealthy'),
+        sr('df_hl_stout', 'Stout', 'Tougher than they look, poison-resistant.', { grit: 2 }, 'Stout Resilience', 6),
+        sr('df_hl_gut', 'Gutter-Folk', 'Raised in rookeries and back-alleys.', { wits: 1, guile: 1 }, 'Pickpocket’s Eye'),
+      ],
+    },
+    {
+      id: 'df_dragonborn', name: 'Dragonborn', tagline: 'Scaled pride and elemental breath.',
+      description: 'Proud draconic kin with commanding presence and ancient lineage.',
+      statBonuses: { might: 2 }, traits: ['Draconic Breath'], bonusVitality: 6,
+      subraces: [
+        sr('df_db_red', 'Red (Flame)', 'Fierce fire-breathing warriors.', { guile: 1, grit: 1 }, 'Fire Resistance'),
+        sr('df_db_blue', 'Blue (Storm)', 'Lightning-tongued tacticians.', { wits: 1, arcana: 1 }, 'Lightning Resistance'),
+        sr('df_db_silv', 'Silver (Frost)', 'Stoic honor-bound knights.', { grit: 2 }, 'Cold Resistance', 4),
+        sr('df_db_blk', 'Black (Acid)', 'Ruthless swamp-born stalkers.', { agility: 1, guile: 1 }, 'Acid Resistance'),
+      ],
+    },
+    {
+      id: 'df_gnome', name: 'Gnome', tagline: 'Sharp minds, clockwork hands, fey mischief.',
+      description: 'Obsessive alchemists, illusionists, and ruin-delvers.',
+      statBonuses: { wits: 2 }, traits: ['Gnome Cunning'], bonusEnergy: 5,
+      subraces: [
+        sr('df_gn_rock', 'Rock Gnome', 'Tinkerers of gears and black powder.', { grit: 1, wits: 1 }, 'Artificer’s Lore'),
+        sr('df_gn_for', 'Forest Gnome', 'Illusionists who speak with beasts.', { agility: 1, arcana: 1 }, 'Minor Illusion'),
+        sr('df_gn_deep', 'Deep Gnome', 'Silent stone-camouflaged delvers.', { agility: 2 }, 'Stone Camouflage'),
+      ],
+    },
+    {
+      id: 'df_dhampir', name: 'Dhampir', tagline: 'Half-living, all predator.',
+      description: 'Cursed with vampiric hunger, spider-climb grace, and pale eyes.',
+      statBonuses: { agility: 2 }, traits: ['Vampiric Bite', 'Darkvision'], bonusVitality: 4,
+      subraces: [
+        sr('df_dh_nob', 'Noble Blood', 'Hypnotic gaze and velvet charm.', { guile: 2 }, 'Mesmerize'),
+        sr('df_dh_stalk', 'Night-Stalker', 'Claws, rooftops, and cold silence.', { agility: 1, grit: 1 }, 'Spider Climb'),
+        sr('df_dh_alch', 'Blood-Alchemist', 'Siphons arcane power from veins.', { arcana: 2 }, 'Sanguine Focus', 0, 5),
+      ],
+    },
+    {
+      id: 'df_warforged', name: 'Warforged', tagline: 'Forged for a dead war, now free.',
+      description: 'Living constructs of iron and rune-bound timber that need no sleep.',
+      statBonuses: { grit: 2 }, traits: ['Constructed Resilience', 'Sentry Rest'], bonusVitality: 8,
+      subraces: [
+        sr('df_wf_jug', 'Juggernaut', 'Heavy iron plating built to smash lines.', { might: 2 }, 'Iron Fists', 6),
+        sr('df_wf_skir', 'Skirmisher', 'Lightweight alloy built for speed.', { agility: 2 }, 'Swift Stride'),
+        sr('df_wf_env', 'Envoy', 'Integrated tools and sharp intellect.', { wits: 1, guile: 1 }, 'Integrated Tool'),
+      ],
+    },
+    {
+      id: 'df_aasimar', name: 'Aasimar', tagline: 'Celestial spark in a grim world.',
+      description: 'Mortals bearing a bright—or fractured—radiant heritage.',
+      statBonuses: { guile: 2 }, traits: ['Healing Hands', 'Celestial Resistance'], bonusEnergy: 4,
+      subraces: [
+        sr('df_aa_prot', 'Protector', 'Luminous wings and steadfast shield.', { grit: 2 }, 'Radiant Soul', 4),
+        sr('df_aa_scour', 'Scourge', 'Burning righteous fire.', { might: 1, arcana: 1 }, 'Radiant Consumption'),
+        sr('df_aa_fall', 'Fallen', 'Dimmed halo and terrifying dread.', { might: 1, guile: 1 }, 'Necrotic Shroud'),
+      ],
+    },
+    {
+      id: 'df_changeling', name: 'Changeling', tagline: 'A hundred faces, zero loyalties.',
+      description: 'Shapeshifters who slip between noble courts and gutter gangs unseen.',
+      statBonuses: { guile: 2 }, traits: ['Shapechanger'],
+      subraces: [
+        sr('df_ch_court', 'Court Mask', 'Impeccable mimic of nobles.', { wits: 2 }, 'Silver Tongue'),
+        sr('df_ch_shad', 'Faceless', 'Erases presence in back-alleys.', { agility: 2 }, 'Slip Away'),
+        sr('df_ch_fey', 'Fey-Touched', 'Glamour magic and eerie allure.', { arcana: 2 }, 'Fey Glamour', 0, 4),
+      ],
+    },
   ],
 
   cyberpunk: [
-    { id: 'cp_street', name: 'Street-Born Human', tagline: 'Raised on synth-noodles and neon rain.', description: 'Natural-born sprawl kid with sharp instincts and street connections.', statBonuses: { cool: 2, sense: 2 }, traits: ['Sprawl Instinct', 'Fixer Contacts'], bonusVitality: 4 },
-    { id: 'cp_fullborg', name: 'Full-Borg Cyborg', tagline: '90% titanium, 10% stubbornness.', description: 'Nearly entire body replaced with military-grade chrome chassis.', statBonuses: { chrome: 3, reflex: 1 }, traits: ['Subdermal Armor', 'Zero Pain Receptors'], bonusVitality: 12 },
-    { id: 'cp_biomod', name: 'Gene-Splicer Bio-Mod', tagline: 'Designer DNA, lethal reflexes.', description: 'Upgraded through illegal wetware clinics rather than cold metal.', statBonuses: { reflex: 2, sense: 2 }, traits: ['Adrenal Glands', 'Toxin Filter'], bonusVitality: 6 },
-    { id: 'cp_clone', name: 'Ex-Corp Clone', tagline: 'Property tag burned off your neck.', description: 'Grown in an executive vat to be an obedient asset—until you escaped.', statBonuses: { cool: 2, tech: 1, net: 1 }, traits: ['Corp Clearance Echo', 'Cold Poise'] },
-    { id: 'cp_synth', name: 'Rogue Synth Android', tagline: 'Awakened machine passing as flesh.', description: 'An illegal sentient android with overclocked processors.', statBonuses: { net: 2, tech: 2 }, traits: ['Direct Neural Link', 'Synthetic Stamina'], bonusEnergy: 8 },
-    { id: 'cp_nomad', name: 'Badlands Nomad', tagline: 'Family, fuel, and open highway.', description: 'Raised in armored convoy clans outside the megacity walls.', statBonuses: { tech: 2, reflex: 1, chrome: 1 }, traits: ['Jury-Rig Instinct', 'Convoy Blood'], bonusVitality: 6 },
-    { id: 'cp_spacer', name: 'Orbital Low-G Spacer', tagline: 'Born in the high-orbit rings.', description: 'Long-limbed, sharp-eyed specialists from corporate space habitats.', statBonuses: { reflex: 2, tech: 2 }, traits: ['Zero-G Grace', 'High-Tech Literacy'], bonusEnergy: 4 },
-    { id: 'cp_netghost', name: 'Net-Ghost Hybrid', tagline: 'Half your mind never logged out.', description: 'Survived a Black-ICE flatline and came back wired straight to the Net.', statBonuses: { net: 3, sense: 1 }, traits: ['Daemon Sight', 'Signal Sense'], bonusEnergy: 10 },
-    { id: 'cp_replicant', name: 'Vat-Grown Replicant', tagline: 'Built stronger, faster, with an expiry rumor.', description: 'Bio-engineered heavy labor and combat unit seeking freedom.', statBonuses: { chrome: 2, reflex: 2 }, traits: ['Peak Physiology', 'Short Fuse'], bonusVitality: 10 },
-    { id: 'cp_mutant', name: 'Under-Stack Mutant', tagline: 'Toxic runoff made you harder to kill.', description: 'Denizen of the flooded lower levels adapted to smog and darkness.', statBonuses: { chrome: 1, sense: 2, cool: 1 }, traits: ['Smog Lungs', 'Tunnel Vision'], bonusVitality: 6 },
+    {
+      id: 'cp_human', name: 'Human', tagline: 'Natural flesh, sharp street instincts.',
+      description: 'Unaugmented or lightly chromed sprawl survivor.',
+      statBonuses: { cool: 2 }, traits: ['Humanity Intact'], bonusVitality: 4,
+      subraces: [
+        sr('cp_hu_str', 'Street Kid', 'Knows every alley and fixer.', { sense: 2 }, 'Sprawl Instinct'),
+        sr('cp_hu_corp', 'Ex-Corp', 'Executive poise and insider intel.', { cool: 1, net: 1 }, 'Corp Literacy'),
+        sr('cp_hu_nom', 'Nomad', 'Raised on the badlands highways.', { tech: 1, reflex: 1 }, 'Road Grit', 4),
+      ],
+    },
+    {
+      id: 'cp_cyborg', name: 'Cyborg', tagline: 'More titanium than tissue.',
+      description: 'Heavily augmented veteran running military-grade hardware.',
+      statBonuses: { chrome: 2 }, traits: ['Subdermal Plating'], bonusVitality: 10,
+      subraces: [
+        sr('cp_cb_full', 'Full-Borg', 'Complete armored chassis.', { chrome: 2 }, 'Zero Pain', 6),
+        sr('cp_cb_ref', 'Reflex-Rigged', 'Wired for bullet-time speed.', { reflex: 2 }, 'Neural Booster'),
+        sr('cp_cb_tech', 'Utility Rig', 'Integrated cyber-tools and optics.', { tech: 2 }, 'Built-In Scanner'),
+      ],
+    },
+    {
+      id: 'cp_biomod', name: 'Bio-Mod', tagline: 'Designer DNA, lethal wetware.',
+      description: 'Upgraded via black-market gene clinics instead of cold metal.',
+      statBonuses: { reflex: 2 }, traits: ['Toxin Filter'], bonusVitality: 4,
+      subraces: [
+        sr('cp_bm_pred', 'Apex Splicer', 'Cat-like reflexes and night eyes.', { reflex: 1, sense: 1 }, 'Adrenal Surge'),
+        sr('cp_bm_cham', 'Chameleon', 'Skin pigments shift on command.', { cool: 1, sense: 1 }, 'Optical Blend'),
+        sr('cp_bm_goliath', 'Muscle-Graft', 'Dense bio-engineered fibers.', { chrome: 2 }, 'Heavy Frame', 8),
+      ],
+    },
+    {
+      id: 'cp_clone', name: 'Clone', tagline: 'Property tag burned off your neck.',
+      description: 'Vat-grown corporate asset who escaped to claim a real life.',
+      statBonuses: { cool: 2 }, traits: ['Cold Poise'],
+      subraces: [
+        sr('cp_cl_exec', 'Executive Double', 'Trained in charm and protocol.', { cool: 1, sense: 1 }, 'Clearance Echo'),
+        sr('cp_cl_tac', 'Combat Vat', 'Engineered for tactical ops.', { reflex: 1, chrome: 1 }, 'Muscle Memory', 6),
+        sr('cp_cl_net', 'Data-Savvy', 'Wired for fast subnet dives.', { net: 2 }, 'Quick Jack', 0, 5),
+      ],
+    },
+    {
+      id: 'cp_android', name: 'Android', tagline: 'Awakened machine passing as flesh.',
+      description: 'Illegal sentient synthetic hiding in plain sight.',
+      statBonuses: { net: 2 }, traits: ['Direct Neural Link'], bonusEnergy: 8,
+      subraces: [
+        sr('cp_an_inf', 'Infiltrator', 'Indistinguishable from human.', { cool: 2 }, 'Bio-Mimic'),
+        sr('cp_an_sec', 'Security Frame', 'Reinforced alloy skeleton.', { chrome: 2 }, 'Alloy Chassis', 8),
+        sr('cp_an_ai', 'Daemon Core', 'Overclocked hacking processor.', { net: 1, tech: 1 }, 'ICE Breaker'),
+      ],
+    },
+    {
+      id: 'cp_spacer', name: 'Spacer', tagline: 'Born in the high-orbit rings.',
+      description: 'Long-limbed specialists raised in orbital habitats.',
+      statBonuses: { tech: 2 }, traits: ['Zero-G Grace'], bonusEnergy: 4,
+      subraces: [
+        sr('cp_sp_orb', 'Orbital Elite', 'High-tech corporate education.', { net: 1, cool: 1 }, 'High-Orbit Access'),
+        sr('cp_sp_dock', 'Station Rigger', 'Tough vacuum-suit mechanics.', { tech: 1, chrome: 1 }, 'Vacuum Hardened', 4),
+      ],
+    },
+    {
+      id: 'cp_netghost', name: 'Net-Hybrid', tagline: 'Half your mind never logged out.',
+      description: 'Survived a Black-ICE flatline with permanent Net perception.',
+      statBonuses: { net: 2 }, traits: ['Daemon Sight'], bonusEnergy: 10,
+      subraces: [
+        sr('cp_ng_echo', 'Signal Echo', 'Hears wireless traffic around corners.', { sense: 2 }, 'Wireless Sense'),
+        sr('cp_ng_burn', 'Overclocked', 'High-voltage neural output.', { net: 1, reflex: 1 }, 'Synapse Flash'),
+      ],
+    },
+    {
+      id: 'cp_replicant', name: 'Replicant', tagline: 'Stronger, faster, hunted by blade runners.',
+      description: 'Bio-synthetic heavy model seeking autonomy.',
+      statBonuses: { chrome: 2 }, traits: ['Peak Physiology'], bonusVitality: 8,
+      subraces: [
+        sr('cp_rp_nex', 'Combat Model', 'Built for off-world wars.', { reflex: 2 }, 'Relentless', 4),
+        sr('cp_rp_pleas', 'Social Model', 'Irresistible charm and agility.', { cool: 2 }, 'Magnetic Presence'),
+      ],
+    },
+    {
+      id: 'cp_mutant', name: 'Under-Stacker', tagline: 'Toxic runoff made you harder to kill.',
+      description: 'Survivor of the flooded lower levels.',
+      statBonuses: { sense: 2 }, traits: ['Smog Lungs'], bonusVitality: 6,
+      subraces: [
+        sr('cp_mu_tun', 'Tunnel Runner', 'Sees clearly in pitch darkness.', { reflex: 2 }, 'Night Vision'),
+        sr('cp_mu_scav', 'Scrap-Kin', 'Builds weapons out of garbage.', { tech: 2 }, 'Jury-Rig Instinct'),
+      ],
+    },
   ],
 
   scifi: [
-    { id: 'sf_terran', name: 'Terran Human', tagline: 'Everywhere in the galaxy, trusted by few.', description: 'Adaptable frontier humans from Old Earth and the core worlds.', statBonuses: { diplomacy: 2, pilot: 1, resolve: 1 }, traits: ['Frontier Grit', 'Fast Adapter'], bonusVitality: 4 },
-    { id: 'sf_martian', name: 'Martian Dome-Born', tagline: 'Disciplined engineers of red dust.', description: 'Raised in pressurized arcologies where one mistake kills everyone.', statBonuses: { eng: 2, science: 2 }, traits: ['Vacuum Trained', 'Systems Precision'], bonusEnergy: 4 },
-    { id: 'sf_vexari', name: 'Vexari Tactician', tagline: 'Cold-blooded reptilian strategists.', description: 'Scaled warriors with thermal vision and ruthless battlefield logic.', statBonuses: { combat: 2, resolve: 2 }, traits: ['Thermal Sight', 'Armored Scales'], bonusVitality: 8 },
-    { id: 'sf_aelari', name: 'Aelari Star-Psion', tagline: 'Ancient telepaths of the outer rim.', description: 'Slender, long-lived beings attuned to hyperspace currents.', statBonuses: { science: 2, resolve: 2 }, traits: ['Psionic Echo', 'Star-Sense'], bonusEnergy: 10 },
-    { id: 'sf_krog', name: 'Krog-Kin Heavy', tagline: 'High-gravity juggernauts.', description: 'Massive four-lunged bruisers who laugh off plasma grazes.', statBonuses: { combat: 3, resolve: 1 }, traits: ['Redundant Organs', 'Heavy-G Muscle'], bonusVitality: 14 },
-    { id: 'sf_synth', name: 'Synthetic AI Frame', tagline: 'Post-biological intelligence.', description: 'Self-aware machine mind housed in a sleek alloy frame.', statBonuses: { science: 2, eng: 2 }, traits: ['Vacuum Immune', 'Tactical Uplink'], bonusEnergy: 8 },
-    { id: 'sf_lumina', name: 'Lumina Energy-Kin', tagline: 'Bioluminescent beings of living plasma.', description: 'Radiant nomads who feed on starlight and reactor hum.', statBonuses: { pilot: 2, science: 1, resolve: 1 }, traits: ['Radiant Pulse', 'EMP Shroud'], bonusEnergy: 8 },
-    { id: 'sf_chitin', name: 'Chitinoid Expatriate', tagline: 'Severed from the hive, fiercely independent.', description: 'Four-armed insectoid engineers prized on salvage ships.', statBonuses: { eng: 3, combat: 1 }, traits: ['Chitin Carapace', 'Multi-Tasker'], bonusVitality: 6 },
-    { id: 'sf_cyborg', name: 'Rim-Tech Cyborg', tagline: 'Upgraded to survive the deep black.', description: 'Colonists who traded flesh for thruster-joints and sensor eyes.', statBonuses: { pilot: 2, eng: 1, combat: 1 }, traits: ['Mag-Lock Boots', 'HUD Optics'], bonusVitality: 6 },
-    { id: 'sf_voidborn', name: 'Void-Born Drifter', tagline: 'Never set foot on a planet.', description: 'Generational starship dwellers with eerie intuition for jump-rifts.', statBonuses: { pilot: 3, diplomacy: 1 }, traits: ['Zero-G Acrobat', 'Rift Intuition'] },
+    {
+      id: 'sf_human', name: 'Human', tagline: 'Everywhere in the galaxy, trusted by few.',
+      description: 'Adaptable colonists and captains spanning every star lane.',
+      statBonuses: { diplomacy: 1, resolve: 1 }, traits: ['Frontier Grit'], bonusVitality: 4,
+      subraces: [
+        sr('sf_hu_ter', 'Terran', 'Core-world education and poise.', { diplomacy: 2 }, 'Core Contacts'),
+        sr('sf_hu_rim', 'Rim Colonist', 'Hardened by wild frontier moons.', { combat: 1, eng: 1 }, 'Self-Reliant', 4),
+        sr('sf_hu_void', 'Void-Born', 'Raised entirely on starships.', { pilot: 2 }, 'Zero-G Acrobat'),
+      ],
+    },
+    {
+      id: 'sf_martian', name: 'Martian', tagline: 'Disciplined engineers of red dust.',
+      description: 'Born in pressurized arcologies where precision saves lives.',
+      statBonuses: { eng: 2 }, traits: ['Vacuum Trained'], bonusEnergy: 4,
+      subraces: [
+        sr('sf_ma_dome', 'Dome Architect', 'Master of reactors and sensors.', { science: 2 }, 'Systems Precision'),
+        sr('sf_ma_mar', 'Red Marine', 'High-discipline tactical troops.', { combat: 2 }, 'Squad Drill', 6),
+      ],
+    },
+    {
+      id: 'sf_vexari', name: 'Vexari', tagline: 'Cold-blooded reptilian strategists.',
+      description: 'Scaled warriors with thermal sight and ruthless discipline.',
+      statBonuses: { combat: 2 }, traits: ['Thermal Sight'], bonusVitality: 6,
+      subraces: [
+        sr('sf_vx_war', 'Dread-Scale', 'Heavy armored crest and strength.', { combat: 1, resolve: 1 }, 'Armored Scales', 6),
+        sr('sf_vx_stalk', 'Sand-Viper', 'Silent desert hunters.', { pilot: 1, science: 1 }, 'Cold Ambush'),
+      ],
+    },
+    {
+      id: 'sf_aelari', name: 'Aelari', tagline: 'Ancient telepaths of the outer rim.',
+      description: 'Long-lived starfarers attuned to hyperspace currents.',
+      statBonuses: { resolve: 2 }, traits: ['Psionic Echo'], bonusEnergy: 8,
+      subraces: [
+        sr('sf_ae_star', 'Star-Seer', 'Reads jump-rifts and minds.', { science: 2 }, 'Rift Sense'),
+        sr('sf_ae_blade', 'Void-Dancer', 'Graceful kinetic duelists.', { pilot: 1, combat: 1 }, 'Psi-Reflex'),
+      ],
+    },
+    {
+      id: 'sf_krog', name: 'Krog-Kin', tagline: 'High-gravity juggernauts.',
+      description: 'Massive four-lunged bruisers who shrug off plasma grazes.',
+      statBonuses: { combat: 2 }, traits: ['Redundant Organs'], bonusVitality: 12,
+      subraces: [
+        sr('sf_kr_clan', 'Clan-Born', 'Proud traditional warriors.', { resolve: 2 }, 'Battle Fury', 4),
+        sr('sf_kr_merc', 'Rim Mercenary', 'Cynical heavy-weapons pros.', { combat: 1, eng: 1 }, 'Heavy Ordnance'),
+      ],
+    },
+    {
+      id: 'sf_synth', name: 'Synthetic', tagline: 'Post-biological intelligence.',
+      description: 'Self-aware AI mind housed in an alloy chassis.',
+      statBonuses: { science: 2 }, traits: ['Vacuum Immune'], bonusEnergy: 8,
+      subraces: [
+        sr('sf_sy_tac', 'Tactical Frame', 'Combat subroutines and armor.', { combat: 2 }, 'Targeting Core', 6),
+        sr('sf_sy_nav', 'Astrogator', 'Quantum navigation mind.', { pilot: 2 }, 'Jump Calc'),
+        sr('sf_sy_dip', 'Protocol Unit', 'Fluent in 10,000 alien tongues.', { diplomacy: 2 }, 'Universal Translator'),
+      ],
+    },
+    {
+      id: 'sf_lumina', name: 'Lumina', tagline: 'Bioluminescent beings of living plasma.',
+      description: 'Radiant nomads who feed on starlight and reactor hum.',
+      statBonuses: { resolve: 2 }, traits: ['Radiant Pulse'], bonusEnergy: 10,
+      subraces: [
+        sr('sf_lu_sol', 'Solar', 'Blazing energy output.', { combat: 2 }, 'Solar Flare'),
+        sr('sf_lu_neb', 'Nebular', 'Phased, elusive star-drifters.', { pilot: 1, science: 1 }, 'Phase Shimmer'),
+      ],
+    },
+    {
+      id: 'sf_chitin', name: 'Chitinoid', tagline: 'Four-armed insectoid engineers.',
+      description: 'Fiercely independent expatriates prized on salvage crews.',
+      statBonuses: { eng: 2 }, traits: ['Chitin Carapace'], bonusVitality: 6,
+      subraces: [
+        sr('sf_ch_wrk', 'Salvage-Caste', 'Unmatched repair and crafting.', { eng: 1, science: 1 }, 'Four-Armed Rig'),
+        sr('sf_ch_sol', 'Soldier-Caste', 'Thick armored shell and mandibles.', { combat: 2 }, 'Heavy Shell', 6),
+      ],
+    },
+    {
+      id: 'sf_cyborg', name: 'Cyborg', tagline: 'Upgraded to survive the deep black.',
+      description: 'Rim colonists enhanced with thruster-joints and sensor eyes.',
+      statBonuses: { eng: 1, pilot: 1 }, traits: ['HUD Optics'], bonusVitality: 6,
+      subraces: [
+        sr('sf_cy_eva', 'EVA-Rigged', 'Built for hull-walks and boarding.', { pilot: 2 }, 'Mag-Lock Boots'),
+        sr('sf_cy_gun', 'Weapon-Linked', 'Smart-linked targeting arms.', { combat: 2 }, 'Aim Assist'),
+      ],
+    },
   ],
 
   cosmic_horror: [
-    { id: 'ch_aristocrat', name: 'Old-Money Heir', tagline: 'Cursed family name, deep pockets.', description: 'Raised in a decaying coastal estate with locked attic doors.', statBonuses: { charm: 2, occult: 1, investigate: 1 }, traits: ['Estate Connections', 'Forbidden Library'] },
-    { id: 'ch_mariner', name: 'Coastal Mariner', tagline: 'You have seen things beneath the fog.', description: 'Weathered sailor who survived a wreck no one else talks about.', statBonuses: { brawn: 2, nerve: 2 }, traits: ['Sea Legs', 'Storm-Hardened'], bonusVitality: 8 },
-    { id: 'ch_academic', name: 'Disgraced Academic', tagline: 'Expelled for asking the wrong questions.', description: 'Former university scholar obsessed with dead languages.', statBonuses: { investigate: 2, occult: 2 }, traits: ['Polyglot', 'Archival Recall'], bonusEnergy: 6 },
-    { id: 'ch_veteran', name: 'Trench War Veteran', tagline: 'Nothing in the fog is worse than 1917.', description: 'Battle-scarred survivor with steady hands and a service revolver.', statBonuses: { brawn: 2, nerve: 2 }, traits: ['Cold Trigger', 'Shell-Shocked Resolve'], bonusVitality: 8 },
-    { id: 'ch_bloodline', name: 'Occult Bloodline', tagline: 'Your dreams speak in dead geometry.', description: 'Born under a strange eclipse with an uncanny pull toward the veil.', statBonuses: { occult: 3, nerve: 1 }, traits: ['Veil-Touched', 'Dream Warning'], bonusEnergy: 8 },
-    { id: 'ch_urchin', name: 'Harbor Urchin', tagline: 'Every alley, every lock, every whisper.', description: 'Grew up dodging dock thugs and smuggling crates at midnight.', statBonuses: { stealth: 3, investigate: 1 }, traits: ['Alley Ghost', 'Quick Fingers'] },
-    { id: 'ch_asylum', name: 'Asylum Survivor', tagline: 'They called you mad. You were just right.', description: 'Escaped or released with fractured nerves and terrifying clarity.', statBonuses: { occult: 2, nerve: 2 }, traits: ['Fractured Insight', 'High Pain Threshold'], bonusVitality: 4 },
-    { id: 'ch_antiquarian', name: 'Foreign Antiquarian', tagline: 'Collector of things better left buried.', description: 'Traveled the globe trading relics that hum in the dark.', statBonuses: { investigate: 2, charm: 2 }, traits: ['Appraiser Eye', 'Black-Market Fence'] },
+    {
+      id: 'ch_aristocrat', name: 'Aristocrat', tagline: 'Old money, locked attics, dark lineage.',
+      description: 'Heir to a decaying estate with connections and secrets.',
+      statBonuses: { charm: 2 }, traits: ['Estate Connections'],
+      subraces: [
+        sr('ch_ar_old', 'Old Money', 'Deep pockets and club access.', { charm: 1, investigate: 1 }, 'Trust Fund'),
+        sr('ch_ar_cur', 'Cursed Bloodline', 'Haunted dreams and occult lore.', { occult: 2 }, 'Ancestral Vision', 0, 4),
+      ],
+    },
+    {
+      id: 'ch_mariner', name: 'Mariner', tagline: 'Seen things moving beneath the fog.',
+      description: 'Salt-weathered sailor who survived a wreck no one speaks of.',
+      statBonuses: { brawn: 2 }, traits: ['Sea Legs'], bonusVitality: 6,
+      subraces: [
+        sr('ch_mr_whal', 'Deep-Sea Whaler', 'Harpoon grit and iron nerves.', { nerve: 2 }, 'Storm-Hardened', 4),
+        sr('ch_mr_smug', 'Harbor Pilot', 'Knows every dark cove and tide.', { stealth: 2 }, 'Fog Navigator'),
+      ],
+    },
+    {
+      id: 'ch_academic', name: 'Academic', tagline: 'Expelled for asking the wrong questions.',
+      description: 'University scholar versed in dead languages and history.',
+      statBonuses: { investigate: 2 }, traits: ['Archival Recall'], bonusEnergy: 4,
+      subraces: [
+        sr('ch_ac_hist', 'Historian', 'Uncovers buried town secrets.', { occult: 2 }, 'Dead Tongues'),
+        sr('ch_ac_sci', 'Natural Scientist', 'Cold rationalism under dread.', { nerve: 2 }, 'Skeptic’s Shield'),
+      ],
+    },
+    {
+      id: 'ch_veteran', name: 'Veteran', tagline: 'Nothing in the fog is worse than the trenches.',
+      description: 'Battle-scarred survivor with steady hands and dark resolve.',
+      statBonuses: { nerve: 2 }, traits: ['Cold Trigger'], bonusVitality: 6,
+      subraces: [
+        sr('ch_vt_inf', 'Trench Infantry', 'Tough, gritty, unyielding.', { brawn: 2 }, 'Iron Grit', 6),
+        sr('ch_vt_off', 'Field Officer', 'Commands calm in panic.', { charm: 1, investigate: 1 }, 'Tactical Calm'),
+      ],
+    },
+    {
+      id: 'ch_occult_kin', name: 'Veil-Touched', tagline: 'Born under an eclipse; dreams in geometry.',
+      description: 'Sensitive soul drawn toward the cracks in reality.',
+      statBonuses: { occult: 2 }, traits: ['Sixth Sense'], bonusEnergy: 8,
+      subraces: [
+        sr('ch_vt_drm', 'Dreamer', 'Glimpses warnings in sleep.', { investigate: 2 }, 'Premonition'),
+        sr('ch_vt_med', 'Spirit-Bound', 'Hears echoes of the dead.', { charm: 2 }, 'Whispered Truth'),
+      ],
+    },
+    {
+      id: 'ch_urchin', name: 'Street Urchin', tagline: 'Every alley, lock, and dockside whisper.',
+      description: 'Grew up surviving by wit and quiet footsteps.',
+      statBonuses: { stealth: 2 }, traits: ['Alley Ghost'],
+      subraces: [
+        sr('ch_ur_pick', 'Cutpurse', 'Nimble fingers and fast exits.', { stealth: 1, charm: 1 }, 'Quick Hands'),
+        sr('ch_ur_rat', 'Dock Rat', 'Knows every smuggling tunnel.', { investigate: 1, brawn: 1 }, 'Tunnel Sense', 4),
+      ],
+    },
+    {
+      id: 'ch_asylum', name: 'Survivor', tagline: 'They called you mad. You were just right.',
+      description: 'Walked out of the sanitarium with terrifying clarity.',
+      statBonuses: { nerve: 2 }, traits: ['Fractured Insight'], bonusVitality: 4,
+      subraces: [
+        sr('ch_as_luc', 'Lucid', 'Spots illusions instantly.', { investigate: 2 }, 'Clear Sight'),
+        sr('ch_as_num', 'Numb to Terror', 'High threshold for dread.', { occult: 1, brawn: 1 }, 'Hollow Calm', 4),
+      ],
+    },
+    {
+      id: 'ch_antiquarian', name: 'Collector', tagline: 'Dealer in relics best left buried.',
+      description: 'Traveled the world trading strange curios.',
+      statBonuses: { investigate: 1, charm: 1 }, traits: ['Appraiser Eye'],
+      subraces: [
+        sr('ch_an_cur', 'Museum Curator', 'Deep knowledge of artifacts.', { occult: 2 }, 'Relic Lore'),
+        sr('ch_an_fenc', 'Black-Market Dealer', 'Shady buyers and secret wealth.', { charm: 2 }, 'Shady Contacts'),
+      ],
+    },
   ],
 
   post_apoc: [
-    { id: 'pa_vault', name: 'Vault Dweller', tagline: 'Clean genes, pre-war education.', description: 'Emerged from a sealed shelter with working tech and wide eyes.', statBonuses: { craft: 2, scavenge: 2 }, traits: ['Pre-War Manual', 'Clean Blood'], bonusEnergy: 4 },
-    { id: 'pa_drifter', name: 'Wasteland Drifter', tagline: 'Born under a scorched sky.', description: 'Hardened nomad who can find water in cracked concrete.', statBonuses: { scout: 2, endure: 2 }, traits: ['Dust Tracker', 'Iron Gut'], bonusVitality: 6 },
-    { id: 'pa_mutant', name: 'Rad-Mutant Brute', tagline: 'Fallout made you twice as tough.', description: 'Towering, scarred survivor mutated by the crater storms.', statBonuses: { combat: 2, endure: 3 }, traits: ['Rad-Soak', 'Heavy Frame'], bonusVitality: 14 },
-    { id: 'pa_ghoul', name: 'Ghoulified Survivor', tagline: 'Alive since before the bombs fell.', description: 'Irradiated, raspy-voiced immortal who remembers the old world.', statBonuses: { endure: 2, scavenge: 2 }, traits: ['Radiation Immunity', 'Old-World Memory'], bonusVitality: 8 },
-    { id: 'pa_synth', name: 'Pre-War Synth', tagline: 'Rusted casing, sharp diagnostics.', description: 'Surviving android trying to pass as human in scrap towns.', statBonuses: { craft: 3, combat: 1 }, traits: ['No Hunger', 'System Overclock'], bonusEnergy: 8 },
-    { id: 'pa_caravan', name: 'Caravan Clan-Born', tagline: 'Every town owes your family a favor.', description: 'Raised on armored trade rigs crossing raider territory.', statBonuses: { barter: 3, scout: 1 }, traits: ['Trade Network', 'Silver Haggler'] },
-    { id: 'pa_raider', name: 'Raider Defector', tagline: 'Walked away from the warband with their guns.', description: 'Ruthless survivor who knows every ambush trick in the book.', statBonuses: { combat: 3, scout: 1 }, traits: ['Dirty Fighting', 'Intimidating Scars'], bonusVitality: 6 },
-    { id: 'pa_bunker', name: 'Bunker Scion', tagline: 'Military descendant guarding old arsenals.', description: 'Trained from youth in tactics, rifles, and salvage discipline.', statBonuses: { combat: 2, craft: 2 }, traits: ['Tactical Drill', 'Weapon Maintenance'], bonusVitality: 6 },
+    {
+      id: 'pa_vault', name: 'Vault Dweller', tagline: 'Clean genes, pre-war education.',
+      description: 'Emerged from a sealed shelter with working tech.',
+      statBonuses: { craft: 2 }, traits: ['Pre-War Manual'], bonusEnergy: 4,
+      subraces: [
+        sr('pa_va_eng', 'Reactor Tech', 'Master of old-world electronics.', { craft: 1, scavenge: 1 }, 'Diagnostics'),
+        sr('pa_va_sec', 'Vault Security', 'Trained in drills and rifles.', { combat: 2 }, 'Bunker Drill', 4),
+      ],
+    },
+    {
+      id: 'pa_wastelander', name: 'Wastelander', tagline: 'Born under a scorched sky.',
+      description: 'Hardened surface survivor who knows every dry riverbed.',
+      statBonuses: { scout: 2 }, traits: ['Dust Tracker'], bonusVitality: 6,
+      subraces: [
+        sr('pa_wa_drif', 'Drifter', 'Lone survivalist of the flats.', { endure: 2 }, 'Iron Gut', 4),
+        sr('pa_wa_car', 'Caravan-Born', 'Raised on armored trade rigs.', { barter: 2 }, 'Trade Network'),
+        sr('pa_wa_raid', 'Ex-Raider', 'Walked away from the warband.', { combat: 2 }, 'Dirty Fighting'),
+      ],
+    },
+    {
+      id: 'pa_mutant', name: 'Mutant', tagline: 'Fallout made you twice as tough.',
+      description: 'Irradiated powerhouse altered by crater storms.',
+      statBonuses: { endure: 2 }, traits: ['Rad-Soak'], bonusVitality: 12,
+      subraces: [
+        sr('pa_mu_brut', 'Behemoth', 'Towering frame and raw force.', { combat: 2 }, 'Heavy Frame', 6),
+        sr('pa_mu_glow', 'Glowing', 'Channels fallout energy.', { endure: 1, scavenge: 1 }, 'Rad-Aura'),
+      ],
+    },
+    {
+      id: 'pa_ghoul', name: 'Ghoul', tagline: 'Alive since before the bombs fell.',
+      description: 'Raspy-voiced immortal immune to radiation.',
+      statBonuses: { endure: 2 }, traits: ['Radiation Immunity'], bonusVitality: 8,
+      subraces: [
+        sr('pa_gh_old', 'Pre-War Veteran', 'Remembers the old world clearly.', { scavenge: 2 }, 'Old-World Memory'),
+        sr('pa_gh_fer', 'Half-Feral', 'Terrifying speed and claws.', { combat: 2 }, 'Feral Lunge'),
+      ],
+    },
+    {
+      id: 'pa_synth', name: 'Synth', tagline: 'Rusted casing, sharp diagnostics.',
+      description: 'Surviving pre-war android passing as human.',
+      statBonuses: { craft: 2 }, traits: ['No Hunger'], bonusEnergy: 8,
+      subraces: [
+        sr('pa_sy_gen3', 'Infiltrator', 'Flesh-wrapped covert unit.', { barter: 2 }, 'Human Mimic'),
+        sr('pa_sy_mil', 'Mil-Spec', 'Armored tactical frame.', { combat: 2 }, 'Alloy Plate', 8),
+      ],
+    },
+    {
+      id: 'pa_bunker', name: 'Bunker Scion', tagline: 'Military descendants guarding old arsenals.',
+      description: 'Raised in strict fortress bunkers.',
+      statBonuses: { combat: 2 }, traits: ['Tactical Drill'], bonusVitality: 6,
+      subraces: [
+        sr('pa_bk_kn', 'Armored Knight', 'Power-armor heritage.', { endure: 2 }, 'Heavy Training', 6),
+        sr('pa_bk_scr', 'Scribe', 'Keeper of pre-war blueprints.', { craft: 2 }, 'Tech Archivist'),
+      ],
+    },
+    {
+      id: 'pa_tribal', name: 'Wasteland Tribal', tagline: 'Spears, totems, and desert spirits.',
+      description: 'Fierce clan hunter thriving without old-world crutches.',
+      statBonuses: { scout: 2 }, traits: ['Wild Instinct'], bonusVitality: 6,
+      subraces: [
+        sr('pa_tr_hunt', 'Sand Hunter', 'Silent ambush predator.', { combat: 1, scout: 1 }, 'Silent Step'),
+        sr('pa_tr_sham', 'Ash Shaman', 'Herbalist and poison brewer.', { endure: 1, craft: 1 }, 'Wasteland Herbs'),
+      ],
+    },
+    {
+      id: 'pa_crater', name: 'Crater-Born', tagline: 'Raised on the edge of the glass sea.',
+      description: 'Scavengers who dive into hot zones others fear.',
+      statBonuses: { scavenge: 2 }, traits: ['Hot-Zone Diver'], bonusVitality: 4,
+      subraces: [
+        sr('pa_cr_rel', 'Relic Diver', 'Finds rare pre-war cores.', { craft: 2 }, 'Geiger Sense'),
+        sr('pa_cr_grd', 'Ash Guard', 'Tough crater mercenaries.', { endure: 2 }, 'Lead-Lined', 6),
+      ],
+    },
   ],
 
   western: [
-    { id: 'ws_settler', name: 'Frontier Settler', tagline: 'Built homes out of dust and grit.', description: 'Tough homesteader who learned to shoot before learning to read.', statBonuses: { grit: 2, craft: 2 }, traits: ['Self-Reliant', 'Steady Hand'], bonusVitality: 6 },
-    { id: 'ws_scout', name: 'Plains Scout', tagline: 'Reads tracks on bare rock.', description: 'Master of canyons, horses, and silent approaches.', statBonuses: { trail: 3, wits: 1 }, traits: ['Ghost of the Mesa', 'Eagle Eye'], bonusVitality: 4 },
-    { id: 'ws_immigrant', name: 'Old-World Exile', tagline: 'Crossed an ocean to start over—or hide.', description: 'Brings old-world gunsmithing, medicine, or fencing to the frontier.', statBonuses: { wits: 2, craft: 2 }, traits: ['Foreign Craft', 'Sharp Tongue'] },
-    { id: 'ws_sharpshooter', name: 'Freed Sharpshooter', tagline: 'Won freedom with nerve and iron.', description: 'Fearless rider with unmatched calm under gunfire.', statBonuses: { draw: 2, grit: 2 }, traits: ['Cold Steel Nerve', 'Dead-Eye Focus'], bonusVitality: 6 },
-    { id: 'ws_cavalry', name: 'Disgraced Cavalry', tagline: 'Burned the uniform, kept the saber.', description: 'Former frontier soldier who saw too much and walked.', statBonuses: { draw: 2, grit: 1, trail: 1 }, traits: ['Mounted Tactician', 'Battle Hardened'], bonusVitality: 8 },
-    { id: 'ws_riverboat', name: 'Riverboat Drifter', tagline: 'Cards, whiskey, and quick exits.', description: 'Smooth talker chased out of three river towns.', statBonuses: { nerve: 3, wits: 1 }, traits: ['Card Shark', 'Read the Bluff'] },
-    { id: 'ws_trapper', name: 'Mountain Trapper', tagline: 'Survived three winters alone.', description: 'Grizzled hunter who wrestles bears and ignores blizzards.', statBonuses: { grit: 3, trail: 1 }, traits: ['Bear-Skin Tough', 'Snare Master'], bonusVitality: 10 },
-    { id: 'ws_rail', name: 'Railroad Blasters', tagline: 'Dynamite solves most arguments.', description: 'Former tunnel-blaster with calloused hands and a pocket of fuses.', statBonuses: { craft: 3, grit: 1 }, traits: ['Demolitions Knack', 'Iron Back'], bonusVitality: 6 },
+    {
+      id: 'ws_settler', name: 'Settler', tagline: 'Built homes out of dust and iron.',
+      description: 'Tough frontier folk who shoot straight and stand their ground.',
+      statBonuses: { grit: 2 }, traits: ['Self-Reliant'], bonusVitality: 6,
+      subraces: [
+        sr('ws_st_ranch', 'Ranch Hand', 'Born in the saddle.', { trail: 2 }, 'Bronco Rider'),
+        sr('ws_st_smith', 'Town Smith', 'Calloused hands and iron back.', { craft: 2 }, 'Iron Grip', 4),
+      ],
+    },
+    {
+      id: 'ws_scout', name: 'Plainsman', tagline: 'Reads tracks on bare canyon rock.',
+      description: 'Master of desert mesas, horses, and silent hunting.',
+      statBonuses: { trail: 2 }, traits: ['Eagle Eye'], bonusVitality: 4,
+      subraces: [
+        sr('ws_pl_gho', 'Mesa Tracker', 'Unseen across open plains.', { wits: 2 }, 'Ghost Trail'),
+        sr('ws_pl_rid', 'Wild Rider', 'Fearless mounted archer & shooter.', { draw: 2 }, 'Saddle Shot'),
+      ],
+    },
+    {
+      id: 'ws_exile', name: 'Old-World Exile', tagline: 'Crossed an ocean to start over—or hide.',
+      description: 'Brings old-world gunsmithing, medicine, or grit.',
+      statBonuses: { wits: 2 }, traits: ['Foreign Craft'],
+      subraces: [
+        sr('ws_ex_gun', 'Gunsmith', 'Hand-tunes fine revolvers.', { craft: 2 }, 'Custom Iron'),
+        sr('ws_ex_nob', 'Disgraced Aristocrat', 'Sharp manners and sharper aim.', { nerve: 2 }, 'Duelist Poise'),
+      ],
+    },
+    {
+      id: 'ws_freed', name: 'Freedman', tagline: 'Won freedom with nerve and iron.',
+      description: 'Fearless frontier rider with unmatched calm under fire.',
+      statBonuses: { draw: 2 }, traits: ['Cold Steel Nerve'], bonusVitality: 6,
+      subraces: [
+        sr('ws_fr_buf', 'Buffalo Soldier', 'Veteran frontier cavalry.', { grit: 2 }, 'Battle Hardened', 6),
+        sr('ws_fr_law', 'Deputy Rider', 'Sharp-eyed tracker of outlaws.', { wits: 2 }, 'Dead-Eye Focus'),
+      ],
+    },
+    {
+      id: 'ws_cavalry', name: 'Ex-Cavalry', tagline: 'Burned the uniform, kept the saber.',
+      description: 'Former frontier soldier who saw too much and walked.',
+      statBonuses: { draw: 1, grit: 1 }, traits: ['Mounted Tactician'], bonusVitality: 8,
+      subraces: [
+        sr('ws_cv_drg', 'Dragoon', 'Rifle and saber specialist.', { draw: 2 }, 'Quick Reload'),
+        sr('ws_cv_sct', 'Outrider', 'Long-range recon veteran.', { trail: 2 }, 'Field Smarts'),
+      ],
+    },
+    {
+      id: 'ws_river', name: 'Riverboat Drifter', tagline: 'Cards, whiskey, and quick exits.',
+      description: 'Smooth talker chased out of three river towns.',
+      statBonuses: { nerve: 2 }, traits: ['Card Shark'],
+      subraces: [
+        sr('ws_rv_grf', 'High Roller', 'Reads every bluff at the table.', { wits: 2 }, 'Poker Face'),
+        sr('ws_rv_gun', 'Derringer Ace', 'Fast hidden draw in saloons.', { draw: 2 }, 'Sleeve Draw'),
+      ],
+    },
+    {
+      id: 'ws_trapper', name: 'Mountain Man', tagline: 'Survived three winters alone.',
+      description: 'Grizzled hunter who wrestles bears and ignores blizzards.',
+      statBonuses: { grit: 2 }, traits: ['Bear-Skin Tough'], bonusVitality: 10,
+      subraces: [
+        sr('ws_tr_fur', 'Fur Trapper', 'Master of snares and trails.', { trail: 2 }, 'Snare Master'),
+        sr('ws_tr_pro', 'Prospector', 'Knows dynamite and silver veins.', { craft: 2 }, 'Blast Knack'),
+      ],
+    },
+    {
+      id: 'ws_vaquero', name: 'Vaquero', tagline: 'Silver spurs, lariat, and blazing speed.',
+      description: 'Legendary borderland horsemen and sharpshooters.',
+      statBonuses: { draw: 2 }, traits: ['Lariat Master'], bonusVitality: 4,
+      subraces: [
+        sr('ws_vq_cab', 'Caballero', 'Dashing, fearless duelist.', { nerve: 2 }, 'Bold Swagger'),
+        sr('ws_vq_ran', 'Border Rider', 'Knows every desert crossing.', { trail: 2 }, 'Sun-Hardened', 4),
+      ],
+    },
   ],
 
   superhero: [
-    { id: 'sh_mutant', name: 'Born Mutant', tagline: 'Powers awakened at age thirteen.', description: 'Natural genetic evolution—feared by some, worshipped by others.', statBonuses: { power: 2, will: 2 }, traits: ['Innate Surge', 'Mutant Sense'], bonusEnergy: 8 },
-    { id: 'sh_lab', name: 'Lab-Accident Meta', tagline: 'One reactor leak changed everything.', description: 'Ordinary civilian transformed by experimental physics.', statBonuses: { power: 2, intellect: 2 }, traits: ['Volatile Output', 'Scientific Mind'], bonusEnergy: 6 },
-    { id: 'sh_alien', name: 'Alien Refugee', tagline: 'Last survivor of a distant star.', description: 'Earth’s yellow sun supercharges your alien physiology.', statBonuses: { power: 3, agility: 1 }, traits: ['Off-World Toughness', 'Solar Charge'], bonusVitality: 12 },
-    { id: 'sh_cyborg', name: 'Cybernetic Augment', tagline: 'Rebuilt stronger after tragedy.', description: 'Experimental military prosthetics linked to your cortex.', statBonuses: { power: 2, intellect: 2 }, traits: ['Targeting HUD', 'Alloy Frame'], bonusVitality: 8 },
-    { id: 'sh_mystic', name: 'Mystic Chosen', tagline: 'Bound to an ancient relic or oath.', description: 'Wields arcane power older than modern cities.', statBonuses: { will: 3, power: 1 }, traits: ['Arcane Ward', 'Astral Sight'], bonusEnergy: 10 },
-    { id: 'sh_peakhuman', name: 'Peak-Human Vigilante', tagline: 'No powers—just obsession and training.', description: 'Master of martial arts, stealth, and detective work.', statBonuses: { agility: 2, intellect: 1, stealth: 2 }, traits: ['Relentless Prep', 'Shadow Step'], bonusVitality: 6 },
-    { id: 'sh_demigod', name: 'Demigod Scion', tagline: 'Mythic blood in a modern skyline.', description: 'Child of ancient thunder or war walking among mortals.', statBonuses: { power: 2, presence: 2 }, traits: ['Mythic Aura', 'Divine Resilience'], bonusVitality: 10 },
-    { id: 'sh_symbiote', name: 'Symbiote Host', tagline: 'Two voices, one lethal suit.', description: 'Bonded with a living alien organism that craves action.', statBonuses: { power: 2, agility: 2 }, traits: ['Living Armor', 'Tendril Reach'], bonusVitality: 8 },
-    { id: 'sh_time', name: 'Time-Displaced Hero', tagline: 'Sent back to stop the collapse.', description: 'Carries future knowledge and anachronistic gear.', statBonuses: { intellect: 2, agility: 1, will: 1 }, traits: ['Temporal Foresight', 'Future Tech'] },
-    { id: 'sh_bio', name: 'Bio-Engineered Weapon', tagline: 'Escaped from a black-site program.', description: 'Clawed, regenerating living weapon hunting your creators.', statBonuses: { power: 2, stealth: 2 }, traits: ['Rapid Healing', 'Apex Senses'], bonusVitality: 10 },
+    {
+      id: 'sh_mutant', name: 'Mutant', tagline: 'Powers awakened in your DNA.',
+      description: 'Natural genetic evolution—feared by some, revered by others.',
+      statBonuses: { power: 2 }, traits: ['Innate Surge'], bonusEnergy: 6,
+      subraces: [
+        sr('sh_mu_alp', 'Alpha Gene', 'High raw power output.', { power: 1, will: 1 }, 'Overdrive', 0, 4),
+        sr('sh_mu_fer', 'Feral Gene', 'Claws, senses, and healing.', { agility: 2 }, 'Rapid Regen', 8),
+        sr('sh_mu_psi', 'Psionic Gene', 'Sharp telepathic resonance.', { will: 2 }, 'Mind Sense'),
+      ],
+    },
+    {
+      id: 'sh_meta', name: 'Meta-Human', tagline: 'One freak accident changed everything.',
+      description: 'Ordinary civilian transformed by experimental physics.',
+      statBonuses: { power: 2 }, traits: ['Volatile Output'], bonusEnergy: 4,
+      subraces: [
+        sr('sh_mt_rad', 'Reactor-Touched', 'Radiates kinetic or plasma force.', { power: 1, intellect: 1 }, 'Energy Absorb'),
+        sr('sh_mt_ser', 'Super-Soldier', 'Peak serum-enhanced body.', { agility: 1, power: 1 }, 'Peak Athlete', 8),
+      ],
+    },
+    {
+      id: 'sh_alien', name: 'Alien', tagline: 'Survivor of a distant star.',
+      description: 'Earth’s sun supercharges your off-world physiology.',
+      statBonuses: { power: 2 }, traits: ['Off-World Toughness'], bonusVitality: 10,
+      subraces: [
+        sr('sh_al_sol', 'Solar-Powered', 'Near-invulnerable under yellow sun.', { power: 1, presence: 1 }, 'Solar Charge', 6),
+        sr('sh_al_mar', 'Shape-Shifter', 'Density control and telepathy.', { stealth: 2 }, 'Phase Shift'),
+      ],
+    },
+    {
+      id: 'sh_cyborg', name: 'Cyborg', tagline: 'Rebuilt stronger after tragedy.',
+      description: 'Experimental military prosthetics linked to your cortex.',
+      statBonuses: { intellect: 2 }, traits: ['Targeting HUD'], bonusVitality: 8,
+      subraces: [
+        sr('sh_cy_mil', 'Mil-Spec', 'Heavy weapons and armor.', { power: 2 }, 'Alloy Frame', 4),
+        sr('sh_cy_net', 'Technopath', 'Speaks directly to city grids.', { intellect: 1, stealth: 1 }, 'Grid Link'),
+      ],
+    },
+    {
+      id: 'sh_mystic', name: 'Mystic', tagline: 'Bound to an ancient relic or oath.',
+      description: 'Wields arcane power older than modern cities.',
+      statBonuses: { will: 2 }, traits: ['Astral Sight'], bonusEnergy: 10,
+      subraces: [
+        sr('sh_my_rel', 'Relic-Bearer', 'Empowered by a mythic artifact.', { power: 2 }, 'Arcane Ward'),
+        sr('sh_my_bld', 'Eldritch Blood', 'Inherited ancient sorcery.', { will: 1, presence: 1 }, 'Spell Sense'),
+      ],
+    },
+    {
+      id: 'sh_human', name: 'Human', tagline: 'No powers—just obsession and training.',
+      description: 'Master of martial arts, gadgets, and sheer willpower.',
+      statBonuses: { agility: 2 }, traits: ['Relentless Prep'], bonusVitality: 6,
+      subraces: [
+        sr('sh_hu_bil', 'Billionaire Heir', 'Unlimited prototype funding.', { intellect: 2 }, 'Deep Pockets'),
+        sr('sh_hu_str', 'Street Trained', 'Hardened alley martial artist.', { stealth: 2 }, 'Shadow Step'),
+      ],
+    },
+    {
+      id: 'sh_demigod', name: 'Demigod', tagline: 'Mythic blood in a modern skyline.',
+      description: 'Child of ancient thunder or war walking among mortals.',
+      statBonuses: { power: 2 }, traits: ['Divine Resilience'], bonusVitality: 10,
+      subraces: [
+        sr('sh_dg_thm', 'Storm-Born', 'Commands thunder and charisma.', { presence: 2 }, 'Mythic Aura'),
+        sr('sh_dg_war', 'War-Born', 'Unmatched weapon & combat instinct.', { agility: 1, power: 1 }, 'Battle Grace', 4),
+      ],
+    },
+    {
+      id: 'sh_symbiote', name: 'Symbiote Host', tagline: 'Two voices, one lethal suit.',
+      description: 'Bonded with a living alien organism.',
+      statBonuses: { power: 2 }, traits: ['Living Armor'], bonusVitality: 8,
+      subraces: [
+        sr('sh_sy_hun', 'Apex Symbiote', 'Brutal tendrils and fangs.', { agility: 2 }, 'Tendril Reach'),
+        sr('sh_sy_gho', 'Stealth Symbiote', 'Camouflage and silent swings.', { stealth: 2 }, 'Active Camo'),
+      ],
+    },
+    {
+      id: 'sh_android', name: 'Android', tagline: 'Synthetic hero learning humanity.',
+      description: 'Vibranium-tier artificial body with quantum intellect.',
+      statBonuses: { intellect: 2 }, traits: ['Synthetic Mind'], bonusEnergy: 8,
+      subraces: [
+        sr('sh_an_ph', 'Density Phased', 'Walks through walls and blasts.', { power: 2 }, 'Density Shift'),
+        sr('sh_an_tac', 'Combat AI', 'Calculates a million outcomes.', { agility: 2 }, 'Predictive Dodge'),
+      ],
+    },
+    {
+      id: 'sh_atlantean', name: 'Atlantean', tagline: 'Heir of the deep ocean kingdoms.',
+      description: 'Adapted to crushing abyssal pressure and hydro-power.',
+      statBonuses: { power: 2 }, traits: ['Abyssal Toughness'], bonusVitality: 10,
+      subraces: [
+        sr('sh_at_roy', 'Royal Blood', 'Commands tides and respect.', { presence: 2 }, 'Hydro-Surge'),
+        sr('sh_at_grd', 'Deep Guard', 'Trident-wielding elite warrior.', { agility: 1, power: 1 }, 'Pressure Skin', 4),
+      ],
+    },
   ],
 
   historical_intrigue: [
-    { id: 'hi_noble', name: 'Fallen Noble House', tagline: 'Lost the lands, kept the crest.', description: 'Raised in courtly intrigue with a vendetta to reclaim your name.', statBonuses: { court: 2, duel: 2 }, traits: ['Noble Bearing', 'Old Alliances'] },
-    { id: 'hi_merchant', name: 'Merchant Guild Scion', tagline: 'Gold opens doors steel cannot.', description: 'Knows every ledger, bribe, and smuggling ship in the harbor.', statBonuses: { wits: 2, court: 2 }, traits: ['Coin Sense', 'Trade Passport'] },
-    { id: 'hi_scholar', name: 'Cloistered Scholar', tagline: 'Read the forbidden manuscripts.', description: 'Master of Latin, alchemy, ciphers, and church secrets.', statBonuses: { wits: 3, spy: 1 }, traits: ['Cipher Master', 'Polyglot'], bonusEnergy: 6 },
-    { id: 'hi_merc', name: 'Foreign Condottiero', tagline: 'Veteran of ten siege camps.', description: 'Hardened sellsword hired by scheming Italian princes.', statBonuses: { duel: 3, athletics: 1 }, traits: ['Battlefield Scarred', 'Steel Poise'], bonusVitality: 10 },
-    { id: 'hi_bastard', name: 'Royal Bastard', tagline: 'Wrong side of the blanket, right blood.', description: 'Unacknowledged heir with enemies in every palace.', statBonuses: { spy: 2, nerve: 2 }, traits: ['Shadow Claim', 'Cold Nerve'] },
-    { id: 'hi_caravan', name: 'Wandering Troupe', tagline: 'Performers by day, thieves by night.', description: 'Acrobats and actors who slip into masquerades effortlessly.', statBonuses: { athletics: 2, spy: 2 }, traits: ['Master of Disguise', 'Rooftop Grace'] },
-    { id: 'hi_guild', name: 'Artisan Guildsman', tagline: 'Locksmiths, poisoners, and clockmakers.', description: 'Craftsmen who build the secret doors inside noble palazzos.', statBonuses: { wits: 2, spy: 2 }, traits: ['Hidden Mechanisms', 'Steady Hands'] },
-    { id: 'hi_clergy', name: 'Disgraced Clergy', tagline: 'Heard too many confessions.', description: 'Former priest or nun holding blackmail on half the council.', statBonuses: { court: 2, nerve: 2 }, traits: ['Confessional Secrets', 'Sanctuary Right'], bonusEnergy: 4 },
+    {
+      id: 'hi_noble', name: 'Noble', tagline: 'Lost the lands, kept the crest.',
+      description: 'Raised in courtly intrigue with enemies in every palace.',
+      statBonuses: { court: 2 }, traits: ['Noble Bearing'],
+      subraces: [
+        sr('hi_nb_fall', 'Fallen House', 'Driven by vendetta and steel.', { duel: 2 }, 'Duelist Heir'),
+        sr('hi_nb_high', 'High Patrician', 'Old wealth and senate ties.', { wits: 2 }, 'Senate Access'),
+      ],
+    },
+    {
+      id: 'hi_merchant', name: 'Merchant', tagline: 'Gold opens doors steel cannot.',
+      description: 'Knows every ledger, bribe, and smuggling ship.',
+      statBonuses: { wits: 2 }, traits: ['Coin Sense'],
+      subraces: [
+        sr('hi_mc_ven', 'Venetian Guild', 'Masters of trade & banks.', { court: 2 }, 'Trade Passport'),
+        sr('hi_mc_smg', 'Free Captain', 'Smugglers of silk and steel.', { athletics: 2 }, 'Harbor Routes'),
+      ],
+    },
+    {
+      id: 'hi_scholar', name: 'Scholar', tagline: 'Read the forbidden manuscripts.',
+      description: 'Master of Latin, alchemy, ciphers, and church secrets.',
+      statBonuses: { wits: 2 }, traits: ['Polyglot'], bonusEnergy: 5,
+      subraces: [
+        sr('hi_sc_uni', 'University Savant', 'Anatomy, science, and logic.', { wits: 1, nerve: 1 }, 'Sharp Deduction'),
+        sr('hi_sc_cip', 'Cryptographer', 'Breaks royal seals and codes.', { spy: 2 }, 'Cipher Master'),
+      ],
+    },
+    {
+      id: 'hi_merc', name: 'Mercenary', tagline: 'Veteran of ten siege camps.',
+      description: 'Hardened sellsword hired by scheming princes.',
+      statBonuses: { duel: 2 }, traits: ['Battlefield Scarred'], bonusVitality: 8,
+      subraces: [
+        sr('hi_mr_lan', 'Landsknecht', 'Greatsword shock-trooper.', { duel: 1, athletics: 1 }, 'Iron Poise', 4),
+        sr('hi_mr_sws', 'Swiss Guard', 'Unshakable halberdier.', { nerve: 2 }, 'Steadfast'),
+      ],
+    },
+    {
+      id: 'hi_bastard', name: 'Royal Bastard', tagline: 'Wrong side of the blanket, right blood.',
+      description: 'Unacknowledged heir hunted by jealous half-siblings.',
+      statBonuses: { spy: 2 }, traits: ['Shadow Claim'],
+      subraces: [
+        sr('hi_bs_crt', 'Court Shadow', 'Whispers behind tapestries.', { court: 2 }, 'Hidden Heir'),
+        sr('hi_bs_exl', 'Exiled Blade', 'Fled with nothing but a rapier.', { duel: 2 }, 'Cold Nerve', 4),
+      ],
+    },
+    {
+      id: 'hi_troupe', name: 'Performer', tagline: 'Actors by day, thieves by night.',
+      description: 'Acrobats who slip into masquerades effortlessly.',
+      statBonuses: { athletics: 2 }, traits: ['Master of Disguise'],
+      subraces: [
+        sr('hi_tp_acr', 'Acrobat', 'Leaps across canal rooftops.', { athletics: 1, spy: 1 }, 'Rooftop Grace'),
+        sr('hi_tp_cur', 'Courtesan', 'Lethal charm and whispered secrets.', { court: 2 }, 'Velvet Allure'),
+      ],
+    },
+    {
+      id: 'hi_artisan', name: 'Artisan', tagline: 'Locksmiths, clockmakers, and poisoners.',
+      description: 'Craftsmen who built the secret doors inside noble palazzos.',
+      statBonuses: { wits: 2 }, traits: ['Hidden Mechanisms'],
+      subraces: [
+        sr('hi_ar_lck', 'Master Locksmith', 'No vault stays shut.', { spy: 2 }, 'Skeleton Keys'),
+        sr('hi_ar_arm', 'Armorer', 'Forges masterwork rapiers.', { duel: 2 }, 'Fine Steel', 4),
+      ],
+    },
+    {
+      id: 'hi_clergy', name: 'Clergy', tagline: 'Heard too many confessions.',
+      description: 'Holds blackmail on half the ruling council.',
+      statBonuses: { nerve: 2 }, traits: ['Sanctuary Right'], bonusEnergy: 4,
+      subraces: [
+        sr('hi_cl_mon', 'Cloistered Monk', 'Herbalist and scholar.', { wits: 2 }, 'Abbey Lore'),
+        sr('hi_cl_env', 'Papal Envoy', 'Feared political authority.', { court: 2 }, 'Confessional Dirt'),
+      ],
+    },
   ],
 
   noir_mystery: [
-    { id: 'nm_excop', name: 'Ex-Beat Cop', tagline: 'Turned in the badge, kept the snub-nose.', description: 'Knows precinct procedures and which sergeants are on the take.', statBonuses: { scrap: 2, street: 2 }, traits: ['Precinct Contacts', 'Thick Skin'], bonusVitality: 8 },
-    { id: 'nm_correspondent', name: 'War Correspondent', tagline: 'Seen real bullets; mobsters don’t scare you.', description: 'Fast typist, faster instincts, zero illusions.', statBonuses: { deduce: 2, cool: 2 }, traits: ['Press Pass', 'Ice in Veins'], bonusVitality: 4 },
-    { id: 'nm_lawyer', name: 'Disgraced Attorney', tagline: 'Disbarred for exposing the wrong judge.', description: 'Razor-sharp interrogator who spots lies in half a sentence.', statBonuses: { question: 3, deduce: 1 }, traits: ['Cross-Examination', 'Legal Loophole'] },
-    { id: 'nm_jazz', name: 'Jazz Club Insider', tagline: 'Everyone talks after two bourbons.', description: 'Musician or singer who overhears mob deals every night.', statBonuses: { street: 2, question: 2 }, traits: ['Velvet Charm', 'Backstage Pass'] },
-    { id: 'nm_con', name: 'Former Con Artist', tagline: 'Takes a grifter to catch a grifter.', description: 'Master of fake IDs, cold reads, and smooth exits.', statBonuses: { sneak: 2, cool: 2 }, traits: ['Fast Grift', 'Spot the Mark'] },
-    { id: 'nm_syndicate', name: 'Syndicate Defector', tagline: 'Left the outfit with a ledger of names.', description: 'Former wheelman or bookie trying to stay alive and settle scores.', statBonuses: { scrap: 2, cool: 2 }, traits: ['Underworld Code', 'Escape Artist'], bonusVitality: 6 },
-    { id: 'nm_coroner', name: 'Night-Shift Coroner', tagline: 'The dead never lie about how they died.', description: 'Clinical, unflappable expert in poisons and ballistics.', statBonuses: { deduce: 3, cool: 1 }, traits: ['Forensic Eye', 'Steady Stomach'] },
-    { id: 'nm_heiress', name: 'Society Black Sheep', tagline: 'Cut off from the trust fund, still invited.', description: 'Walks straight into penthouses where cops get turned away.', statBonuses: { question: 2, cool: 2 }, traits: ['High-Society Access', 'Bribe Money'] },
+    {
+      id: 'nm_excop', name: 'Ex-Cop', tagline: 'Turned in the badge, kept the snub-nose.',
+      description: 'Knows precinct procedures and which sergeants are dirty.',
+      statBonuses: { scrap: 2 }, traits: ['Precinct Contacts'], bonusVitality: 6,
+      subraces: [
+        sr('nm_ec_beat', 'Beat Cop', 'Knows every corner and alley.', { street: 2 }, 'Thick Skin', 4),
+        sr('nm_ec_hom', 'Ex-Homicide', 'Cold eye for murder scenes.', { deduce: 2 }, 'Crime Eye'),
+      ],
+    },
+    {
+      id: 'nm_vet', name: 'War Veteran', tagline: 'Seen real bullets; mobsters don’t scare you.',
+      description: 'Steady hands, zero illusions, nerves of steel.',
+      statBonuses: { cool: 2 }, traits: ['Ice in Veins'], bonusVitality: 6,
+      subraces: [
+        sr('nm_vt_cor', 'Correspondent', 'Fast typist and sharp eye.', { deduce: 2 }, 'Press Pass'),
+        sr('nm_vt_inf', 'G.I. Bruiser', 'Tough as nails in alley brawls.', { scrap: 2 }, 'Iron Jaw', 4),
+      ],
+    },
+    {
+      id: 'nm_lawyer', name: 'Lawyer', tagline: 'Spots a lie in half a sentence.',
+      description: 'Razor-sharp interrogator navigating dirty courts.',
+      statBonuses: { question: 2 }, traits: ['Cross-Examination'],
+      subraces: [
+        sr('nm_lw_dis', 'Disbarred Rebel', 'Plays outside the rules.', { street: 2 }, 'Legal Loophole'),
+        sr('nm_lw_pro', 'Ex-Prosecutor', 'Knows how the D.A. thinks.', { deduce: 2 }, 'Case Builder'),
+      ],
+    },
+    {
+      id: 'nm_jazz', name: 'Club Insider', tagline: 'Everyone talks after two bourbons.',
+      description: 'Nightlife regular overhearing mob deals every night.',
+      statBonuses: { street: 2 }, traits: ['Backstage Pass'],
+      subraces: [
+        sr('nm_jz_sng', 'Jazz Singer', 'Magnetic velvet charm.', { question: 2 }, 'Velvet Charm'),
+        sr('nm_jz_bar', 'Speakeasy Tender', 'Hears every drunken confession.', { cool: 2 }, 'Quiet Ear'),
+      ],
+    },
+    {
+      id: 'nm_con', name: 'Grifter', tagline: 'Takes a con artist to catch one.',
+      description: 'Master of fake IDs, cold reads, and smooth exits.',
+      statBonuses: { sneak: 2 }, traits: ['Spot the Mark'],
+      subraces: [
+        sr('nm_cn_crd', 'Card Sharp', 'Cool poker face under pressure.', { cool: 2 }, 'Fast Grift'),
+        sr('nm_cn_cat', 'Second-Story Thief', 'Quiet entry into penthouses.', { sneak: 1, deduce: 1 }, 'Silent Entry'),
+      ],
+    },
+    {
+      id: 'nm_mob', name: 'Ex-Syndicate', tagline: 'Left the outfit with a ledger of names.',
+      description: 'Former wheelman or bookie settling old scores.',
+      statBonuses: { scrap: 2 }, traits: ['Underworld Code'], bonusVitality: 6,
+      subraces: [
+        sr('nm_mb_whl', 'Wheelman', 'Impossible midnight getaways.', { sneak: 2 }, 'Escape Artist'),
+        sr('nm_mb_enf', 'Enforcer', 'Heavy hitter with mob dirt.', { cool: 2 }, 'Hard Stare', 4),
+      ],
+    },
+    {
+      id: 'nm_med', name: 'Medical Examiner', tagline: 'The dead never lie.',
+      description: 'Clinical expert in poisons, ballistics, and alibis.',
+      statBonuses: { deduce: 2 }, traits: ['Forensic Eye'],
+      subraces: [
+        sr('nm_md_cor', 'Night Coroner', 'Unflappable in the morgue.', { cool: 2 }, 'Steady Stomach'),
+        sr('nm_md_chm', 'Toxicologist', 'Identifies any rare venom.', { deduce: 1, question: 1 }, 'Lab Genius'),
+      ],
+    },
+    {
+      id: 'nm_soc', name: 'Socialite', tagline: 'Cut off from the trust fund, still invited.',
+      description: 'Walks straight into penthouses cops can’t touch.',
+      statBonuses: { question: 2 }, traits: ['High-Society Access'],
+      subraces: [
+        sr('nm_sc_hei', 'Black Sheep', 'Knows every rich family secret.', { cool: 2 }, 'Bribe Money'),
+        sr('nm_sc_deb', 'Gossip Columnist', 'Trades scandals for clues.', { street: 2 }, 'Rumor Network'),
+      ],
+    },
   ],
 
   custom: [
-    { id: 'cu_human', name: 'Mortal / Standard', tagline: 'Versatile native of your custom realm.', description: 'Balanced adaptability ready for any setting.', statBonuses: { body: 1, mind: 1, charm: 1 }, traits: ['Adaptable', 'Determined'], bonusVitality: 4 },
-    { id: 'cu_arcane', name: 'Touched / Awakened', tagline: 'Born with an innate connection to power.', description: 'Channeled by magic, psionics, or cosmic forces.', statBonuses: { spirit: 3, mind: 1 }, traits: ['Innate Channeling', 'Sixth Sense'], bonusEnergy: 8 },
-    { id: 'cu_titan', name: 'Heavy-Born / Goliath', tagline: 'Towering frame and iron resilience.', description: 'Built to endure blows that drop lesser folk.', statBonuses: { body: 3, luck: 1 }, traits: ['Unbreakable', 'Heavy Impact'], bonusVitality: 12 },
-    { id: 'cu_shadow', name: 'Shadow-Kin / Nimble', tagline: 'Fast, quiet, impossible to pin down.', description: 'Thrives in darkness, rooftops, and narrow margins.', statBonuses: { agility: 3, luck: 1 }, traits: ['Silent Step', 'Quick Reflexes'] },
-    { id: 'cu_construct', name: 'Construct / Synthetic', tagline: 'Forged of metal, crystal, or code.', description: 'Tireless artificial being finding its own purpose.', statBonuses: { body: 2, mind: 2 }, traits: ['Tireless Frame', 'Analytical Core'], bonusVitality: 8 },
-    { id: 'cu_fey', name: 'Otherworldly / Outsider', tagline: 'Strange blood from beyond the veil.', description: 'Charismatic and uncanny visitor from another plane or star.', statBonuses: { charm: 2, spirit: 2 }, traits: ['Uncanny Grace', 'Glamour'], bonusEnergy: 6 },
-    { id: 'cu_scholar', name: 'Elder-Blood / Savant', tagline: 'Sharp intellect and deep heritage.', description: 'Carries ancestral knowledge and tactical brilliance.', statBonuses: { mind: 3, spirit: 1 }, traits: ['Deep Recall', 'Tactical Mind'], bonusEnergy: 4 },
-    { id: 'cu_wild', name: 'Wild-Born / Feral', tagline: 'Raised on the untamed frontier.', description: 'Keen senses and raw survival instincts.', statBonuses: { agility: 2, body: 1, luck: 1 }, traits: ['Apex Senses', 'Survivalist'], bonusVitality: 6 },
+    {
+      id: 'cu_human', name: 'Human', tagline: 'Versatile native of your custom realm.',
+      description: 'Balanced adaptability ready for any setting.',
+      statBonuses: { body: 1, mind: 1 }, traits: ['Adaptable'], bonusVitality: 4,
+      subraces: [
+        sr('cu_hu_std', 'Standard', 'Well-rounded adventurer.', { charm: 1, luck: 1 }, 'Determined'),
+        sr('cu_hu_frt', 'Frontier', 'Hardened by wild borders.', { body: 2 }, 'Survivalist', 4),
+      ],
+    },
+    {
+      id: 'cu_arcane', name: 'Awakened', tagline: 'Innate connection to supernatural power.',
+      description: 'Channeled by magic, psionics, or cosmic forces.',
+      statBonuses: { spirit: 2 }, traits: ['Innate Channeling'], bonusEnergy: 8,
+      subraces: [
+        sr('cu_ar_elm', 'Elemental', 'Raw energy projection.', { body: 1, spirit: 1 }, 'Elemental Spark'),
+        sr('cu_ar_psi', 'Psionic', 'Sharp telepathic clarity.', { mind: 2 }, 'Sixth Sense'),
+      ],
+    },
+    {
+      id: 'cu_titan', name: 'Goliath', tagline: 'Towering frame and iron resilience.',
+      description: 'Built to endure blows that drop lesser folk.',
+      statBonuses: { body: 2 }, traits: ['Unbreakable'], bonusVitality: 10,
+      subraces: [
+        sr('cu_ti_st', 'Stone-Born', 'Immovable armored toughness.', { body: 2 }, 'Heavy Frame', 6),
+        sr('cu_ti_st2', 'Storm-Born', 'Fierce commanding presence.', { charm: 2 }, 'Thunderous Voice'),
+      ],
+    },
+    {
+      id: 'cu_shadow', name: 'Shadow-Kin', tagline: 'Fast, quiet, impossible to pin down.',
+      description: 'Thrives in darkness, rooftops, and narrow margins.',
+      statBonuses: { agility: 2 }, traits: ['Silent Step'],
+      subraces: [
+        sr('cu_sh_nt', 'Nightwalker', 'Sees in total darkness.', { luck: 2 }, 'Darkvision'),
+        sr('cu_sh_ph', 'Mist-Born', 'Slippery and elusive.', { spirit: 2 }, 'Fade Away'),
+      ],
+    },
+    {
+      id: 'cu_construct', name: 'Construct', tagline: 'Forged of metal, crystal, or code.',
+      description: 'Tireless artificial being finding its own purpose.',
+      statBonuses: { mind: 2 }, traits: ['Tireless Frame'], bonusVitality: 8,
+      subraces: [
+        sr('cu_co_hv', 'Heavy Chassis', 'Armored protector model.', { body: 2 }, 'Reinforced', 6),
+        sr('cu_co_an', 'Analytical Core', 'Lightning calculation speed.', { mind: 1, spirit: 1 }, 'Logic Core'),
+      ],
+    },
+    {
+      id: 'cu_outsider', name: 'Outsider', tagline: 'Strange blood from beyond the veil.',
+      description: 'Charismatic visitor from another plane or star.',
+      statBonuses: { charm: 2 }, traits: ['Uncanny Grace'], bonusEnergy: 6,
+      subraces: [
+        sr('cu_ou_fey', 'Fey-Kin', 'Glamour and trickery.', { luck: 2 }, 'Glamour'),
+        sr('cu_ou_cel', 'Star-Kin', 'Luminous resolve.', { spirit: 2 }, 'Radiant Pulse'),
+      ],
+    },
+    {
+      id: 'cu_savant', name: 'Elder-Blood', tagline: 'Long-lived heritage and deep intellect.',
+      description: 'Carries ancestral knowledge and tactical brilliance.',
+      statBonuses: { mind: 2 }, traits: ['Deep Recall'], bonusEnergy: 4,
+      subraces: [
+        sr('cu_sa_arc', 'Archivist', 'Master of ancient lore.', { spirit: 2 }, 'Scholarly Eye'),
+        sr('cu_sa_tac', 'Strategist', 'Sharp battlefield logic.', { agility: 2 }, 'Quick Reflex'),
+      ],
+    },
+    {
+      id: 'cu_wild', name: 'Beast-Kin', tagline: 'Keen senses and primal survival.',
+      description: 'Agile, fierce frontier hunters.',
+      statBonuses: { agility: 2 }, traits: ['Apex Senses'], bonusVitality: 6,
+      subraces: [
+        sr('cu_wi_wlf', 'Pack-Born', 'Loyal, fierce trackers.', { body: 2 }, 'Bloodhound'),
+        sr('cu_wi_cat', 'Stalker', 'Silent climber and jumper.', { luck: 2 }, 'Cat-Fall'),
+      ],
+    },
   ],
 };

@@ -13,7 +13,7 @@ import {
   WorldQuest,
 } from '../types/game';
 import { clamp, makeId, pickRandom, randInt } from '../utils/id';
-import { getClassById, getRaceById } from './characterCatalog';
+import { getClassById, getRaceById, getSubraceById } from './characterCatalog';
 import { getXpToNextLevel } from './progression';
 
 /**
@@ -41,12 +41,14 @@ export function buildCharacterFromArchetype(
   customStats?: Record<string, number>,
   options?: {
     raceId?: string;
+    subraceId?: string;
     customRaceName?: string;
     alignment?: string;
   }
 ): PlayerCharacter {
   const cls = getClassById(genre.id, classId);
   const race = getRaceById(genre.id, options?.raceId ?? '');
+  const subrace = getSubraceById(genre.id, race.id, options?.subraceId);
 
   const stats: Record<string, number> = {};
   for (const s of genre.stats) {
@@ -54,25 +56,39 @@ export function buildCharacterFromArchetype(
       stats[s.key] = customStats[s.key];
     } else {
       stats[s.key] =
-        10 + (cls.statModifiers[s.key] ?? 0) + (race.statBonuses[s.key] ?? 0);
+        10 +
+        (cls.statModifiers[s.key] ?? 0) +
+        (race.statBonuses[s.key] ?? 0) +
+        (subrace?.statBonuses[s.key] ?? 0);
     }
   }
 
   const signatureResource = genre.resources.find((r) => r.key === 'signature');
   const startSignature = signatureResource?.invertedDanger ? 0 : 50;
-  const maxVitality = 28 + cls.hitDie * 2 + (race.bonusVitality ?? 0);
-  const maxEnergy = (cls.hitDie === 6 ? 36 : cls.hitDie === 8 ? 30 : 26) + (race.bonusEnergy ?? 0);
+  const maxVitality =
+    28 + cls.hitDie * 2 + (race.bonusVitality ?? 0) + (subrace?.bonusVitality ?? 0);
+  const maxEnergy =
+    (cls.hitDie === 6 ? 36 : cls.hitDie === 8 ? 30 : 26) +
+    (race.bonusEnergy ?? 0) +
+    (subrace?.bonusEnergy ?? 0);
+
+  const combinedTraits = [...race.traits, ...(subrace?.trait ? [subrace.trait] : [])];
+  const displayRace = options?.customRaceName?.trim() || race.name;
 
   return {
     name: name.trim() || 'Wanderer',
     raceId: race.id,
-    raceName: options?.customRaceName?.trim() || race.name,
-    racialTraits: [...race.traits],
+    raceName: displayRace,
+    subraceId: subrace?.id,
+    subraceName: subrace?.name,
+    racialTraits: combinedTraits,
     archetypeId: cls.id,
     archetypeName: cls.name,
     hitDie: cls.hitDie,
     alignment: options?.alignment || 'True Neutral',
-    backstory: backstory.trim() || `${race.name} ${cls.name}. ${cls.description}`,
+    backstory:
+      backstory.trim() ||
+      `${displayRace}${subrace ? ` (${subrace.name})` : ''} ${cls.name}. ${cls.description}`,
     level: 1,
     xp: 0,
     xpToNext: getXpToNextLevel(1), // 300 XP to reach Level 2 (D&D 5e curve)

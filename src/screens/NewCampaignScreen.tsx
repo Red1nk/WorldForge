@@ -26,6 +26,7 @@ export function NewCampaignScreen({
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [genreId, setGenreId] = useState<GenreId>('dark_fantasy');
   const [raceIdx, setRaceIdx] = useState(0);
+  const [subraceIdx, setSubraceIdx] = useState(0);
   const [classIdx, setClassIdx] = useState(0);
   const [customRaceName, setCustomRaceName] = useState('');
   const [statMode, setStatMode] = useState<'point_buy' | 'rolled'>('point_buy');
@@ -60,6 +61,7 @@ export function NewCampaignScreen({
   const races = useMemo(() => getRacesForGenre(genreId), [genreId]);
   const classes = useMemo(() => getClassesForGenre(genreId), [genreId]);
   const selectedRace = races[raceIdx] ?? races[0];
+  const selectedSubrace = selectedRace.subraces[subraceIdx] ?? selectedRace.subraces[0];
   const selectedClass = classes[classIdx] ?? classes[0];
   const theme = genre.theme;
 
@@ -75,12 +77,13 @@ export function NewCampaignScreen({
     const out: Record<string, number> = {};
     for (const s of genre.stats) {
       const base = statMode === 'point_buy' ? getBaseStatVal(s.key) : (baseStats[s.key] ?? 10);
-      const rBonus = selectedRace.statBonuses[s.key] ?? 0;
+      const rBonus =
+        (selectedRace.statBonuses[s.key] ?? 0) + (selectedSubrace?.statBonuses[s.key] ?? 0);
       const cBonus = selectedClass.statModifiers[s.key] ?? 0;
       out[s.key] = Math.min(20, Math.max(6, base + rBonus + Math.max(0, cBonus)));
     }
     return out;
-  }, [genre, baseStats, statMode, selectedRace, selectedClass]);
+  }, [genre, baseStats, statMode, selectedRace, selectedSubrace, selectedClass]);
 
   const resetStatsForGenre = (gId: GenreId) => {
     const g = getGenrePack(gId);
@@ -114,6 +117,7 @@ export function NewCampaignScreen({
       finalStats,
       {
         raceId: selectedRace.id,
+        subraceId: selectedSubrace?.id,
         customRaceName: genreId === 'custom' ? customRaceName : undefined,
         alignment,
       }
@@ -175,6 +179,7 @@ export function NewCampaignScreen({
                     onPress={() => {
                       setGenreId(g.id);
                       setRaceIdx(0);
+                      setSubraceIdx(0);
                       setClassIdx(0);
                       resetStatsForGenre(g.id);
                     }}
@@ -276,7 +281,10 @@ export function NewCampaignScreen({
                 return (
                   <Pressable
                     key={r.id}
-                    onPress={() => setRaceIdx(idx)}
+                    onPress={() => {
+                      setRaceIdx(idx);
+                      setSubraceIdx(0);
+                    }}
                     style={[
                       styles.listCard,
                       {
@@ -287,7 +295,9 @@ export function NewCampaignScreen({
                   >
                     <View style={styles.rowBetween}>
                       <Text style={[styles.cardTitle, { color: theme.text }]}>{r.name}</Text>
-                      {selected && <Ionicons name="checkmark-circle" size={18} color={theme.accent} />}
+                      <Text style={{ color: theme.textMuted, fontSize: 11, fontWeight: '700' }}>
+                        {r.subraces.length} subraces {selected ? '✓' : ''}
+                      </Text>
                     </View>
                     <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '600' }}>{r.tagline}</Text>
                     <Text style={{ color: theme.textMuted, fontSize: 12 }}>{r.description}</Text>
@@ -308,6 +318,51 @@ export function NewCampaignScreen({
                         </View>
                       ))}
                     </View>
+
+                    {/* Inline Subrace Selector when Race is selected */}
+                    {selected && r.subraces.length > 0 && (
+                      <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderColor: theme.border, gap: 6 }}>
+                        <Text style={{ color: theme.accent, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>
+                          CHOOSE {r.name.toUpperCase()} SUBRACE / VARIANT
+                        </Text>
+                        {r.subraces.map((sub, sIdx) => {
+                          const subActive = sIdx === subraceIdx;
+                          const subBonuses = Object.entries(sub.statBonuses).map(([k, v]) => {
+                            const st = genre.stats.find((s) => s.key === k);
+                            return `+${v} ${st?.shortLabel ?? k.toUpperCase()}`;
+                          });
+                          return (
+                            <Pressable
+                              key={sub.id}
+                              onPress={() => setSubraceIdx(sIdx)}
+                              style={[
+                                styles.subraceRow,
+                                {
+                                  backgroundColor: subActive ? theme.accentSoft : theme.bg,
+                                  borderColor: subActive ? theme.accent : theme.border,
+                                },
+                              ]}
+                            >
+                              <View style={{ flex: 1 }}>
+                                <Text style={{ color: theme.text, fontWeight: '800', fontSize: 13 }}>
+                                  {sub.name}
+                                </Text>
+                                <Text style={{ color: theme.textMuted, fontSize: 11 }}>{sub.tagline}</Text>
+                                <Text style={{ color: theme.accent, fontSize: 10.5, fontWeight: '700', marginTop: 2 }}>
+                                  {subBonuses.join(' · ')} · Trait: {sub.trait}
+                                  {sub.bonusVitality ? ` · +${sub.bonusVitality} HP` : ''}
+                                </Text>
+                              </View>
+                              <Ionicons
+                                name={subActive ? 'radio-button-on' : 'radio-button-off'}
+                                size={18}
+                                color={subActive ? theme.accent : theme.textMuted}
+                              />
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
@@ -405,14 +460,17 @@ export function NewCampaignScreen({
             </View>
 
             <Text style={[styles.hint, { color: theme.textMuted, marginTop: 6 }]}>
-              Includes bonuses from {selectedRace.name} + {selectedClass.name}.
+              Includes bonuses from {selectedRace.name}
+              {selectedSubrace ? ` (${selectedSubrace.name})` : ''} + {selectedClass.name}.
             </Text>
 
             <View style={{ gap: 8 }}>
               {genre.stats.map((s) => {
                 const finalVal = finalStats[s.key];
                 const mod = statToModifier(finalVal);
-                const rBonus = selectedRace.statBonuses[s.key] ?? 0;
+                const rBonus =
+                  (selectedRace.statBonuses[s.key] ?? 0) +
+                  (selectedSubrace?.statBonuses[s.key] ?? 0);
                 const cBonus = Math.max(0, selectedClass.statModifiers[s.key] ?? 0);
                 return (
                   <View
@@ -606,6 +664,14 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     padding: 12,
     gap: 4,
+  },
+  subraceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },

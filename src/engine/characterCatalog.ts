@@ -1,4 +1,4 @@
-import { ClassTemplate, GenreId, RaceTemplate, SubclassTemplate } from '../types/game';
+import { ClassTemplate, GenreId, RaceTemplate, SubclassTemplate, SubraceTemplate } from '../types/game';
 import { RACES_BY_GENRE } from './racesData';
 import { CLASSES_PART_1 } from './classesDataPart1';
 import { CLASSES_PART_2 } from './classesDataPart2';
@@ -32,6 +32,16 @@ export function getClassById(genreId: GenreId, classId: string): ClassTemplate {
 export function getRaceById(genreId: GenreId, raceId: string): RaceTemplate {
   const list = getRacesForGenre(genreId);
   return list.find((r) => r.id === raceId) ?? list[0];
+}
+
+export function getSubraceById(
+  genreId: GenreId,
+  raceId: string,
+  subraceId?: string
+): SubraceTemplate | undefined {
+  const race = getRaceById(genreId, raceId);
+  if (!race.subraces || race.subraces.length === 0) return undefined;
+  return race.subraces.find((sr) => sr.id === subraceId) ?? race.subraces[0];
 }
 
 export function getSubclassById(

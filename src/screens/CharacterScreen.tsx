@@ -43,8 +43,9 @@ export function CharacterScreen({
           <View style={{ flex: 1 }}>
             <Text style={[styles.name, { color: theme.text }]}>{char.name}</Text>
             <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '700' }}>
-              Lv.{char.level} {char.raceName || ''} {char.archetypeName}
-              {char.subclassName ? ` (${char.subclassName})` : ''} · d{char.hitDie || cls.hitDie}
+              Lv.{char.level} {char.raceName || ''}
+              {char.subraceName ? ` (${char.subraceName})` : ''} {char.archetypeName}
+              {char.subclassName ? ` · ${char.subclassName}` : ''} · d{char.hitDie || cls.hitDie}
             </Text>
             <Text style={{ color: theme.textMuted, fontSize: 11 }}>
               {char.alignment || 'Neutral'} · {char.currency} {genre.currencyName}

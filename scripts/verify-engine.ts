@@ -16,9 +16,10 @@ function check(cond: unknown, msg: string): void {
 async function main() {
   console.log('--- WorldForge Engine Verification ---');
 
-  // 1. Verify all 10 genre packs + 90+ races + 90+ classes + subclasses
+  // 1. Verify all 10 genre packs + races + subraces + classes + subclasses
   check(GENRE_PACKS.length === 10, 'Expected 10 genre packs');
   let totalRaces = 0;
+  let totalSubraces = 0;
   let totalClasses = 0;
   let totalSubclasses = 0;
   for (const g of GENRE_PACKS) {
@@ -29,6 +30,10 @@ async function main() {
     check(races.length >= 8, `${g.id} must have >= 8 races`);
     check(classes.length >= 8, `${g.id} must have >= 8 classes`);
     totalRaces += races.length;
+    for (const r of races) {
+      check(r.subraces.length >= 2, `${r.id} must have >= 2 subraces`);
+      totalSubraces += r.subraces.length;
+    }
     totalClasses += classes.length;
     for (const c of classes) {
       check(c.features.length >= 10, `${c.id} must have full Lv1-20 roadmap`);
@@ -39,7 +44,7 @@ async function main() {
     check(g.discovery.craftingRecipes.length >= 1, `${g.id} must have crafting recipes`);
   }
   console.log(
-    `✓ Verified 10 genres: ${totalRaces} races, ${totalClasses} classes, ${totalSubclasses} subclasses`
+    `✓ Verified 10 genres: ${totalRaces} races, ${totalSubraces} subraces, ${totalClasses} classes, ${totalSubclasses} subclasses`
   );
 
   // 1b. Verify D&D slow leveling (Lv 1 -> 4), Subclass unlock at Lv 3, ASI at Lv 4

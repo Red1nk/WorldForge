@@ -60,7 +60,7 @@ function buildUserPrompt(
 ): string {
   const char = campaign.character;
   return `DAY ${campaign.day} (${campaign.timeOfDay}) | TURN ${campaign.turn}
-PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName}${char.subclassName ? ` (${char.subclassName})` : ''} | Alignment: ${char.alignment || 'Neutral'}
+PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | Alignment: ${char.alignment || 'Neutral'}
 FEATURES & TRAITS: ${[...(char.racialTraits || []), ...(char.unlockedFeatures || []).map((f) => f.name)].join(', ') || 'None'}
 VITALS: HP ${char.vitality}/${char.maxVitality} | ${genre.resources[1].shortLabel} ${char.energy}/${char.maxEnergy} | ${genre.resources[2].shortLabel} ${char.signature}/${char.maxSignature} | ${char.currency} ${genre.currencyName}
 LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}, Danger ${context.currentLocation.danger}/5) — ${context.currentLocation.description}
