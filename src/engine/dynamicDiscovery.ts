@@ -16,6 +16,7 @@ import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getClassById, getRaceById, getSubraceById } from './characterCatalog';
 import { getXpToNextLevel } from './progression';
 import { seedGenreModuleState } from './genreModules';
+import { STARTING_BLUEPRINTS } from './worldBlueprints';
 
 /**
  * Generates non-overlapping map coordinates near a parent node within [12, 88].
@@ -129,7 +130,11 @@ export function discoverNewLocation(
   }
 ): WorldLocation {
   const anchor = locations.find((l) => l.id === fromLocationId);
-  const typeObj = pickRandom(genre.discovery.locationTypes);
+  // Avoid spawning the exact same locationType right next to anchor (e.g. Tavern -> Tavern)
+  const nonDupTypes = genre.discovery.locationTypes.filter(
+    (t) => !anchor || t.name.toLowerCase() !== anchor.locationType.toLowerCase()
+  );
+  const typeObj = pickRandom(nonDupTypes.length > 0 ? nonDupTypes : genre.discovery.locationTypes);
   const adj = pickRandom(genre.discovery.locationAdjectives);
   const region =
     anchor?.region || `${pickRandom(genre.discovery.regionPrefixes)} ${pickRandom(genre.discovery.regionNouns)}`;
@@ -213,22 +218,25 @@ export function seedInitialCampaign(params: {
 }): CampaignState {
   const { title, genre, gmPersonaId, character, customGenreConfig } = params;
   const now = Date.now();
-  const regionName = `${pickRandom(genre.discovery.regionPrefixes)} ${pickRandom(genre.discovery.regionNouns)}`;
-  const hubType = genre.discovery.locationTypes[0];
+  const bp = STARTING_BLUEPRINTS[genre.id] ?? STARTING_BLUEPRINTS.custom;
+  const regionName = bp.regionName;
 
   const startLoc: WorldLocation = {
     id: makeId('loc'),
-    name: `${pickRandom(genre.discovery.locationAdjectives)} ${hubType.name}`,
+    name: bp.hub.name,
     region: regionName,
-    locationType: hubType.name,
-    description: genre.openingHook,
+    locationType: bp.hub.locationType,
+    description:
+      genre.id === 'custom' && customGenreConfig?.worldPremise
+        ? customGenreConfig.worldPremise
+        : bp.hub.description,
     x: 50,
     y: 50,
     danger: 1,
     state: 'explored',
     connectedIds: [],
-    tags: [...hubType.tags, 'starting_hub'],
-    secrets: ['A hidden backroom ledger listing local debts and secret passages.'],
+    tags: [...bp.hub.tags, 'starting_hub'],
+    secrets: [bp.hub.secret],
     discoveredSecrets: [],
     visitCount: 1,
     discoveredAtTurn: 1,
@@ -236,13 +244,28 @@ export function seedInitialCampaign(params: {
 
   const locations: WorldLocation[] = [startLoc];
 
-  // Seed 3 dynamically rumored/discovered connected nodes around the hub
-  const locA = discoverNewLocation(locations, genre, startLoc.id, 1, { state: 'discovered' });
-  locations.push(locA);
-  const locB = discoverNewLocation(locations, genre, startLoc.id, 1, { state: 'rumored' });
-  locations.push(locB);
-  const locC = discoverNewLocation(locations, genre, startLoc.id, 1, { state: 'rumored' });
-  locations.push(locC);
+  // Build geographically coherent starting neighbors (exact N / E / W / U coords!)
+  for (const nb of bp.neighbors) {
+    const nbLoc: WorldLocation = {
+      id: makeId('loc'),
+      name: nb.name,
+      region: regionName,
+      locationType: nb.locationType,
+      description: nb.description,
+      x: clamp(50 + nb.dx, 12, 88),
+      y: clamp(50 + nb.dy, 12, 88),
+      danger: nb.danger,
+      state: nb.state,
+      connectedIds: [startLoc.id],
+      tags: [...nb.tags],
+      secrets: [nb.secret],
+      discoveredSecrets: [],
+      visitCount: 0,
+      discoveredAtTurn: 1,
+    };
+    startLoc.connectedIds.push(nbLoc.id);
+    locations.push(nbLoc);
+  }
 
   // Seed factions
   const factions: WorldFaction[] = genre.discovery.factionNames.slice(0, 3).map((f) => ({
@@ -254,35 +277,40 @@ export function seedInitialCampaign(params: {
     discoveredAtTurn: 1,
   }));
 
-  // Seed 2 initial NPCs at the starting hub
-  const npc1 = discoverNewNpc(genre, startLoc.id, factions, 1, {
-    disposition: 10,
-    memory: 'Watched you walk in looking like trouble.',
-  });
-  const npc2 = discoverNewNpc(genre, startLoc.id, factions, 1, {
-    disposition: -5,
-    memory: 'Quietly sized up your gear from across the room.',
-  });
+  // Seed hand-crafted starting NPCs tied directly to the opening scene
+  const npcs: WorldNpc[] = bp.npcs.map((n, idx) => ({
+    id: makeId('npc'),
+    name: n.name,
+    role: n.role,
+    factionId: factions[idx % Math.max(1, factions.length)]?.id,
+    locationId: startLoc.id,
+    personality: n.personality,
+    appearance: n.appearance,
+    disposition: n.disposition,
+    status: 'alive',
+    memories: [{ turn: 1, summary: n.memory, sentiment: 'neutral' }],
+    discoveredAtTurn: 1,
+  }));
 
-  // Seed 1 initial quest tied to locA
+  const firstNeighbor = locations[1] ?? startLoc;
   const startQuest: WorldQuest = {
     id: makeId('qst'),
-    title: `Echoes at ${locA.name}`,
-    giverNpcId: npc1.id,
-    locationId: locA.id,
-    description: `${npc1.name} hinted that answers—and profit—wait at ${locA.name}, though ${factions[0]?.name || 'rivals'} are already moving in.`,
+    title: bp.quest.title,
+    giverNpcId: npcs[0]?.id,
+    locationId: firstNeighbor.id,
+    description: bp.quest.description,
     status: 'active',
-    objectives: [
-      { id: makeId('obj'), text: `Travel to ${locA.name}`, completed: false },
-      { id: makeId('obj'), text: `Uncover what is hidden at ${locA.name}`, completed: false },
-    ],
-    rewardXp: 80,
-    rewardCurrency: Math.max(35, Math.round(character.currency * 0.6)),
+    objectives: bp.quest.objectives.map((text) => ({
+      id: makeId('obj'),
+      text,
+      completed: false,
+    })),
+    rewardXp: 150,
+    rewardCurrency: Math.max(45, Math.round(character.currency * 0.5)),
     discoveredAtTurn: 1,
   };
 
-  // Seed 1 ticking World Clock
-  const clockTpl = pickRandom(genre.discovery.clockTemplates);
+  const clockTpl = genre.discovery.clockTemplates[0];
   const startClock: WorldClock = {
     id: makeId('clk'),
     name: clockTpl.name,
@@ -293,33 +321,33 @@ export function seedInitialCampaign(params: {
     discoveredAtTurn: 1,
   };
 
-  // Seed initial lore & rumor
   const lore: LoreEntry[] = [
     {
       id: makeId('lor'),
       title: `Chronicle of ${regionName}`,
       category: 'history',
-      content: pickRandom(genre.discovery.loreTemplates),
+      content: genre.discovery.loreTemplates[0] ?? bp.storyArc.premise,
       tags: [regionName.toLowerCase(), genre.id],
-      discoveredAtTurn: 1,
-    },
-    {
-      id: makeId('lor'),
-      title: 'Word on the Street',
-      category: 'rumor',
-      content: pickRandom(genre.discovery.rumorTemplates),
-      tags: ['rumor', startLoc.name.toLowerCase()],
       discoveredAtTurn: 1,
     },
   ];
 
-  const introText = `${genre.openingHook}\n\nNearby, ${npc1.name} (${npc1.role}) eyes you closely, while ${npc2.name} (${npc2.role}) lingers near the shadows. Word already points toward ${locA.name} and rumors of ${locB.name}.`;
+  const introText =
+    genre.id === 'custom' && customGenreConfig?.worldPremise
+      ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
+      : bp.openingNarrative;
+
+  const storyArc =
+    genre.id === 'custom' && customGenreConfig?.worldPremise
+      ? { ...bp.storyArc, premise: customGenreConfig.worldPremise }
+      : { ...bp.storyArc, openThreads: [...bp.storyArc.openThreads] };
 
   const seeded: CampaignState = {
     id: makeId('cmp'),
     title: title.trim() || `${genre.name}: ${regionName}`,
     genreId: genre.id,
     customGenreConfig,
+    storyArc,
     gmPersonaId,
     turn: 1,
     day: 1,
@@ -327,7 +355,7 @@ export function seedInitialCampaign(params: {
     currentLocationId: startLoc.id,
     character,
     locations,
-    npcs: [npc1, npc2],
+    npcs,
     factions,
     quests: [startQuest],
     clocks: [startClock],
@@ -341,20 +369,14 @@ export function seedInitialCampaign(params: {
         text: introText,
         badges: [
           { type: 'location', label: `Explored: ${startLoc.name}` },
-          { type: 'npc', label: `Met: ${npc1.name}` },
           { type: 'quest', label: `Quest: ${startQuest.title}` },
           { type: 'clock', label: `Clock: ${startClock.name} (1/${startClock.segments})` },
         ],
-        suggestedActions: [
-          `Talk to ${npc1.name} about the rumors`,
-          `Inspect ${startLoc.name} for hidden clues`,
-          `Head out toward ${locA.name}`,
-          `Check what ${npc2.name} is hiding`,
-        ],
+        suggestedActions: [...bp.openingSuggestions],
         timestamp: now,
       },
     ],
-    rollingSummary: `${character.name} (${character.archetypeName}) arrived at ${startLoc.name} in ${regionName}.`,
+    rollingSummary: `${character.name} (${character.raceName} ${character.archetypeName}) began at ${startLoc.name} in ${regionName}. ${storyArc.premise}`,
     activeCombat: null,
     createdAt: now,
     updatedAt: now,
@@ -419,7 +441,7 @@ export function retrieveDynamicContext(
     .slice(0, 3)
     .map((x) => x.entry);
 
-  const recentChronicle = campaign.chronicle.slice(-6);
+  const recentChronicle = campaign.chronicle.slice(-10);
 
   const roughChars =
     campaign.rollingSummary.length +

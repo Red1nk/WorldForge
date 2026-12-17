@@ -11,6 +11,7 @@ import {
   ZoidsZiState,
 } from '../types/game';
 import { clamp, pickRandom, randInt } from '../utils/id';
+import { getCompassDirection } from './worldBlueprints';
 
 const FORM_MULTIPLIERS: Record<string, number> = {
   Base: 1,
@@ -33,7 +34,6 @@ const ALL_FORMS = [
 const GRAVITY_TIERS = [1, 10, 50, 100, 300, 500];
 const CAS_MODES: ZoidsCasMode[] = ['Zero', 'Schneider', 'Jager', 'Panzer'];
 const ZOIDS_RANKS: ZoidsRank[] = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'Royal Champion'];
-const MUD_DIRS = ['North', 'East', 'South', 'West', 'Up', 'Down'];
 
 export function seedGenreModuleState(campaign: CampaignState): void {
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
@@ -146,10 +146,10 @@ export function onCombatVictoryModuleHook(campaign: CampaignState): string | nul
 function formatMudRoomHeader(context: DynamicContextSlice, dbz: DbzMudState): string {
   const exits = context.connectedLocations
     .slice(0, 6)
-    .map((l, idx) => `${MUD_DIRS[idx % MUD_DIRS.length]}: ${l.name}`)
-    .join(' | ');
+    .map((l) => `(${getCompassDirection(context.currentLocation, l)}) ${l.name}`)
+    .join(' · ');
   const effPl = Math.round(dbz.powerLevel * (FORM_MULTIPLIERS[dbz.activeForm] ?? 1));
-  return `[${context.currentLocation.name} | PL: ${effPl.toLocaleString()} (${dbz.activeForm}) | Gravity: ${dbz.gravitySetting}x]\n[Exits: ${exits || 'Explore to chart exits'}]`;
+  return `[${context.currentLocation.name} | PL: ${effPl.toLocaleString()} (${dbz.activeForm}) | Gravity: ${dbz.gravitySetting}x]\n[Exits: ${exits || 'None charted'}]`;
 }
 
 /**

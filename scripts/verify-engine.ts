@@ -2,6 +2,7 @@ import { GENRE_PACKS, getEffectiveGenrePack } from '../src/engine/genres';
 import { getClassesForGenre, getRacesForGenre } from '../src/engine/characterCatalog';
 import { applyDndXpAndLevelUp, chooseCharacterSubclass, spendCharacterStatPoint } from '../src/engine/progression';
 import { getEffectiveDbzPowerLevel } from '../src/engine/genreModules';
+import { getCompassDirection } from '../src/engine/worldBlueprints';
 import { buildCharacterFromArchetype, retrieveDynamicContext, seedInitialCampaign } from '../src/engine/dynamicDiscovery';
 import { processPlayerTurn, restAtLocation, travelToLocation } from '../src/engine/gameLoop';
 import { resolveCombatTurn, spawnCombatEncounter } from '../src/engine/combat';
@@ -70,7 +71,7 @@ async function main() {
   check(char.unspentStatPoints === 1, 'Should have 1 stat point left');
   console.log(`✓ Verified D&D 1-20 XP curve, Lv3 Subclass (${char.subclassName}), & Lv4 ASI`);
 
-  // 2. Seed a Dark Fantasy campaign & verify Dynamic Discovery
+  // 2. Seed a Dark Fantasy campaign & verify Dynamic Discovery + Bidirectional Compass
   const freshChar = buildCharacterFromArchetype('Rowan', df, dfClasses[0].id, 'Ex-mercenary.', undefined, {
     raceId: dfRaces[0].id,
   });
@@ -80,10 +81,19 @@ async function main() {
     gmPersonaId: 'irreverent_tavern',
     character: freshChar,
   });
-  check(campaign.locations.length === 4, 'Should seed hub + 3 surrounding nodes');
+  check(campaign.locations.length === 4, 'Should seed hub + 3 coherent starting neighbors');
+  check(!!campaign.storyArc && campaign.storyArc.premise.length > 20, 'Should seed coherent Story Arc');
+  const hub = campaign.locations[0];
+  const northNode = campaign.locations[1];
+  const eastNode = campaign.locations[2];
+  const westNode = campaign.locations[3];
+  check(getCompassDirection(hub, northNode) === 'N' && getCompassDirection(northNode, hub) === 'S', 'N/S bidirectional compass failed');
+  check(getCompassDirection(hub, eastNode) === 'E' && getCompassDirection(eastNode, hub) === 'W', 'E/W bidirectional compass failed');
+  check(getCompassDirection(hub, westNode) === 'W' && getCompassDirection(westNode, hub) === 'E', 'W/E bidirectional compass failed');
   check(campaign.npcs.length === 2, 'Should seed 2 NPCs');
   check(campaign.quests.length === 1, 'Should seed 1 quest');
   check(campaign.clocks.length === 1, 'Should seed 1 world clock');
+  console.log('✓ Bidirectional compass directions (N<->S, E<->W) & Story Arc verified');
 
   // 3. Dynamic Context Retrieval
   const ctx = retrieveDynamicContext(campaign, 'Ask the innkeeper about rumors');

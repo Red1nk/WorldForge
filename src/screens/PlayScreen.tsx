@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
 import { getEffectiveDbzPowerLevel } from '../engine/genreModules';
+import { getCompassDirection } from '../engine/worldBlueprints';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
   const outcomeColors: Record<DiceRollResult['outcome'], string> = {
@@ -49,8 +50,6 @@ function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['the
     </View>
   );
 }
-
-const EXIT_DIRS = ['N', 'E', 'S', 'W', 'U', 'D'];
 
 export function PlayScreen({
   campaign,
@@ -345,8 +344,8 @@ export function PlayScreen({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chipRow}
           >
-            {connectedExits.map((dest, i) => {
-              const dir = EXIT_DIRS[i % EXIT_DIRS.length];
+            {connectedExits.map((dest) => {
+              const dir = getCompassDirection(currentLoc, dest);
               return (
                 <Pressable
                   key={dest.id}

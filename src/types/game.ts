@@ -428,6 +428,14 @@ export interface ZoidsZiState {
   cpcCharge: number; // 0..3
 }
 
+export interface StoryArc {
+  act: 1 | 2 | 3;
+  premise: string;
+  mainAntagonist: string;
+  currentGoal: string;
+  openThreads: string[];
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -440,6 +448,7 @@ export interface CampaignState {
     worldPremise: string;
     accentColor: string;
   };
+  storyArc?: StoryArc;
   dbzState?: DbzMudState;
   zoidsState?: ZoidsZiState;
   gmPersonaId: GmPersonaId;

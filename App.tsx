@@ -120,12 +120,34 @@ function WorldForgeRoot() {
   };
 
   const handleTravel = async (locationId: string) => {
-    if (!activeCampaign || !genre) return;
+    if (!activeCampaign || !genre || busy) return;
     haptic(Haptics.ImpactFeedbackStyle.Medium);
-    const next = travelToLocation(activeCampaign, locationId, genre);
+    const dest = activeCampaign.locations.find((l) => l.id === locationId);
+    let next = travelToLocation(activeCampaign, locationId, genre);
     await persistActive(next);
     setTab('play');
-    if (next.activeCombat) setCombatVisible(true);
+    if (next.activeCombat) {
+      setCombatVisible(true);
+      return;
+    }
+    // If a live LLM is configured, immediately narrate arrival in-story instead of stopping at a dry arrival line
+    if (dest && settings.provider !== 'offline_oracle' && settings.provider !== 'on_device_gguf') {
+      setBusy(true);
+      setStatusBanner(null);
+      try {
+        const res = await processPlayerTurn({
+          campaign: next,
+          playerAction: `Arrive at ${dest.name} and take in the scene`,
+          genre,
+          settings,
+        });
+        if (res.errorNote) setStatusBanner(res.errorNote);
+        await persistActive(res.campaign);
+        if (res.campaign.activeCombat) setCombatVisible(true);
+      } finally {
+        setBusy(false);
+      }
+    }
   };
 
   const handleRest = async () => {

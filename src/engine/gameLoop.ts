@@ -341,19 +341,13 @@ export function travelToLocation(
     { type: 'location', label: `Arrived: ${target.name}` },
   ];
 
-  // On first arrival, dynamically expand the frontier with 1-2 new rumored nodes & maybe an NPC!
-  if (firstVisit) {
+  // On first arrival, expand the frontier ONLY if this site has <= 1 exit and map < 14 nodes
+  if (firstVisit && target.connectedIds.length <= 1 && next.locations.length < 14) {
     const newNode = discoverNewLocation(next.locations, genre, target.id, next.turn, {
       state: 'rumored',
     });
     next.locations.push(newNode);
     badges.push({ type: 'location', label: `Rumored Nearby: ${newNode.name}` });
-
-    if (Math.random() < 0.7) {
-      const npc = discoverNewNpc(genre, target.id, next.factions, next.turn);
-      next.npcs.push(npc);
-      badges.push({ type: 'npc', label: `Spotted: ${npc.name} (${npc.role})` });
-    }
   }
 
   // Check if any quest objective is "Travel to <target.name>"

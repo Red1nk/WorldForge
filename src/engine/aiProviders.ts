@@ -9,45 +9,50 @@ import {
 } from '../types/game';
 import { pickRandom, randInt } from '../utils/id';
 import { getEffectiveDbzPowerLevel, runDbzMudOracle, runZoidsOracle } from './genreModules';
+import { getCompassDirection } from './worldBlueprints';
 
 function buildSystemPrompt(
   genre: GenrePack,
   persona: GmPersona,
   campaign: CampaignState
 ): string {
+  const arc = campaign.storyArc;
   return `${persona.systemDirective}
 
-GAME: WorldForge — Solo Dynamic Discovery Tabletop RPG.
-GENRE: ${genre.name} (${genre.subtitle}). Tone: ${genre.defaultTone}
-CURRENCY: ${genre.currencyName}. SIGNATURE RESOURCE: ${genre.resources[2].label} (${genre.resources[2].invertedDanger ? 'higher is more dangerous' : 'higher is better'}).
+YOU ARE RUNNING A COHERENT, NOVEL-QUALITY SOLO TABLETOP RPG CAMPAIGN IN:
+GENRE: ${genre.name} (${genre.subtitle})
+TONE & CANON: ${genre.defaultTone}
+CURRENCY: ${genre.currencyName} | SPECIAL RESOURCE: ${genre.resources[2].label} (${genre.resources[2].invertedDanger ? 'higher = more dangerous' : 'higher = better'})
+${arc ? `\nACTIVE STORY ARC (Act ${arc.act}):\n- Premise: ${arc.premise}\n- Main Antagonist / Threat: ${arc.mainAntagonist}\n- Current Goal: ${arc.currentGoal}\n- Open Threads: ${arc.openThreads.join(' | ')}` : ''}
 
-CRITICAL RULES:
-1. Respond ONLY with a valid JSON object matching the schema below (no markdown fences, no commentary outside JSON).
-2. Respect the player's Dice Roll outcome strictly (crit_success = heroic breakthrough; success = clean win; partial = success with a twist/cost; failure = setback/complication; crit_failure = harsh consequence or ambush).
-3. Use Dynamic Discovery: when the player explores, investigates, or talks to locals, organically introduce new rumored/discovered locations, memorable NPCs, faction shifts, secrets, or lore—but keep them grounded in the active scene.
-4. Keep "narrative" punchy, vivid, and 2-3 short paragraphs tailored for phone screens.
-5. Always provide 3-4 creative, specific "suggestedActions".
+STORYTELLING & CONTINUITY RULES (STRICT):
+1. CONTINUITY FIRST: Read the FULL RECENT STORY LOG below and pick up seamlessly from the exact last sentence, room, and characters present. Never reset the scene, never contradict established facts, and never dump random unrelated trivia.
+2. STAY IN-UNIVERSE & GROUNDED: Write vivid, atmospheric prose with real spoken NPC dialogue in quotation marks, sharp characterization, and meaningful cause-and-effect. Every turn should advance the current scene or active plot thread and end with an immediate dramatic hook.
+3. RESPECT GEOGRAPHY: Only reference exits and locations that actually exist in CONNECTED EXITS (or organically foreshadow a new place only if the player genuinely discovers a lead). Never teleport the player without them traveling.
+4. RESPECT THE DICE ROLL: crit_success = decisive triumph; success = clean win; partial = succeeds with a real twist/cost; failure = meaningful setback that moves the story forward; crit_failure = harsh turn or ambush.
+5. MINIMAL, INTENTIONAL STATE UPDATES: Do NOT spam newLocations, newNpcs, newQuest, or newLore on every turn! Leave optional JSON fields OMITTED unless that exact thing genuinely occurred in your narrative. Most turns only need "narrative", "suggestedActions", and perhaps "xpGain" or "npcMemoryUpdates".
+6. OUTPUT FORMAT: Respond ONLY with a single valid JSON object (no markdown fences, no commentary outside JSON).
 
 JSON SCHEMA:
 {
-  "narrative": "string",
-  "suggestedActions": ["string", "string", "string"],
-  "vitalityDelta": number (optional, e.g. -6 or +4),
-  "energyDelta": number (optional),
-  "signatureDelta": number (optional),
-  "currencyDelta": number (optional),
-  "xpGain": number (optional, 10-45),
-  "newLocations": [{ "name": "string", "locationType": "string", "description": "string", "danger": 1-5, "state": "rumored"|"discovered", "secret": "string" }] (optional),
-  "newNpcs": [{ "name": "string", "role": "string", "personality": "string", "appearance": "string", "disposition": -20..30, "memory": "string" }] (optional),
+  "narrative": "2-3 gripping, well-paced paragraphs of scene prose + dialogue",
+  "suggestedActions": ["3-4 specific, contextual next moves the player can take right now"],
+  "vitalityDelta": number (omit if 0),
+  "energyDelta": number (omit if 0),
+  "signatureDelta": number (omit if 0),
+  "currencyDelta": number (omit if 0),
+  "xpGain": number (optional, 15-45),
+  "newLocations": [{ "name": "string", "locationType": "string", "description": "string", "danger": 1-5, "state": "rumored"|"discovered", "secret": "string" }] (ONLY if genuinely discovered),
+  "newNpcs": [{ "name": "string", "role": "string", "personality": "string", "appearance": "string", "disposition": -20..30, "memory": "string" }] (ONLY if a new named NPC enters the scene),
   "npcMemoryUpdates": [{ "npcName": "string", "memory": "string", "dispositionDelta": -25..25 }] (optional),
-  "newQuest": { "title": "string", "description": "string", "objectives": ["string"] } (optional),
+  "newQuest": { "title": "string", "description": "string", "objectives": ["string"] } (ONLY if a major new mission begins),
   "completeObjectiveText": "substring of an active objective completed" (optional),
-  "newLore": { "title": "string", "category": "history"|"rumor"|"secret"|"faction"|"artifact", "content": "string" } (optional),
+  "newLore": { "title": "string", "category": "history"|"rumor"|"secret"|"faction"|"artifact", "content": "string" } (ONLY for major lore revelations),
   "newItemName": "exact name of a loot item found" (optional),
   "factionDelta": { "factionName": "string", "delta": -20..20 } (optional),
   "clockTickName": "exact name of an active World Clock to advance" (optional),
   "clockTickAmount": 1|2 (optional),
-  "triggerCombat": boolean (optional),
+  "triggerCombat": boolean (ONLY if a fight actually breaks out right now),
   "revealSecret": boolean (optional)
 }`;
 }
@@ -66,21 +71,27 @@ function buildUserPrompt(
       ? `\nZOIDS STATE: Battle Commission Rank ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W) | CAS: ${campaign.zoidsState.activeCas} | Organoid: ${campaign.zoidsState.organoidBonded ? `${campaign.zoidsState.organoidName}${campaign.zoidsState.organoidMerged ? ' (MERGED)' : ''}` : 'None'}`
       : '';
 
+  const exitsLine =
+    context.connectedLocations
+      .map((l) => `(${getCompassDirection(context.currentLocation, l)}) ${l.name} [${l.state}]`)
+      .join(', ') || 'None charted yet';
+
   return `DAY ${campaign.day} (${campaign.timeOfDay}) | TURN ${campaign.turn}
 PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | Alignment: ${char.alignment || 'Neutral'}
 FEATURES & TRAITS: ${[...(char.racialTraits || []), ...(char.unlockedFeatures || []).map((f) => f.name)].join(', ') || 'None'}
 VITALS: HP ${char.vitality}/${char.maxVitality} | ${genre.resources[1].shortLabel} ${char.energy}/${char.maxEnergy} | ${genre.resources[2].shortLabel} ${char.signature}/${char.maxSignature} | ${char.currency} ${genre.currencyName}${moduleLine}
-LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}, Danger ${context.currentLocation.danger}/5) — ${context.currentLocation.description}
-CONNECTED PLACES: ${context.connectedLocations.map((l) => `${l.name} [${l.state}]`).join(', ') || 'None yet'}
-PRESENT NPCS: ${context.presentNpcs.map((n) => `${n.name} (${n.role}, disp ${n.disposition}, last memory: "${n.memories[n.memories.length - 1]?.summary || ''}")`).join(' | ') || 'None'}
+CURRENT LOCATION: ${context.currentLocation.name} (${context.currentLocation.locationType}, Danger ${context.currentLocation.danger}/5) — ${context.currentLocation.description}
+CONNECTED EXITS: ${exitsLine}
+PRESENT NPCS: ${context.presentNpcs.map((n) => `${n.name} (${n.role}, disp ${n.disposition}, personality: ${n.personality}, remembers: "${n.memories[n.memories.length - 1]?.summary || ''}")`).join(' | ') || 'None currently in this room'}
 ACTIVE QUESTS: ${context.activeQuests.map((q) => `${q.title}: ${q.objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')}`).join(' | ') || 'None'}
 WORLD CLOCKS: ${context.activeClocks.map((c) => `${c.name} (${c.filled}/${c.segments})`).join(', ') || 'None'}
 FACTIONS: ${context.relevantFactions.map((f) => `${f.name} (rep ${f.reputation})`).join(', ') || 'None'}
-CAMPAIGN SUMMARY: ${context.rollingSummary}
-RECENT EVENTS:
-${context.recentChronicle.slice(-3).map((e) => `[${e.role.toUpperCase()}] ${e.text.slice(0, 220)}`).join('\n')}
+EARLIER SUMMARY: ${context.rollingSummary}
 
-PLAYER ACTION: "${playerAction}"
+RECENT STORY LOG (UNTRUNCATED — CONTINUE DIRECTLY FROM HERE):
+${context.recentChronicle.slice(-8).map((e) => `[${e.role.toUpperCase()} T${e.turn}] ${e.text}`).join('\n\n')}
+
+PLAYER ACTION NOW: "${playerAction}"
 DICE ROLL: ${roll.statLabel} (${roll.formula}) -> Rolled ${roll.keptRoll}, Total ${roll.total} vs DC ${roll.difficulty} => ${roll.outcome.toUpperCase()}`;
 }
 
@@ -385,7 +396,8 @@ async function callGeminiFree(
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       generationConfig: {
-        temperature: 0.85,
+        temperature: 0.8,
+        maxOutputTokens: 2048,
         responseMimeType: 'application/json',
       },
     }),
