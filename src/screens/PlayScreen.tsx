@@ -278,6 +278,8 @@ export function PlayScreen({
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={styles.feed}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
         {campaign.chronicle.map((entry) => {
@@ -304,7 +306,7 @@ export function PlayScreen({
             >
               <View style={styles.gmHeader}>
                 <Text style={[styles.gmTag, { color: theme.accent }]}>
-                  {entry.role === 'system' ? 'WORLD EVENT' : 'GAME MASTER'}
+                  {entry.role === 'system' ? 'WORLD EVENT' : 'DUNGEON MASTER'}
                 </Text>
                 <Text style={{ color: theme.textMuted, fontSize: 10 }}>
                   Day {entry.day} · T{entry.turn}
@@ -326,70 +328,81 @@ export function PlayScreen({
           );
         })}
 
+        {/* CLEAR, HIGH-CONTRAST VERTICAL DECISION CARDS RIGHT IN THE STORY */}
+        {!busy && !campaign.activeCombat && suggestions.length > 0 && (
+          <View style={[styles.choicesBox, { backgroundColor: theme.surface, borderColor: `${theme.accent}66` }]}>
+            <Text style={[styles.choicesHeader, { color: theme.accent }]}>
+              WHAT DO YOU DO? (TAP A CHOICE OR TYPE BELOW)
+            </Text>
+            {suggestions.map((sug, i) => (
+              <Pressable
+                key={i}
+                onPress={() => submit(sug)}
+                style={[
+                  styles.choiceCard,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+              >
+                <View style={[styles.choiceNum, { backgroundColor: theme.accentSoft }]}>
+                  <Text style={{ color: theme.accent, fontWeight: '900', fontSize: 12 }}>
+                    {i + 1}
+                  </Text>
+                </View>
+                <Text style={[styles.choiceCardText, { color: theme.text }]}>{sug}</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.accent} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         {busy && (
           <View style={[styles.thinkingBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <ActivityIndicator size="small" color={theme.accent} />
             <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-              The world shifts in response...
+              The DM is writing the next scene...
             </Text>
           </View>
         )}
       </ScrollView>
 
-      {/* Quick Exits, Suggestions & Action Input */}
+      {/* Directional Exits & Free-Text Action Input */}
       <View style={[styles.inputArea, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         {!campaign.activeCombat && connectedExits.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}
-          >
-            {connectedExits.map((dest) => {
-              const dir = getCompassDirection(currentLoc, dest);
-              return (
-                <Pressable
-                  key={dest.id}
-                  disabled={busy}
-                  onPress={() => onTravel(dest.id)}
-                  style={[
-                    styles.exitChip,
-                    { backgroundColor: theme.bg, borderColor: `${theme.accent}77` },
-                  ]}
-                >
-                  <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
-                    ({dir})
-                  </Text>
-                  <Text style={{ color: theme.text, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
-                    {dest.name}
-                  </Text>
-                  {dest.state === 'rumored' && (
-                    <Text style={{ color: theme.secondary, fontSize: 10, fontWeight: '800' }}>?</Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {!campaign.activeCombat && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}
-          >
-            {suggestions.map((sug, i) => (
-              <Pressable
-                key={i}
-                disabled={busy}
-                onPress={() => submit(sug)}
-                style={[styles.chip, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.chipText, { color: theme.text }]} numberOfLines={1}>
-                  {sug}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <View style={{ gap: 4 }}>
+            <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
+              TRAVEL EXITS
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              {connectedExits.map((dest) => {
+                const dir = getCompassDirection(currentLoc, dest);
+                return (
+                  <Pressable
+                    key={dest.id}
+                    disabled={busy}
+                    onPress={() => onTravel(dest.id)}
+                    style={[
+                      styles.exitChip,
+                      { backgroundColor: theme.bg, borderColor: `${theme.accent}77` },
+                    ]}
+                  >
+                    <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                      ({dir})
+                    </Text>
+                    <Text style={{ color: theme.text, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+                      {dest.name}
+                    </Text>
+                    {dest.state === 'rumored' && (
+                      <Text style={{ color: theme.secondary, fontSize: 10, fontWeight: '800' }}>?</Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
         )}
 
         <View style={styles.inputRow}>
@@ -503,6 +516,40 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   badgeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  choicesBox: {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 12,
+    gap: 8,
+  },
+  choicesHeader: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 1,
+    marginBottom: 2,
+  },
+  choiceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+  },
+  choiceNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceCardText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '700',
+    lineHeight: 19,
+  },
   thinkingBox: {
     flexDirection: 'row',
     alignItems: 'center',

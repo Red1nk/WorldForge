@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,34 +34,34 @@ const DEFAULT_THEME: GenreTheme = {
 
 const PROVIDERS: { id: AIProviderId; title: string; subtitle: string; badge: string }[] = [
   {
-    id: 'offline_oracle',
-    title: 'Offline Procedural Oracle',
-    subtitle: 'Built-in dynamic discovery engine. Instant play, zero internet, zero API keys.',
-    badge: '$0 · INSTANT',
-  },
-  {
     id: 'gemini_free',
     title: 'Google Gemini (Free API)',
-    subtitle: 'Smartest GM & huge context. Paste your free key from Google AI Studio.',
-    badge: '$0 · RECOMMENDED',
+    subtitle: 'Best storytelling & continuity. Paste your free key from aistudio.google.com.',
+    badge: '$0 · BEST',
   },
   {
     id: 'groq_free',
     title: 'Groq Cloud (Free API)',
-    subtitle: 'Blazing-fast Llama 3.3 70B & Qwen models. Free key from console.groq.com.',
-    badge: '$0 · ULTRA FAST',
+    subtitle: 'Fast, gritty Llama 3.3 70B. Free key from console.groq.com.',
+    badge: '$0 · FAST',
   },
   {
     id: 'lan_ollama',
-    title: 'Desktop / LAN Bridge',
-    subtitle: 'Connect your phone over Wi-Fi to Ollama or LM Studio on your PC.',
-    badge: '$0 · DESKTOP SYNC',
+    title: 'Desktop / LAN Ollama',
+    subtitle: 'Connect over Wi-Fi to Ollama or LM Studio on your PC.',
+    badge: '$0 · UNLIMITED',
+  },
+  {
+    id: 'offline_oracle',
+    title: 'Offline Procedural Oracle',
+    subtitle: 'Zero internet fallback sandbox engine.',
+    badge: '$0 · OFFLINE',
   },
   {
     id: 'on_device_gguf',
     title: 'On-Device Local GGUF',
-    subtitle: '100% offline phone-local LLM (Gemma 4B / Qwen 3 / Llama 3.2) via llama.rn.',
-    badge: '$0 · OFFLINE AI',
+    subtitle: '100% offline phone-local LLM catalog (llama.rn native builds).',
+    badge: '$0 · LOCAL',
   },
 ];
 
@@ -87,6 +90,7 @@ export function SettingsScreen({
   };
 
   const runTest = async () => {
+    Keyboard.dismiss();
     setTesting(true);
     setTestResult(null);
     const res = await testAiConnection(settings);
@@ -103,169 +107,157 @@ export function SettingsScreen({
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 70 : 24}
+    >
       <View style={[styles.header, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         {showBackButton && onBack ? (
-          <Pressable onPress={onBack} hitSlop={10}>
+          <Pressable onPress={() => { Keyboard.dismiss(); onBack(); }} hitSlop={10}>
             <Ionicons name="arrow-back" size={22} color={theme.text} />
           </Pressable>
         ) : (
           <Ionicons name="hardware-chip" size={20} color={theme.accent} />
         )}
-        <Text style={[styles.title, { color: theme.text }]}>AI Engine & Game Settings</Text>
+        <Text style={[styles.title, { color: theme.text, flex: 1 }]}>AI Engine & Settings</Text>
+        <Pressable
+          onPress={() => Keyboard.dismiss()}
+          style={[styles.doneKbBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+        >
+          <Ionicons name="chevron-down" size={14} color={theme.text} />
+          <Text style={{ color: theme.text, fontSize: 11, fontWeight: '800' }}>Hide Keys</Text>
+        </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={[styles.section, { color: theme.textMuted }]}>SELECT $0 AI ENGINE</Text>
-
-        {PROVIDERS.map((p) => {
-          const active = settings.provider === p.id;
-          return (
-            <Pressable
-              key={p.id}
-              onPress={() => update({ provider: p.id })}
-              style={[
-                styles.providerCard,
-                {
-                  backgroundColor: active ? theme.surfaceElevated : theme.surface,
-                  borderColor: active ? theme.accent : theme.border,
-                },
-              ]}
-            >
-              <View style={styles.rowBetween}>
-                <Text style={{ color: theme.text, fontWeight: '800', fontSize: 14 }}>{p.title}</Text>
-                <Text style={{ color: theme.accent, fontSize: 10, fontWeight: '900' }}>{p.badge}</Text>
-              </View>
-              <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 3 }}>{p.subtitle}</Text>
-            </Pressable>
-          );
-        })}
-
-        {/* Provider-specific config */}
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {/* ACTIVE PROVIDER CREDENTIALS AT TOP — ALWAYS VISIBLE ABOVE KEYBOARD */}
         {settings.provider === 'gemini_free' && (
-          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.section, { color: theme.accent }]}>GOOGLE GEMINI FREE API</Text>
+          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+            <Text style={[styles.section, { color: theme.accent }]}>GOOGLE GEMINI API SETUP</Text>
             <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-              Get a free key (no credit card) at aistudio.google.com/apikey
+              Paste your free key from aistudio.google.com/apikey
             </Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>API Key</Text>
             <TextInput
               value={settings.geminiApiKey}
               onChangeText={(geminiApiKey) => update({ geminiApiKey })}
               placeholder="AQ.... or AIza..."
               placeholderTextColor={theme.textMuted}
-              secureTextEntry
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {['gemini-3.5-flash', 'gemini-3.5-flash-lite'].map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => update({ geminiModel: m })}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: settings.geminiModel === m ? theme.accent : theme.bg,
+                      borderColor: settings.geminiModel === m ? theme.accent : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: settings.geminiModel === m ? '#090B10' : theme.textMuted,
+                      fontWeight: '800',
+                      fontSize: 11,
+                    }}
+                  >
+                    {m}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <TextInput
               value={settings.geminiModel}
               onChangeText={(geminiModel) => update({ geminiModel })}
-              placeholder="gemini-3.5-flash-lite"
+              placeholder="gemini-3.5-flash"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
           </View>
         )}
 
         {settings.provider === 'groq_free' && (
-          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.section, { color: theme.accent }]}>GROQ FREE API</Text>
+          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+            <Text style={[styles.section, { color: theme.accent }]}>GROQ FREE API SETUP</Text>
             <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-              Get a free key at console.groq.com/keys
+              Paste your free key from console.groq.com/keys
             </Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>API Key</Text>
             <TextInput
               value={settings.groqApiKey}
               onChangeText={(groqApiKey) => update({ groqApiKey })}
               placeholder="gsk_..."
               placeholderTextColor={theme.textMuted}
-              secureTextEntry
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model</Text>
             <TextInput
               value={settings.groqModel}
               onChangeText={(groqModel) => update({ groqModel })}
               placeholder="llama-3.3-70b-versatile"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
           </View>
         )}
 
         {settings.provider === 'lan_ollama' && (
-          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.section, { color: theme.accent }]}>DESKTOP / LAN OLLAMA BRIDGE</Text>
-            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-              Run Ollama or LM Studio on your PC and enter its LAN OpenAI-compatible URL.
-            </Text>
+          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+            <Text style={[styles.section, { color: theme.accent }]}>DESKTOP / LAN OLLAMA SETUP</Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Server URL</Text>
             <TextInput
               value={settings.lanBaseUrl}
               onChangeText={(lanBaseUrl) => update({ lanBaseUrl })}
               placeholder="http://192.168.1.100:11434/v1/chat/completions"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Model Name</Text>
             <TextInput
               value={settings.lanModel}
               onChangeText={(lanModel) => update({ lanModel })}
               placeholder="qwen3:8b"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
             />
           </View>
         )}
 
-        {settings.provider === 'on_device_gguf' && (
-          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Text style={[styles.section, { color: theme.accent }]}>ON-DEVICE LOCAL MODEL CATALOG</Text>
-            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-              Lightweight base APK keeps downloads tiny. Pick your target GGUF model for native llama.rn inference:
-            </Text>
-            {LOCAL_MODELS.map((m) => {
-              const selected = settings.onDeviceModelId === m.id;
-              const staged = settings.downloadedModels.includes(m.id);
-              return (
-                <Pressable
-                  key={m.id}
-                  onPress={() => update({ onDeviceModelId: m.id })}
-                  style={[
-                    styles.modelRow,
-                    {
-                      backgroundColor: theme.bg,
-                      borderColor: selected ? theme.accent : theme.border,
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontWeight: '800', fontSize: 13 }}>
-                      {m.name} {m.recommended ? '★' : ''}
-                    </Text>
-                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>
-                      {m.sizeGb} GB · {m.minRamGb}GB+ RAM · {m.tagline}
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => toggleStageModel(m.id)}
-                    style={[
-                      styles.stageBtn,
-                      { backgroundColor: staged ? theme.success : theme.surfaceElevated },
-                    ]}
-                  >
-                    <Text style={{ color: staged ? '#090B10' : theme.text, fontWeight: '800', fontSize: 11 }}>
-                      {staged ? 'Staged' : 'Select'}
-                    </Text>
-                  </Pressable>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {/* Test Connection */}
+        {/* Test Connection right below the inputs */}
         <Pressable
           onPress={runTest}
           disabled={testing}
@@ -297,8 +289,78 @@ export function SettingsScreen({
           </View>
         )}
 
+        <Text style={[styles.section, { color: theme.textMuted, marginTop: 14 }]}>
+          SWITCH AI ENGINE ($0 OPTIONS)
+        </Text>
+
+        {PROVIDERS.map((p) => {
+          const active = settings.provider === p.id;
+          return (
+            <Pressable
+              key={p.id}
+              onPress={() => {
+                Keyboard.dismiss();
+                update({ provider: p.id });
+              }}
+              style={[
+                styles.providerCard,
+                {
+                  backgroundColor: active ? theme.surfaceElevated : theme.surface,
+                  borderColor: active ? theme.accent : theme.border,
+                },
+              ]}
+            >
+              <View style={styles.rowBetween}>
+                <Text style={{ color: theme.text, fontWeight: '800', fontSize: 14 }}>{p.title}</Text>
+                <Text style={{ color: theme.accent, fontSize: 10, fontWeight: '900' }}>{p.badge}</Text>
+              </View>
+              <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 3 }}>{p.subtitle}</Text>
+            </Pressable>
+          );
+        })}
+
+        {settings.provider === 'on_device_gguf' && (
+          <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.section, { color: theme.accent }]}>ON-DEVICE LOCAL MODEL CATALOG</Text>
+            {LOCAL_MODELS.map((m) => {
+              const selected = settings.onDeviceModelId === m.id;
+              const staged = settings.downloadedModels.includes(m.id);
+              return (
+                <Pressable
+                  key={m.id}
+                  onPress={() => update({ onDeviceModelId: m.id })}
+                  style={[
+                    styles.modelRow,
+                    { backgroundColor: theme.bg, borderColor: selected ? theme.accent : theme.border },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: theme.text, fontWeight: '800', fontSize: 13 }}>
+                      {m.name} {m.recommended ? '★' : ''}
+                    </Text>
+                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>
+                      {m.sizeGb} GB · {m.minRamGb}GB+ RAM · {m.tagline}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => toggleStageModel(m.id)}
+                    style={[
+                      styles.stageBtn,
+                      { backgroundColor: staged ? theme.success : theme.surfaceElevated },
+                    ]}
+                  >
+                    <Text style={{ color: staged ? '#090B10' : theme.text, fontWeight: '800', fontSize: 11 }}>
+                      {staged ? 'Staged' : 'Select'}
+                    </Text>
+                  </Pressable>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
         {/* Difficulty & Haptics */}
-        <Text style={[styles.section, { color: theme.textMuted, marginTop: 18 }]}>GAMEPLAY</Text>
+        <Text style={[styles.section, { color: theme.textMuted, marginTop: 14 }]}>GAMEPLAY</Text>
         <View style={[styles.configCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Text style={{ color: theme.text, fontWeight: '700', fontSize: 13 }}>Dice Check Difficulty</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -341,12 +403,12 @@ export function SettingsScreen({
           >
             <Ionicons name="share-outline" size={16} color={theme.accent} />
             <Text style={{ color: theme.accent, fontWeight: '800', fontSize: 13 }}>
-              Export Campaign Save (JSON — Desktop Sync Ready)
+              Export Campaign Save (JSON)
             </Text>
           </Pressable>
         )}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -360,17 +422,34 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   title: { fontSize: 16, fontWeight: '800' },
-  scroll: { padding: 14, gap: 10, paddingBottom: 36 },
+  doneKbBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  scroll: { padding: 14, gap: 10, paddingBottom: 220 },
   section: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 2 },
+  fieldLabel: { fontSize: 11, fontWeight: '700', marginBottom: -4 },
   providerCard: { borderRadius: 14, borderWidth: 1.5, padding: 12 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  configCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
+  configCard: { borderRadius: 14, borderWidth: 1.5, padding: 14, gap: 10 },
+  presetChip: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
   input: {
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 13,
+    paddingVertical: 10,
+    fontSize: 13.5,
   },
   modelRow: {
     flexDirection: 'row',
@@ -382,7 +461,6 @@ const styles = StyleSheet.create({
   },
   stageBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   testBtn: {
-    marginTop: 4,
     borderRadius: 12,
     paddingVertical: 12,
     flexDirection: 'row',
