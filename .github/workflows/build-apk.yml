@@ -34,7 +34,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run engine verification suite
-        run: npx tsx scripts/verify-engine.ts
+        run: npx --yes tsx scripts/verify-engine.ts
 
       - name: Generate native Android project (Expo Prebuild)
         run: npx expo prebuild --platform android --non-interactive --clean
