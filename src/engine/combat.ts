@@ -11,6 +11,7 @@ import { getEffectiveStat, statToModifier } from './dice';
 import { addItemToInventory } from './crafting';
 import { applyDndXpAndLevelUp } from './progression';
 import {
+  getCyberpunkCombatBonus,
   getDbzCombatBonus,
   getZoidsCasCombatBonus,
   onCombatDefeatModuleHook,
@@ -126,8 +127,9 @@ export function resolveCombatTurn(
   const atkMod = statToModifier(getEffectiveStat(char, primaryStatKey));
   const dbzBonus = getDbzCombatBonus(next);
   const zoidsBonus = getZoidsCasCombatBonus(next);
-  const moduleDmgBonus = dbzBonus.damageBonus + zoidsBonus.damageBonus;
-  const moduleArmBonus = dbzBonus.armorBonus + zoidsBonus.armorBonus;
+  const cpBonus = getCyberpunkCombatBonus(next);
+  const moduleDmgBonus = dbzBonus.damageBonus + zoidsBonus.damageBonus + cpBonus.damageBonus;
+  const moduleArmBonus = dbzBonus.armorBonus + zoidsBonus.armorBonus + cpBonus.armorBonus;
 
   // Player action
   if (action === 'attack') {
@@ -142,6 +144,11 @@ export function resolveCombatTurn(
       if (next.genreId === 'zoids' && rawRoll === 20 && target.defense > 0) {
         target.defense = Math.max(0, target.defense - 1);
         combat.log.push(`CRITICAL HIT! Shattered 1 Armor on ${target.name} and dealt ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
+      } else if (next.genreId === 'cyberpunk' && rawRoll === 20) {
+        const critDmg = dmg + 5;
+        target.hp = Math.max(0, target.hp - 5);
+        target.stunnedTurns = 1;
+        combat.log.push(`CRITICAL INJURY! +5 bonus damage (${critDmg} total) and staggered ${target.name}! (${target.hp}/${target.maxHp} HP)`);
       } else {
         combat.log.push(`You strike ${target.name} for ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
       }
@@ -243,7 +250,12 @@ export function resolveCombatTurn(
       const raw = foe.attack + randInt(1, 5);
       const dmg = Math.max(1, raw - armor);
       char.vitality = Math.max(0, char.vitality - dmg);
-      combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage! (${char.vitality}/${char.maxVitality} HP)`);
+      if (next.genreId === 'cyberpunk' && next.cyberpunkState && dmg >= 3 && next.cyberpunkState.armorSp > 0) {
+        next.cyberpunkState.armorSp = Math.max(0, next.cyberpunkState.armorSp - 1);
+        combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage — Armor SP ablated to ${next.cyberpunkState.armorSp}! (${char.vitality}/${char.maxVitality} HP)`);
+      } else {
+        combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage! (${char.vitality}/${char.maxVitality} HP)`);
+      }
     }
     foe.intent = pickRandom(foe.abilities);
   }

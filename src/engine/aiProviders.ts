@@ -11,6 +11,7 @@ import { pickRandom, randInt } from '../utils/id';
 import {
   getDndTierName,
   getEffectiveDbzPowerLevel,
+  runCyberpunkRedOracle,
   runDbzMudOracle,
   runFantasyDndOracle,
   runZoidsOracle,
@@ -82,6 +83,12 @@ function buildUserPrompt(
 DMG GUIDELINES: Balance the Three Pillars (Exploration, Social Interaction, Combat). Keep descriptions grounded in classic D&D 5th Edition high fantasy—taverns, dungeons, guilds, magic items, and memorable NPCs.`
       : '';
 
+  const cyberpunkNote =
+    campaign.genreId === 'cyberpunk' && campaign.cyberpunkState
+      ? `\nCYBERPUNK RED STATUS: Role Ability=${campaign.cyberpunkState.roleAbilityName} (Rank ${campaign.cyberpunkState.roleAbilityRank}) | Armor SP=${campaign.cyberpunkState.armorSp}/${campaign.cyberpunkState.maxArmorSp} | Humanity=${campaign.cyberpunkState.humanity}/${campaign.cyberpunkState.maxHumanity}${campaign.cyberpunkState.humanity < 20 ? ' (CYBERPSYCHOSIS RISK!)' : ''} | Luck=${campaign.cyberpunkState.luck}/${campaign.cyberpunkState.maxLuck} | Street Rep=${campaign.cyberpunkState.reputation}/10.
+TIME OF THE RED (2045 NIGHT CITY) RULES: Post-4th Corporate War scarcity economy (Night Markets, Fixers, Eurobucks), local NET Architectures & Black ICE (no global Old NET), Armor SP ablation, Humanity vs. Cyberpsychosis, and style over substance.`
+      : '';
+
   const zoidsNote =
     campaign.genreId === 'zoids' && campaign.zoidsState
       ? `\nZOIDS RPG STATUS: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, Armor: ${campaign.zoidsState.zoidArmorTier}, CAS: ${campaign.zoidsState.activeCas}${campaign.zoidsState.systemFrozen ? ', SYSTEM FROZEN' : ''}) | ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pilot Pts${campaign.zoidsState.commissionRank === 'A' ? `, Royal Cup Files: ${campaign.zoidsState.royalCupFiles}/5` : ''}) | Organoid: ${campaign.zoidsState.organoidBonded ? `${campaign.zoidsState.organoidName} (Lv.${campaign.zoidsState.organoidLevel}, ${campaign.zoidsState.organoidType}${campaign.zoidsState.organoidMerged ? ', MERGED' : ''})` : 'None'}.
@@ -90,7 +97,7 @@ ZOIDS WORLD RULES: Set ~100 years after the Death Saurer wars on Planet Zi (Cent
 
   return `SCENE: ${context.currentLocation.name} (${context.currentLocation.locationType}) — ${context.currentLocation.description}
 TIME: Day ${campaign.day}, ${campaign.timeOfDay} | EXITS: ${exitsLine}
-PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${fantasyNote}${zoidsNote}
+PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${fantasyNote}${cyberpunkNote}${zoidsNote}
 PEOPLE HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.personality})`).join(' | ') || 'No one else nearby'}
 ACTIVE JOB/GOAL: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
 
@@ -140,6 +147,9 @@ export function runOfflineOracle(
 ): TurnMutation {
   if (campaign.genreId === 'dark_fantasy') {
     return runFantasyDndOracle(campaign, context, playerAction, roll, genre, persona);
+  }
+  if (campaign.genreId === 'cyberpunk') {
+    return runCyberpunkRedOracle(campaign, context, playerAction, roll, genre, persona);
   }
   if (campaign.genreId === 'dbz_mud') {
     return runDbzMudOracle(campaign, context, playerAction, roll, genre, persona);

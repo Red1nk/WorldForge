@@ -206,6 +206,51 @@ export function PlayScreen({
           </View>
         )}
 
+        {campaign.cyberpunkState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                {campaign.cyberpunkState.roleAbilityName} Rk.{campaign.cyberpunkState.roleAbilityRank} · SP {campaign.cyberpunkState.armorSp}/{campaign.cyberpunkState.maxArmorSp} · Rep {campaign.cyberpunkState.reputation}
+              </Text>
+              <Text style={{ color: campaign.cyberpunkState.humanity < 20 ? theme.danger : theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                HUM {campaign.cyberpunkState.humanity}/{campaign.cyberpunkState.maxHumanity} · LUCK {campaign.cyberpunkState.luck}/{campaign.cyberpunkState.maxLuck}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Hit the Night Market and work Fixer contacts')}
+                style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.accent }]}>Night Mkt</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Jack into a local NET Architecture Access Point')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>NET Dive</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Visit Ripperdoc and Tech to repair Armorjack and run Therapy')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.success }]}>Repair/Doc</Text>
+              </Pressable>
+              {campaign.cyberpunkState.luck > 0 && (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Spend 1 Luck Point for an edge')}
+                  style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.warning }]}>Luck</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
+
         {campaign.dbzState && (
           <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

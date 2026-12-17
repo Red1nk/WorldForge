@@ -1,5 +1,6 @@
 import {
   CampaignState,
+  CyberpunkRedState,
   DbzMudState,
   DiceRollResult,
   DynamicContextSlice,
@@ -195,9 +196,42 @@ export function syncFantasyDndState(campaign: CampaignState): void {
   }
 }
 
+const RED_ROLE_ABILITIES: Record<string, string> = {
+  cp_solo: 'Combat Awareness',
+  cp_netrunner: 'Interface',
+  cp_techie: 'Maker',
+  cp_fixer: 'Operator',
+  cp_medtech: 'Medicine',
+  cp_rocker: 'Charismatic Impact',
+  cp_nomad_cls: 'Moto',
+  cp_corp: 'Teamwork',
+  cp_media: 'Credibility',
+  cp_lawman: 'Backup',
+};
+
 export function seedGenreModuleState(campaign: CampaignState): void {
   if (campaign.genreId === 'dark_fantasy') {
     syncFantasyDndState(campaign);
+  }
+
+  if (campaign.genreId === 'cyberpunk' && !campaign.cyberpunkState) {
+    const roleAbilityName = RED_ROLE_ABILITIES[campaign.character.archetypeId] ?? 'Combat Awareness';
+    const isHeavyChrome = campaign.character.raceId === 'cp_cyborg';
+    const cp: CyberpunkRedState = {
+      roleAbilityName,
+      roleAbilityRank: 4,
+      humanity: isHeavyChrome ? 36 : 50,
+      maxHumanity: 60,
+      luck: 6,
+      maxLuck: 6,
+      armorSp: 11,
+      maxArmorSp: 11,
+      reputation: 1,
+      cyberwareInstalled: isHeavyChrome
+        ? ['Neural Link', 'Subdermal Armor', 'Kerenzikov']
+        : ['Neural Link', 'Interface Plugs'],
+    };
+    campaign.cyberpunkState = cp;
   }
 
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
@@ -305,6 +339,20 @@ export function getDbzCombatBonus(campaign: CampaignState): {
   return { damageBonus: tier * 2, armorBonus: tier };
 }
 
+export function getCyberpunkCombatBonus(campaign: CampaignState): {
+  damageBonus: number;
+  armorBonus: number;
+} {
+  const cp = campaign.cyberpunkState;
+  if (!cp) return { damageBonus: 0, armorBonus: 0 };
+  const spBonus = Math.floor(cp.armorSp / 4); // SP 11 -> +2 armor mitigation
+  const psychoPenalty = cp.humanity < 20 ? -2 : 0;
+  return {
+    damageBonus: Math.max(0, Math.floor((cp.roleAbilityRank - 4) / 2)),
+    armorBonus: Math.max(0, spBonus + psychoPenalty),
+  };
+}
+
 export function onCombatVictoryModuleHook(campaign: CampaignState): string | null {
   if (campaign.genreId === 'dark_fantasy') {
     syncFantasyDndState(campaign);
@@ -314,6 +362,16 @@ export function onCombatVictoryModuleHook(campaign: CampaignState): string | nul
       return `DMG Heroic Inspiration earned! (Tier ${f.tierOfPlay}: ${getDndTierName(f.tierOfPlay)}, Proficiency +${f.proficiencyBonus})`;
     }
     return `Encounter cleared (Tier ${f.tierOfPlay}: ${getDndTierName(f.tierOfPlay)}, Proficiency +${f.proficiencyBonus}).`;
+  }
+
+  if (campaign.genreId === 'cyberpunk' && campaign.cyberpunkState) {
+    const cp = campaign.cyberpunkState;
+    cp.roleAbilityRank = Math.min(10, 4 + Math.floor((campaign.character.level - 1) / 3));
+    if (cp.reputation < 10 && Math.random() < 0.65) {
+      cp.reputation += 1;
+      return `Street Rep +1 (Rep ${cp.reputation}/10)! Word spreads across Night City (${cp.roleAbilityName} Rank ${cp.roleAbilityRank}, Armor SP ${cp.armorSp}/${cp.maxArmorSp}).`;
+    }
+    return `Firefight survived (${cp.roleAbilityName} Rank ${cp.roleAbilityRank}, Armor SP ${cp.armorSp}/${cp.maxArmorSp}).`;
   }
 
   if (campaign.genreId === 'dbz_mud' && campaign.dbzState) {
@@ -856,6 +914,127 @@ export function runFantasyDndOracle(
     context.presentNpcs[0] ? `Talk to ${context.presentNpcs[0].name} about local leads` : 'Scout the trail ahead',
     f.hitDiceRemaining > 0 ? `Take a Short Rest (${f.hitDiceRemaining}/${char.level} Hit Dice)` : 'Take a Long Rest to recover',
     'Draw steel and sweep the area for monsters',
+  ];
+  return mutation;
+}
+
+/**
+ * Bespoke Offline Cyberpunk RED (Time of the Red, 2045 Night City) Oracle.
+ */
+export function runCyberpunkRedOracle(
+  campaign: CampaignState,
+  context: DynamicContextSlice,
+  playerAction: string,
+  roll: DiceRollResult,
+  genre: GenrePack,
+  _persona: GmPersona
+): TurnMutation {
+  seedGenreModuleState(campaign);
+  const cp = campaign.cyberpunkState!;
+  const lower = playerAction.toLowerCase();
+  const loc = context.currentLocation;
+  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll.outcome === 'partial';
+  const psychoTag = cp.humanity < 20 ? ' | CYBERPSYCHOSIS RISK' : '';
+  const hudHeader = `[${loc.name} | ${cp.roleAbilityName} Rk.${cp.roleAbilityRank} | SP ${cp.armorSp}/${cp.maxArmorSp} | HUM ${cp.humanity}/${cp.maxHumanity} | LUCK ${cp.luck}/${cp.maxLuck}${psychoTag}]`;
+
+  const mutation: TurnMutation = {
+    narrative: '',
+    suggestedActions: [],
+    xpGain: isSuccess ? 30 : isPartial ? 18 : 10,
+  };
+
+  // 1. SPEND RED LUCK POOL
+  if (/(spend.*luck|use.*luck|push.*luck)/.test(lower)) {
+    if (cp.luck > 0) {
+      cp.luck -= 1;
+      mutation.energyDelta = 10;
+      mutation.signatureDelta = -5;
+      mutation.xpGain = 25;
+      mutation.narrative = `${hudHeader}\n\nYou burn **1 Luck Point** (${cp.luck}/${cp.maxLuck} left), catching a clean break in the neon chaos of ${loc.name} (+10 Focus, -5 Street Heat).`;
+    } else {
+      mutation.narrative = `${hudHeader}\n\nYour **Luck Pool** is empty (0/${cp.maxLuck})—hit a clinic or catch some sleep to recharge your edge.`;
+    }
+  }
+  // 2. RIPPERDOC / TECH ARMOR REPAIR & HUMANITY THERAPY
+  else if (/(ripper|therapy|repair|patch armor|speedheal|clinic|rest)/.test(lower)) {
+    const repairedSp = cp.maxArmorSp - cp.armorSp;
+    cp.armorSp = cp.maxArmorSp;
+    const humGain = Math.min(cp.maxHumanity - cp.humanity, 8);
+    cp.humanity += humGain;
+    cp.luck = cp.maxLuck;
+    mutation.vitalityDelta = 22;
+    mutation.energyDelta = 16;
+    mutation.signatureDelta = -12;
+    mutation.xpGain = 15;
+    mutation.narrative = `${hudHeader}\n\nA steady-handed Tech patches your Armorjack back to **SP ${cp.armorSp}/${cp.maxArmorSp}**${repairedSp > 0 ? ` (+${repairedSp} SP restored)` : ''} while a quick session of Medtech Speedheal and Therapy steadies your nerves (+22 HP${humGain > 0 ? `, +${humGain} Humanity` : ''}, Luck Pool refilled).`;
+  }
+  // 3. LOCAL NET ARCHITECTURE DIVE
+  else if (/(net|jack in|hack|access point|cyberdeck|interface|ice)/.test(lower)) {
+    if (isSuccess) {
+      const eb = randInt(120, 320);
+      mutation.currencyDelta = eb;
+      mutation.energyDelta = -4;
+      mutation.xpGain = 45;
+      const loot = pickRandom(genre.discovery.lootTemplates);
+      mutation.newItemName = loot.name;
+      mutation.narrative = `${hudHeader}\n\nYour Virtuality Goggles flare neon red as you jack into a local **NET Architecture** at ${loc.name}. Running Pathfinder and Backdoor past dormant Black ICE, you siphon **${eb} Eurobucks** from a corporate File Node and unlock a cache holding **${loot.name}**!`;
+    } else {
+      mutation.vitalityDelta = -6;
+      mutation.signatureDelta = 10;
+      mutation.triggerCombat = loc.danger >= 2 && Math.random() < 0.65;
+      mutation.narrative = `${hudHeader}\n\n*ALARM: BLACK ICE TRIGGERED!* A corporate **Hellhound** snaps at your neural link (-6 HP, +10 Street Heat)!${mutation.triggerCombat ? ' Security locks down the room—get ready to fight!' : ' You jack out hard before it fries your deck.'}`;
+    }
+  }
+  // 4. NIGHT MARKET / FIXER HUSTLE
+  else if (/(night market|hustle|fixer|gear|buy|salvage|search|scout)/.test(lower)) {
+    if (isSuccess) {
+      const loot = pickRandom(genre.discovery.lootTemplates);
+      mutation.newItemName = loot.name;
+      mutation.currencyDelta = randInt(80, 220);
+      mutation.narrative = `${hudHeader}\n\nWorking your Fixer contacts at ${loc.name}, you score **${loot.name}** and pocket **${mutation.currencyDelta} Eurobucks** off a clean Time-of-the-Red scarcity flip.`;
+    } else {
+      mutation.triggerCombat = loc.danger >= 2 && Math.random() < 0.55;
+      mutation.narrative = `${hudHeader}\n\nWord of your hustle draws unwanted eyes at ${loc.name}.${mutation.triggerCombat ? ' Chromed-up boosters step out from the alley with iron drawn!' : ' The stalls pack up fast before Militech drones sweep the block.'}`;
+    }
+  }
+  // 5. COMBAT / FACEDOWN
+  else if (/(fight|shoot|attack|ambush|raid|facedown|brawl)/.test(lower)) {
+    mutation.triggerCombat = true;
+    mutation.signatureDelta = 8;
+    mutation.narrative = `${hudHeader}\n\nSafety clicks off under the crimson neon of ${loc.name}! Roll Initiative—hostiles open fire!`;
+  }
+  // 6. TALK / GENERAL
+  else {
+    const npc = context.presentNpcs[0];
+    if (npc) {
+      mutation.npcMemoryUpdates = [
+        { npcName: npc.name, memory: `Cut a deal with Rep ${cp.reputation} edgerunner at ${loc.name}.`, dispositionDelta: isSuccess ? 12 : -4 },
+      ];
+      mutation.narrative = `${hudHeader}\n\n${npc.name} (${npc.role}) taps their Agent and lowers their voice. "${pickRandom(genre.discovery.rumorTemplates)}"`;
+      if (isSuccess) mutation.currencyDelta = randInt(60, 160);
+    } else {
+      const fName = `${pickRandom(genre.discovery.npcFirstNames)} ${pickRandom(genre.discovery.npcLastNames)}`;
+      const role = pickRandom(genre.discovery.npcRoles);
+      mutation.newNpcs = [
+        {
+          name: fName,
+          role,
+          personality: `Streetwise ${role.toLowerCase()} who ${pickRandom(genre.discovery.npcQuirks)}.`,
+          appearance: `Scuffed Light Armorjack and glowing Agent at ${loc.name}.`,
+          disposition: 10,
+          memory: `Spotted you in ${loc.name}.`,
+        },
+      ];
+      mutation.narrative = `${hudHeader}\n\nA ${role.toLowerCase()} named **${fName}** steps out of the steam at ${loc.name}, sizing up your chrome and asking if you’re looking for Eurobucks.`;
+    }
+  }
+
+  mutation.suggestedActions = [
+    'Hit the Night Market / work Fixer contacts for gear',
+    'Jack into a local NET Architecture Access Point',
+    cp.armorSp < cp.maxArmorSp ? `Patch ablated Armorjack (SP ${cp.armorSp}/${cp.maxArmorSp}) & Therapy` : 'Visit Ripperdoc / Tech for tune-up & Therapy',
+    cp.luck > 0 ? `Spend 1 Luck Point (${cp.luck}/${cp.maxLuck} ready)` : 'Sweep the block for booster gangs',
   ];
   return mutation;
 }

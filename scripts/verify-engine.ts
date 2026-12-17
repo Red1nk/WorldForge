@@ -271,6 +271,35 @@ async function main() {
   check(zoidsCamp.activeCombat !== null, 'ZBC match should trigger sanctioned Judge Android combat');
   console.log(`✓ Zoids Planet Zi RPG module verified (${zoidsCamp.zoidsState!.zoidName} Stg ${zoidsCamp.zoidsState!.zoidEvolutionStage}, ZBC Class ${zoidsCamp.zoidsState!.commissionRank}, 10 Planet Zi rooms)`);
 
+  // 11. Cyberpunk RED Module (2045 Night City, Role Ability, SP Ablation Repair, Luck, Humanity)
+  const cpPack = GENRE_PACKS.find((g) => g.id === 'cyberpunk')!;
+  const cpRaces = getRacesForGenre('cyberpunk');
+  const cpClasses = getClassesForGenre('cyberpunk');
+  check(cpPack.name === 'Cyberpunk RED' && cpPack.currencyName === 'Eurobucks', 'Cyberpunk RED naming and Eurobucks check failed');
+  check(cpClasses.length === 10, 'Cyberpunk RED should have all 10 official Roles');
+  let cpCamp = seedInitialCampaign({
+    title: 'Time of the Red',
+    genre: cpPack,
+    gmPersonaId: 'epic_cinematic',
+    character: buildCharacterFromArchetype('V', cpPack, cpClasses[0].id, '', undefined, {
+      raceId: cpRaces[0].id,
+      subraceId: cpRaces[0].subraces[0].id,
+    }),
+  });
+  check(cpCamp.locations.length === 10, '2045 Night City map should have 10 interconnected locations');
+  check(!!cpCamp.cyberpunkState && cpCamp.cyberpunkState.roleAbilityName === 'Combat Awareness' && cpCamp.cyberpunkState.roleAbilityRank === 4, 'Solo should start with Combat Awareness Rank 4');
+  check(cpCamp.cyberpunkState!.armorSp === 11, 'Should start with SP 11 Light Armorjack');
+  cpCamp = (
+    await processPlayerTurn({ campaign: cpCamp, playerAction: 'Spend 1 Luck Point for an edge', genre: cpPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(cpCamp.cyberpunkState!.luck === 5, 'Spending 1 Luck Point should reduce Luck to 5');
+  cpCamp.cyberpunkState!.armorSp = 7;
+  cpCamp = (
+    await processPlayerTurn({ campaign: cpCamp, playerAction: 'Visit Ripperdoc and Tech to repair Armorjack and run Therapy', genre: cpPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(cpCamp.cyberpunkState!.armorSp === 11 && cpCamp.cyberpunkState!.luck === 6, 'Ripperdoc/Tech repair should restore full SP 11 and Luck');
+  console.log(`✓ Cyberpunk RED module verified (${cpCamp.cyberpunkState!.roleAbilityName} Rk.${cpCamp.cyberpunkState!.roleAbilityRank}, SP ${cpCamp.cyberpunkState!.armorSp}, 10 Night City rooms)`);
+
   console.log('--- ALL CHECKS PASSED ---');
 }
 

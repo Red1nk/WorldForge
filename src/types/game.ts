@@ -460,6 +460,19 @@ export interface FantasyDndState {
   attunedItems: string[]; // DMG max 3 attuned magic items
 }
 
+export interface CyberpunkRedState {
+  roleAbilityName: string; // e.g. 'Combat Awareness', 'Interface', 'Maker', 'Operator'
+  roleAbilityRank: number; // Starts at Rank 4 (RED standard), grows to 10
+  humanity: number; // 0..maxHumanity; < 20 triggers Cyberpsychosis risk
+  maxHumanity: number;
+  luck: number; // Spendable RED Luck pool
+  maxLuck: number;
+  armorSp: number; // Stopping Power (SP); ablates -1 on penetrating hits
+  maxArmorSp: number;
+  reputation: number; // 0..10 Night City Street Rep
+  cyberwareInstalled: string[];
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -474,6 +487,7 @@ export interface CampaignState {
   };
   storyArc?: StoryArc;
   fantasyState?: FantasyDndState;
+  cyberpunkState?: CyberpunkRedState;
   dbzState?: DbzMudState;
   zoidsState?: ZoidsZiState;
   gmPersonaId: GmPersonaId;
