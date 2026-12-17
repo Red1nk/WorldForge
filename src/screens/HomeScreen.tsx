@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AISettings, CampaignState } from '../types/game';
 import { getEffectiveGenrePack } from '../engine/genres';
@@ -42,7 +42,11 @@ export function HomeScreen({
         {/* Hero Header */}
         <View style={styles.hero}>
           <View style={styles.logoBadge}>
-            <Ionicons name="earth" size={28} color="#E07A38" />
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.logoImage}
+              resizeMode="cover"
+            />
           </View>
           <Text style={styles.brandTitle}>WORLDFORGE</Text>
           <Text style={styles.brandSub}>
@@ -142,16 +146,18 @@ const styles = StyleSheet.create({
   scroll: { padding: 20, paddingBottom: 40 },
   hero: { alignItems: 'center', marginTop: 12, marginBottom: 22 },
   logoBadge: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: 'rgba(224, 122, 56, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(224, 122, 56, 0.4)',
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    backgroundColor: '#0B0D14',
+    borderWidth: 1.5,
+    borderColor: 'rgba(224, 122, 56, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     marginBottom: 10,
   },
+  logoImage: { width: 72, height: 72 },
   brandTitle: {
     color: '#F8FAFC',
     fontSize: 28,
