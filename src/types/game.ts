@@ -8,6 +8,7 @@ export type GenreId =
   | 'superhero'
   | 'historical_intrigue'
   | 'noir_mystery'
+  | 'dbz_mud'
   | 'custom';
 
 export type GmPersonaId =

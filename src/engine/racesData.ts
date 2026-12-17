@@ -783,6 +783,120 @@ export const RACES_BY_GENRE: Record<GenreId, RaceTemplate[]> = {
     },
   ],
 
+  dbz_mud: [
+    {
+      id: 'dbz_saiyan', name: 'Saiyan', tagline: 'Warrior race that grows stronger after every brutal fight.',
+      description: 'Tailed battle-maniacs built for gravity training, Zenkai boosts, and golden transformations.',
+      statBonuses: { strength: 2 }, traits: ['Zenkai Boost'], bonusVitality: 8,
+      subraces: [
+        sr('dbz_sy_low', 'Low-Class Warrior', 'Underdog grit and explosive training gains.', { spirit: 2 }, 'Relentless Drive', 4),
+        sr('dbz_sy_roy', 'Royal Elite', 'Born with massive Ki and proud mastery.', { ki: 2 }, 'Royal Pride', 0, 6),
+        sr('dbz_sy_leg', 'Legendary Mutant', 'Overflowing green-gold wrath.', { strength: 1, toughness: 1 }, 'Berserk Surge', 10),
+      ],
+    },
+    {
+      id: 'dbz_halfsaiyan', name: 'Half-Saiyan', tagline: 'Hidden potential rivaling legends.',
+      description: 'Earth-born Saiyan hybrids whose dormant power erupts when pushed to the edge.',
+      statBonuses: { spirit: 2 }, traits: ['Hidden Potential'], bonusEnergy: 6,
+      subraces: [
+        sr('dbz_hs_earth', 'Earth-Raised', 'Balanced martial arts and sudden fury.', { ki: 1, focus: 1 }, 'Latent Burst'),
+        sr('dbz_hs_fut', 'Future Survivor', 'Battle-hardened sword & speed prodigy.', { speed: 2 }, 'Desperate Resolve', 4),
+      ],
+    },
+    {
+      id: 'dbz_namekian', name: 'Namekian', tagline: 'Regeneration, stretchy limbs, and ancient mysticism.',
+      description: 'Green-skinned warriors and healers connected to the Dragon Balls.',
+      statBonuses: { toughness: 2 }, traits: ['Limb Regeneration'], bonusVitality: 8,
+      subraces: [
+        sr('dbz_nm_war', 'Warrior Clan', 'Fierce frontline fighters like Piccolo.', { strength: 1, ki: 1 }, 'Special Beam Focus', 4),
+        sr('dbz_nm_drg', 'Dragon Clan', 'Mystic healers and Dragon Ball crafters.', { spirit: 2 }, 'Healing Touch', 0, 8),
+      ],
+    },
+    {
+      id: 'dbz_frost', name: 'Frost Demon', tagline: 'Ruthless prodigies with multiple suppressed forms.',
+      description: 'Vacuum-surviving galactic tyrants boasting terrifying innate Power Levels.',
+      statBonuses: { ki: 2 }, traits: ['Vacuum Survival'], bonusEnergy: 8,
+      subraces: [
+        sr('dbz_fd_imp', 'Imperial Line', 'Precision death beams and golden potential.', { speed: 2 }, 'Suppressed Forms'),
+        sr('dbz_fd_arm', 'Armored Form', 'Brutal 5th-form physical devastation.', { strength: 1, toughness: 1 }, 'Bio-Armor', 8),
+      ],
+    },
+    {
+      id: 'dbz_android', name: 'Android', tagline: 'Infinite stamina, zero readable Ki signature.',
+      description: 'Cybernetic or mechanical fighters engineered to surpass Super Warriors.',
+      statBonuses: { toughness: 2 }, traits: ['Undetectable Ki'], bonusVitality: 10,
+      subraces: [
+        sr('dbz_an_inf', 'Infinite-Energy (17/18)', 'Never tires; relentless speed & barriers.', { speed: 2 }, 'Infinite Reactor', 0, 10),
+        sr('dbz_an_abs', 'Energy-Absorber (19/20)', 'Drains enemy Ki blasts on contact.', { ki: 2 }, 'Palm Siphon'),
+        sr('dbz_an_mec', 'Heavy Mechanical (16)', 'Rocket punches and massive durability.', { strength: 2 }, 'Titanium Frame', 8),
+      ],
+    },
+    {
+      id: 'dbz_bio', name: 'Bio-Android', tagline: 'Spliced DNA of every legendary fighter.',
+      description: 'Genetically engineered apex predator capable of absorbing strength.',
+      statBonuses: { ki: 1, strength: 1 }, traits: ['Cellular Regen'], bonusVitality: 8,
+      subraces: [
+        sr('dbz_ba_imp', 'Imperfect Hunter', 'Stealthy bio-stalker draining foes.', { speed: 2 }, 'Bio-Drain'),
+        sr('dbz_ba_per', 'Perfect Line', 'Flawless technique mastery and arrogance.', { focus: 2 }, 'Genetic Memory', 0, 6),
+      ],
+    },
+    {
+      id: 'dbz_majin', name: 'Majin', tagline: 'Rubbery chaos, magic beams, impossible regen.',
+      description: 'Ancient magical beings who laugh off blasts and reshape their bodies.',
+      statBonuses: { toughness: 2 }, traits: ['Elastic Regen'], bonusVitality: 12,
+      subraces: [
+        sr('dbz_mj_inn', 'Innocent Majin', 'Playful, shockingly durable powerhouse.', { spirit: 2 }, 'Candy Beam'),
+        sr('dbz_mj_pur', 'Pure Chaos', 'Unpredictable feral speed and destruction.', { speed: 1, ki: 1 }, 'Vanishing Ball'),
+      ],
+    },
+    {
+      id: 'dbz_human', name: 'Human', tagline: 'Clever techniques, relentless training, pure heart.',
+      description: 'Earth’s finest martial artists and Capsule geniuses.',
+      statBonuses: { focus: 2 }, traits: ['Technique Innovator'],
+      subraces: [
+        sr('dbz_hu_tur', 'Turtle / Crane School', 'Masters of Kamehameha & Solar Flare.', { ki: 1, speed: 1 }, 'Solar Flare'),
+        sr('dbz_hu_tri', 'Triclops', 'Three-eyed tactical focus and Tri-Beam.', { spirit: 2 }, 'Third Eye'),
+        sr('dbz_hu_cap', 'Capsule Genius', 'Gravity tech, armor, and Dragon Radars.', { focus: 2 }, 'Tech Mastery'),
+      ],
+    },
+    {
+      id: 'dbz_kai', name: 'Shin-jin (Kai)', tagline: 'Divine watchers wielding God Ki.',
+      description: 'Born from the World Core Tree to oversee galaxies and timelines.',
+      statBonuses: { spirit: 2 }, traits: ['Divine Ki'], bonusEnergy: 10,
+      subraces: [
+        sr('dbz_ki_sup', 'Supreme Apprentice', 'Creation magic and Kai-Kai teleport.', { ki: 2 }, 'Kai-Kai'),
+        sr('dbz_ki_rog', 'Rogue Kai', 'Dark divine scythes and ruthless justice.', { strength: 1, ki: 1 }, 'Divine Wrath'),
+      ],
+    },
+    {
+      id: 'dbz_yardrat', name: 'Yardrat', tagline: 'Masters of Spirit Control and Instant Transmission.',
+      description: 'Subtle mystics who bend space, size, and enemy energy.',
+      statBonuses: { focus: 2 }, traits: ['Spirit Control'], bonusEnergy: 8,
+      subraces: [
+        sr('dbz_yr_it', 'Instant Nomad', 'Blink across rooms and planets.', { speed: 2 }, 'Instant Transmission'),
+        sr('dbz_yr_fis', 'Fission Master', 'Split fused or powered-up foes.', { spirit: 2 }, 'Spirit Fission'),
+      ],
+    },
+    {
+      id: 'dbz_cerealian', name: 'Cerealian', tagline: 'Evolved sniper eyes that spot every vital point.',
+      description: 'Rare sharp-eyed warriors with pinpoint Ki precision.',
+      statBonuses: { focus: 2 }, traits: ['Vital-Point Eye'],
+      subraces: [
+        sr('dbz_cr_sn', 'Sniper-Eye', 'Pierces armor with tiny Ki bolts.', { speed: 2 }, 'Pinpoint Shot'),
+        sr('dbz_cr_vg', 'Vengeful Survivor', 'Ruthless hunter of galactic tyrants.', { ki: 2 }, 'Cold Precision'),
+      ],
+    },
+    {
+      id: 'dbz_tuffle', name: 'Tuffle', tagline: 'Hyper-intelligent tech & neo-machine parasites.',
+      description: 'Brilliant scientists seeking revenge and technological supremacy.',
+      statBonuses: { focus: 2 }, traits: ['Tactical Analyzer'], bonusEnergy: 6,
+      subraces: [
+        sr('dbz_tf_sci', 'High-Tech Strategist', 'Power suits and scouter networks.', { ki: 2 }, 'Battle Scouter'),
+        sr('dbz_tf_neo', 'Neo-Machine', 'Liquid-metal parasite resilience.', { toughness: 2 }, 'Host Adaptation', 6),
+      ],
+    },
+  ],
+
   custom: [
     {
       id: 'cu_human', name: 'Human', tagline: 'Versatile native of your custom realm.',
