@@ -75,6 +75,7 @@ export function PlayScreen({
   onBackHome: () => void;
 }) {
   const [input, setInput] = useState('');
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const scrollRef = useRef<any>(null);
   const theme = genre.theme;
   const char = campaign.character;
@@ -95,6 +96,7 @@ export function PlayScreen({
     const val = (text ?? input).trim();
     if (!val || busy) return;
     if (!text) setInput('');
+    setPendingAction(val);
     onSendAction(val);
   };
 
@@ -501,11 +503,19 @@ export function PlayScreen({
           </View>
         )}
 
+        {busy && pendingAction && (
+          <View style={styles.playerWrap}>
+            <View style={[styles.playerBubble, { backgroundColor: theme.accent, opacity: 0.9 }]}>
+              <Text style={styles.playerText}>{pendingAction}</Text>
+            </View>
+          </View>
+        )}
+
         {busy && (
           <View style={[styles.thinkingBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <ActivityIndicator size="small" color={theme.accent} />
             <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-              The DM is writing the next scene...
+              The DM is rolling & writing the next scene...
             </Text>
           </View>
         )}

@@ -109,7 +109,7 @@ PEOPLE HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.pers
 ACTIVE JOB/GOAL: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
 
 STORY SO FAR (CONTINUE DIRECTLY FROM THE LAST LINE):
-${context.recentChronicle.slice(-8).map((e) => `${e.role === 'player' ? `PLAYER` : 'DM'}: ${e.text}`).join('\n\n')}
+${context.recentChronicle.slice(-6).map((e) => `${e.role === 'player' ? `PLAYER` : 'DM'}: ${e.text}`).join('\n\n')}
 
 PLAYER DOES: "${playerAction}"
 DICE RESULT: ${roll.statLabel} check rolled ${roll.total} vs DC ${roll.difficulty} -> ${roll.outcome.toUpperCase()}`;
@@ -404,6 +404,16 @@ export function runOfflineOracle(
   return mutation;
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 15000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function callGeminiFree(
   settings: AISettings,
   systemPrompt: string,
@@ -415,22 +425,28 @@ async function callGeminiFree(
   const model = (settings.geminiModel || 'gemini-3.5-flash-lite').trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': settings.geminiApiKey.trim(),
-    },
-    body: JSON.stringify({
+  const makeBody = (disableThinking: boolean) =>
+    JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       generationConfig: {
         temperature: 0.8,
-        maxOutputTokens: 2048,
+        maxOutputTokens: 700,
         responseMimeType: 'application/json',
+        ...(disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       },
-    }),
-  });
+    });
+
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-goog-api-key': settings.geminiApiKey.trim(),
+  };
+
+  let res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(true) }, 15000);
+  if (res.status === 400) {
+    // Fallback if a custom model does not accept thinkingConfig
+    res = await fetchWithTimeout(url, { method: 'POST', headers, body: makeBody(false) }, 15000);
+  }
 
   if (!res.ok) {
     const errText = await res.text();
@@ -452,19 +468,24 @@ async function callOpenAICompatible(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model,
-      temperature: 0.85,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-    }),
-  });
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        temperature: 0.8,
+        max_tokens: 700,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    },
+    15000
+  );
 
   if (!res.ok) {
     const errText = await res.text();
