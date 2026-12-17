@@ -215,8 +215,9 @@ async function main() {
   dbzCamp = (
     await processPlayerTurn({ campaign: dbzCamp, playerAction: 'Transform and power up', genre: dbzPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(dbzCamp.dbzState!.activeForm === 'Kaio-Ken x2', 'Should transform into Kaio-Ken x2');
-  check(getEffectiveDbzPowerLevel(dbzCamp) === dbzCamp.dbzState!.powerLevel * 2, 'Kaio-Ken x2 should double effective PL');
+  check(dbzCamp.dbzState!.activeForm === 'Kaio-Ken', 'Should transform into Kaio-Ken');
+  check(getEffectiveDbzPowerLevel(dbzCamp) === dbzCamp.dbzState!.powerLevel * 2, 'Kaio-Ken should double effective PL');
+  check(dbzCamp.locations.length === 11, 'DBS Earth map should have 11 interconnected rooms');
   dbzCamp.dbzState!.dragonBallsFound = [1, 2, 3, 4, 5, 6, 7];
   dbzCamp = (
     await processPlayerTurn({ campaign: dbzCamp, playerAction: 'Summon Eternal Dragon for a Wish', genre: dbzPack, settings: DEFAULT_AI_SETTINGS })

@@ -15,21 +15,128 @@ import { getCompassDirection } from './worldBlueprints';
 
 const FORM_MULTIPLIERS: Record<string, number> = {
   Base: 1,
+  'Kaio-Ken': 2,
   'Kaio-Ken x2': 2,
-  'Super Form': 5,
-  'Ascended Form': 10,
-  'Golden / Apex Form': 20,
-  'Ultra Instinct': 50,
+  SSJ: 5,
+  USSJ: 8,
+  SSJ2: 12,
+  SSJ3: 25,
+  SSJ4: 50,
+  'Super Namek': 5,
+  'Giant Size': 10,
+  Mystic: 25,
+  'Form 2': 3,
+  'Form 3': 6,
+  'Form 4': 15,
+  'Form 5': 30,
+  Hyper: 6,
+  'Evil Boost': 4,
+  'Evil Surge': 12,
+  'Evil Overload': 28,
+  Overclock: 4,
+  'Semi-Perfect': 8,
+  Perfect: 18,
+  'Super-Android': 32,
+  'Divine Wrath': 25,
 };
 
-const ALL_FORMS = [
-  'Base',
-  'Kaio-Ken x2',
-  'Super Form',
-  'Ascended Form',
-  'Golden / Apex Form',
-  'Ultra Instinct',
+/**
+ * Authentic Dragon Ball Saga (DBS) race-specific transformation trees!
+ */
+export function getRaceFormTree(raceId: string): { form: string; minPl: number }[] {
+  if (raceId === 'dbz_saiyan' || raceId === 'dbz_halfsaiyan') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Kaio-Ken', minPl: 0 },
+      { form: 'SSJ', minPl: 1800 },
+      { form: 'USSJ', minPl: 3500 },
+      { form: 'SSJ2', minPl: 6500 },
+      { form: 'SSJ3', minPl: 14000 },
+      { form: 'SSJ4', minPl: 30000 },
+    ];
+  }
+  if (raceId === 'dbz_namekian') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Super Namek', minPl: 1500 },
+      { form: 'Giant Size', minPl: 4000 },
+      { form: 'Mystic', minPl: 10000 },
+    ];
+  }
+  if (raceId === 'dbz_frost') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Form 2', minPl: 1200 },
+      { form: 'Form 3', minPl: 3000 },
+      { form: 'Form 4', minPl: 7500 },
+      { form: 'Form 5', minPl: 16000 },
+    ];
+  }
+  if (raceId === 'dbz_majin') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Evil Boost', minPl: 1400 },
+      { form: 'Evil Surge', minPl: 4500 },
+      { form: 'Evil Overload', minPl: 12000 },
+    ];
+  }
+  if (raceId === 'dbz_bio') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Semi-Perfect', minPl: 2000 },
+      { form: 'Perfect', minPl: 6000 },
+      { form: 'Super-Android', minPl: 15000 },
+    ];
+  }
+  if (raceId === 'dbz_android') {
+    return [
+      { form: 'Base', minPl: 0 },
+      { form: 'Overclock', minPl: 1400 },
+      { form: 'Super-Android', minPl: 7000 },
+    ];
+  }
+  // Human, Kai, Yardrat, Cerealian, Tuffle
+  return [
+    { form: 'Base', minPl: 0 },
+    { form: 'Kaio-Ken', minPl: 0 },
+    { form: 'Hyper', minPl: 2200 },
+    { form: 'Mystic', minPl: 8000 },
+  ];
+}
+
+const DBS_LEARNABLE_TECHNIQUES: { name: string; minPl: number }[] = [
+  { name: 'Kamehameha', minPl: 1100 },
+  { name: 'Solar Flare', minPl: 1400 },
+  { name: 'Masenko', minPl: 1700 },
+  { name: 'Galick Gun', minPl: 2200 },
+  { name: 'Destructo Disc', minPl: 2800 },
+  { name: 'Special Beam Cannon', minPl: 3600 },
+  { name: 'Tri-Beam', minPl: 4800 },
+  { name: 'Big Bang Attack', minPl: 6500 },
+  { name: 'Final Flash', minPl: 9000 },
+  { name: 'Instant Transmission', minPl: 12000 },
+  { name: 'Spirit Bomb', minPl: 16000 },
 ];
+
+function checkDbzUnlocks(campaign: CampaignState): string[] {
+  const dbz = campaign.dbzState;
+  if (!dbz) return [];
+  const notes: string[] = [];
+  const tree = getRaceFormTree(campaign.character.raceId);
+  for (const node of tree) {
+    if (dbz.powerLevel >= node.minPl && !dbz.unlockedForms.includes(node.form)) {
+      dbz.unlockedForms.push(node.form);
+      notes.push(`Unlocked Transformation: **${node.form}**!`);
+    }
+  }
+  for (const tech of DBS_LEARNABLE_TECHNIQUES) {
+    if (dbz.powerLevel >= tech.minPl && !dbz.learnedTechniques.includes(tech.name)) {
+      dbz.learnedTechniques.push(tech.name);
+      notes.push(`Learned Technique: **${tech.name}**!`);
+    }
+  }
+  return notes;
+}
 
 const GRAVITY_TIERS = [1, 10, 50, 100, 300, 500];
 const CAS_MODES: ZoidsCasMode[] = ['Zero', 'Schneider', 'Jager', 'Panzer'];
@@ -38,12 +145,16 @@ const ZOIDS_RANKS: ZoidsRank[] = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'Royal Cham
 export function seedGenreModuleState(campaign: CampaignState): void {
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
     const statSum = Object.values(campaign.character.stats).reduce((a, b) => a + b, 0);
-    const basePl = Math.round(statSum * 12 + randInt(60, 180));
+    const basePl = Math.round(statSum * 10 + randInt(50, 150));
+    const tree = getRaceFormTree(campaign.character.raceId);
+    const initialForms = tree.filter((t) => t.minPl === 0).map((t) => t.form);
     const dbz: DbzMudState = {
       powerLevel: basePl,
       gravitySetting: 1,
       activeForm: 'Base',
-      unlockedForms: ['Base', 'Kaio-Ken x2'],
+      unlockedForms: initialForms.length > 0 ? initialForms : ['Base'],
+      learnedTechniques: ['Punch', 'Kick', 'Energy Ball', 'Sense', 'Suppress', 'Fly'],
+      suppressed: false,
       dragonBallsFound: [],
       wishesGranted: 0,
       trainingSessions: 0,
@@ -105,25 +216,18 @@ export function getDbzCombatBonus(campaign: CampaignState): {
 } {
   const s = campaign.dbzState;
   if (!s) return { damageBonus: 0, armorBonus: 0 };
-  const idx = ALL_FORMS.indexOf(s.activeForm);
-  if (idx <= 0) return { damageBonus: 0, armorBonus: 0 };
-  return { damageBonus: idx * 2, armorBonus: idx };
+  const mult = FORM_MULTIPLIERS[s.activeForm] ?? 1;
+  if (mult <= 1) return { damageBonus: 0, armorBonus: 0 };
+  const tier = Math.min(6, Math.round(Math.log2(mult)));
+  return { damageBonus: tier * 2, armorBonus: tier };
 }
 
 export function onCombatVictoryModuleHook(campaign: CampaignState): string | null {
   if (campaign.genreId === 'dbz_mud' && campaign.dbzState) {
     const boost = Math.round(campaign.dbzState.powerLevel * 0.14 + randInt(40, 120));
     campaign.dbzState.powerLevel += boost;
-    // Unlock higher forms as PL / level grows
-    if (campaign.dbzState.powerLevel >= 1800 && !campaign.dbzState.unlockedForms.includes('Super Form')) {
-      campaign.dbzState.unlockedForms.push('Super Form');
-      return `ZENKAI SURGE! Base Power Level +${boost.toLocaleString()} — and you unlocked **Super Form**!`;
-    }
-    if (campaign.dbzState.powerLevel >= 5000 && !campaign.dbzState.unlockedForms.includes('Ascended Form')) {
-      campaign.dbzState.unlockedForms.push('Ascended Form');
-      return `ZENKAI SURGE! Base Power Level +${boost.toLocaleString()} — unlocked **Ascended Form**!`;
-    }
-    return `Zenkai Surge! Surviving battle pushed your Base Power Level +${boost.toLocaleString()} (now ${getEffectiveDbzPowerLevel(campaign).toLocaleString()}).`;
+    const unlocks = checkDbzUnlocks(campaign);
+    return `Battle Gains! Base Power Level +${boost.toLocaleString()} (Effective PL: ${getEffectiveDbzPowerLevel(campaign).toLocaleString()}).${unlocks.length ? ` ${unlocks.join(' ')}` : ''}`;
   }
 
   if (campaign.genreId === 'zoids' && campaign.zoidsState) {
@@ -184,19 +288,18 @@ export function runDbzMudOracle(
       dbz.wishesGranted += 1;
       const plBonus = Math.round(dbz.powerLevel * 0.5 + 1000);
       dbz.powerLevel += plBonus;
-      const nextLocked = ALL_FORMS.find((f) => !dbz.unlockedForms.includes(f));
-      if (nextLocked) dbz.unlockedForms.push(nextLocked);
+      const unlocks = checkDbzUnlocks(campaign);
       mutation.vitalityDelta = 999;
       mutation.energyDelta = 999;
       mutation.currencyDelta = 1500;
       mutation.xpGain = 220;
-      mutation.narrative = `${header}\n\nThe sky turns pitch black as lightning splits the clouds above ${loc.name}! The Seven Dragon Balls blaze with golden light and the Eternal Dragon coils across the heavens.\n\nYour wish echoes across the planet: your Base Power Level surges by **+${plBonus.toLocaleString()}**, your body is completely restored, +1,500 Zeni materializes${nextLocked ? `, and **${nextLocked}** awakens in your blood` : ''}! With a thunderous roar, the seven orbs scatter across the world once more.`;
+      mutation.narrative = `${header}\n\nThe sky darkens above ${loc.name} as the Seven Dragon Balls flare gold and Shenron rises into the clouds.\n\nYour wish is granted: Base Power Level **+${plBonus.toLocaleString()}**, full vitality and Ki restored, +1,500 Zeni${unlocks.length ? `, and ${unlocks.join(' ')}` : ''}. The seven orbs scatter across Earth once more.`;
     } else {
-      mutation.narrative = `${header}\n\nYou hold **${dbz.dragonBallsFound.length}/7 Dragon Balls** (${dbz.dragonBallsFound.map((n) => `${n}★`).join(', ') || 'none yet'}). Keep scanning rooms with your Dragon Radar to gather all seven!`;
+      mutation.narrative = `${header}\n\nYou hold **${dbz.dragonBallsFound.length}/7 Dragon Balls** (${dbz.dragonBallsFound.map((n) => `${n}★`).join(', ') || 'none yet'}). Keep scanning zones with your Dragon Radar to gather all seven!`;
     }
   }
-  // 2. GRAVITY TRAINING
-  else if (/(train|gravity|meditate|pushup|spar room|chamber)/.test(lower)) {
+  // 2. GRAVITY / DOJO TRAINING
+  else if (/(train|gravity|meditate|pushup|spar room|chamber|dojo)/.test(lower)) {
     dbz.trainingSessions += 1;
     const tierIdx = Math.min(
       GRAVITY_TIERS.length - 1,
@@ -205,23 +308,12 @@ export function runDbzMudOracle(
     dbz.gravitySetting = GRAVITY_TIERS[tierIdx];
     const plGain = Math.round((isSuccess ? 140 : 85) * (1 + tierIdx * 0.65));
     dbz.powerLevel += plGain;
+    const unlocks = checkDbzUnlocks(campaign);
     mutation.energyDelta = -5;
     mutation.signatureDelta = 15;
     mutation.xpGain = isSuccess ? 45 : 28;
 
-    let formNote = '';
-    if (dbz.powerLevel >= 1800 && !dbz.unlockedForms.includes('Super Form')) {
-      dbz.unlockedForms.push('Super Form');
-      formNote = '\n\nA golden shockwave shatters the floor tiles — you have unlocked **Super Form**!';
-    } else if (dbz.powerLevel >= 5000 && !dbz.unlockedForms.includes('Ascended Form')) {
-      dbz.unlockedForms.push('Ascended Form');
-      formNote = '\n\nLightning arcs around your aura — you have unlocked **Ascended Form**!';
-    } else if (dbz.powerLevel >= 12000 && !dbz.unlockedForms.includes('Golden / Apex Form')) {
-      dbz.unlockedForms.push('Golden / Apex Form');
-      formNote = '\n\nBlinding transcendent energy erupts — you have unlocked **Golden / Apex Form**!';
-    }
-
-    mutation.narrative = `${header}\n\nYou crank the training discipline to **${dbz.gravitySetting}x Gravity** at ${loc.name}. Sweat evaporates in the roaring Ki aura as you drill rapid-fire punches, Zanzoken footwork, and controlled blasts.\n\n**Base Power Level +${plGain.toLocaleString()}** (Effective PL: **${getEffectiveDbzPowerLevel(campaign).toLocaleString()}**).${formNote}`;
+    mutation.narrative = `${header}\n\nYou drill relentlessly under **${dbz.gravitySetting}x Gravity** at ${loc.name}—working your stance, punches, kicks, and Ki focus.\n\n**Base Power Level +${plGain.toLocaleString()}** (Effective PL: **${getEffectiveDbzPowerLevel(campaign).toLocaleString()}**).${unlocks.length ? `\n\n${unlocks.join('\n')}` : ''}`;
   }
   // 3. TRANSFORM / POWER UP
   else if (/(transform|power up|kaioken|super form|ultra instinct|ascend)/.test(lower)) {

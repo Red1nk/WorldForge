@@ -244,7 +244,7 @@ export function seedInitialCampaign(params: {
 
   const locations: WorldLocation[] = [startLoc];
 
-  // Build geographically coherent starting neighbors (exact N / E / W / U coords!)
+  // Build geographically coherent starting rooms (supports multi-hop graphs like DBS South City -> Highway -> Capsule Corp!)
   for (const nb of bp.neighbors) {
     const nbLoc: WorldLocation = {
       id: makeId('loc'),
@@ -252,18 +252,29 @@ export function seedInitialCampaign(params: {
       region: regionName,
       locationType: nb.locationType,
       description: nb.description,
-      x: clamp(50 + nb.dx, 12, 88),
-      y: clamp(50 + nb.dy, 12, 88),
+      x: clamp(50 + nb.dx, 8, 92),
+      y: clamp(50 + nb.dy, 8, 92),
       danger: nb.danger,
       state: nb.state,
-      connectedIds: [startLoc.id],
+      connectedIds: [],
       tags: [...nb.tags],
       secrets: [nb.secret],
       discoveredSecrets: [],
       visitCount: 0,
       discoveredAtTurn: 1,
     };
-    startLoc.connectedIds.push(nbLoc.id);
+
+    const parents =
+      nb.connectToNames && nb.connectToNames.length > 0
+        ? locations.filter((l) => nb.connectToNames!.includes(l.name))
+        : [startLoc];
+
+    for (const parent of parents.length > 0 ? parents : [startLoc]) {
+      nbLoc.connectedIds.push(parent.id);
+      if (!parent.connectedIds.includes(nbLoc.id)) {
+        parent.connectedIds.push(nbLoc.id);
+      }
+    }
     locations.push(nbLoc);
   }
 

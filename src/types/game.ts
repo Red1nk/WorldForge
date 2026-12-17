@@ -410,6 +410,8 @@ export interface DbzMudState {
   gravitySetting: number;
   activeForm: string;
   unlockedForms: string[];
+  learnedTechniques: string[];
+  suppressed: boolean;
   dragonBallsFound: number[]; // star numbers 1..7
   wishesGranted: number;
   trainingSessions: number;
