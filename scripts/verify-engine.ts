@@ -225,19 +225,23 @@ async function main() {
   check(dbzCamp.dbzState!.wishesGranted === 1 && dbzCamp.dbzState!.dragonBallsFound.length === 0, 'Wish should grant & scatter Dragon Balls');
   console.log(`✓ DBZ MUD offline module verified (PL: ${getEffectiveDbzPowerLevel(dbzCamp).toLocaleString()}, 1 Wish granted)`);
 
-  // 10. Zoids Planet Zi Offline Oracle Module (CAS Swap, Organoid Merge, Arena Match)
+  // 10. Zoids: Planet Zi RPG Module (Keith Foster Rulebook: ZBC Class C/B/A/S, CAS, Evolution, Organoids, System Freeze)
   const zoidsPack = GENRE_PACKS.find((g) => g.id === 'zoids')!;
   const zoidsRaces = getRacesForGenre('zoids');
   const zoidsClasses = getClassesForGenre('zoids');
+  const ancientZoidian = zoidsRaces.find((r) => r.id === 'zd_ancient')!;
   let zoidsCamp = seedInitialCampaign({
     title: 'Royal Cup',
     genre: zoidsPack,
     gmPersonaId: 'epic_cinematic',
     character: buildCharacterFromArchetype('Bit', zoidsPack, zoidsClasses[0].id, '', undefined, {
-      raceId: zoidsRaces[6].id, // Ancient Zoidian -> starts Organoid-bonded
+      raceId: ancientZoidian.id,
     }),
   });
   check(!!zoidsCamp.zoidsState && zoidsCamp.zoidsState.organoidBonded, 'Ancient Zoidian should start Organoid-bonded');
+  check(zoidsCamp.zoidsState!.commissionRank === 'C', 'New pilot should start in ZBC Class C');
+  check(zoidsCamp.zoidsState!.zoidName === 'Liger Zero' && zoidsCamp.zoidsState!.zoidPotential === 20, 'Liger Zero should seed with Potential 20');
+  check(zoidsCamp.locations.length === 10, 'Planet Zi Delpoi map should have 10 interconnected rooms');
   zoidsCamp = (
     await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Swap CAS armor to Schneider', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
@@ -246,11 +250,21 @@ async function main() {
     await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Activate Organoid Merge', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
   check(zoidsCamp.zoidsState!.organoidMerged === true, 'Organoid should merge');
+  zoidsCamp.zoidsState!.systemFrozen = true;
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Enter Battle Commission Arena match', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Use Zoid Tool Kit for field repair', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(zoidsCamp.activeCombat !== null, 'Arena match should trigger Battle Commission combat');
-  console.log(`✓ Zoids Planet Zi offline module verified (CAS: ${zoidsCamp.zoidsState!.activeCas}, Organoid: ${zoidsCamp.zoidsState!.organoidName} MERGED)`);
+  check(!zoidsCamp.zoidsState!.systemFrozen, 'Zoid Tool Kit repair should clear System Freeze');
+  zoidsCamp.character.level = 3;
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Trigger Zoid Evolution Energy Cocoon', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.zoidsState!.zoidEvolutionStage === 2 && zoidsCamp.zoidsState!.zoidPotential === 23, 'Energy Cocoon should evolve Zoid to Stage 2 (+3 Potential)');
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Enter ZBC Class C Sanctioned Match', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.activeCombat !== null, 'ZBC match should trigger sanctioned Judge Android combat');
+  console.log(`✓ Zoids Planet Zi RPG module verified (${zoidsCamp.zoidsState!.zoidName} Stg ${zoidsCamp.zoidsState!.zoidEvolutionStage}, ZBC Class ${zoidsCamp.zoidsState!.commissionRank}, 10 Planet Zi rooms)`);
 
   console.log('--- ALL CHECKS PASSED ---');
 }

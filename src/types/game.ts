@@ -418,12 +418,24 @@ export interface DbzMudState {
 }
 
 export type ZoidsCasMode = 'Zero' | 'Schneider' | 'Jager' | 'Panzer';
-export type ZoidsRank = 'F' | 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'Royal Champion';
+export type ZoidsRank = 'C' | 'B' | 'A' | 'S';
+export type ZoidsArmorTier = 'None' | 'Light' | 'Standard' | 'Enhanced' | 'Heavy' | 'Maxis' | 'Polarity';
+export type ZoidsOrganoidType = 'none' | 'standard' | 'integrated';
 
 export interface ZoidsZiState {
   commissionRank: ZoidsRank;
-  arenaWins: number;
+  arenaWins: number; // Wins in current ZBC class (20W C->B, 30W B->A, Royal Cup A->S)
+  totalWins: number;
+  pilotPoints: number; // +10 per defeated opponent
+  royalCupFiles: number; // 0..5 File Pieces in the Royal Cup
+  zoidName: string;
+  zoidEvolutionStage: 1 | 2 | 3;
+  zoidPotential: number; // Str + Mob + Int
+  zoidArmorTier: ZoidsArmorTier;
   activeCas: ZoidsCasMode;
+  systemFrozen: boolean; // System Freeze when HP < 5 (1d4: 1-3 freezes)
+  organoidType: ZoidsOrganoidType;
+  organoidLevel: 1 | 2 | 3 | 4 | 5;
   organoidBonded: boolean;
   organoidName: string;
   organoidMerged: boolean;

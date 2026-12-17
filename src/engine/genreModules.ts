@@ -140,7 +140,29 @@ function checkDbzUnlocks(campaign: CampaignState): string[] {
 
 const GRAVITY_TIERS = [1, 10, 50, 100, 300, 500];
 const CAS_MODES: ZoidsCasMode[] = ['Zero', 'Schneider', 'Jager', 'Panzer'];
-const ZOIDS_RANKS: ZoidsRank[] = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'Royal Champion'];
+
+const ZBC_PRIZE_BY_CLASS: Record<ZoidsRank, number> = {
+  C: 1000,
+  B: 2000,
+  A: 3000,
+  S: 5000,
+};
+
+const ZOIDS_CHASSIS_LINES: Record<
+  string,
+  { stages: [string, string, string]; potential: number; armor: ZoidsZiState['zoidArmorTier'] }
+> = {
+  zd_liger: { stages: ['Liger Zero', 'Liger Zero (Tuned)', 'Liger Zero Apex'], potential: 20, armor: 'Light' },
+  zd_wolf: { stages: ['Command Wolf', 'Konig Wolf', 'Konig Wolf Mk-II'], potential: 17, armor: 'Standard' },
+  zd_tyranno: { stages: ['Geno Saurer', 'Geno Breaker', 'Geno Breaker Jet'], potential: 22, armor: 'Enhanced' },
+  zd_tiger: { stages: ['Saber Tiger', 'Lightning Saix', 'Lightning Saix BS'], potential: 19, armor: 'Standard' },
+  zd_saurer: { stages: ['Gojulas', 'Gojulas The Ogre', 'Gojulas Giga'], potential: 18, armor: 'Heavy' },
+  zd_raptor: { stages: ['Gun Sniper', 'Geno Sniper', 'Geno Sniper W2'], potential: 20, armor: 'Light' },
+  zd_kong: { stages: ['Iron Kong', 'Iron Kong PK', 'Iron Kong Yeti'], potential: 19, armor: 'Enhanced' },
+  zd_avian: { stages: ['Storm Sworder', 'Stealth Storm Sworder', 'Storm Sworder FX'], potential: 22, armor: 'Light' },
+  zd_arachnid: { stages: ['Tracker Hound', 'Tracker Hound Custom', 'Shadow Tracker'], potential: 19, armor: 'Standard' },
+  zd_organoid: { stages: ['Shield Liger', 'Blade Liger', 'Blade Liger AB'], potential: 19, armor: 'Standard' },
+};
 
 export function seedGenreModuleState(campaign: CampaignState): void {
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
@@ -166,12 +188,26 @@ export function seedGenreModuleState(campaign: CampaignState): void {
     const hasOrganoid =
       campaign.character.raceId === 'zd_ancient' ||
       campaign.character.archetypeId === 'zd_organoid';
+    const hasIntegrated = campaign.character.subraceId === 'zd_tm_pck';
+    const line = ZOIDS_CHASSIS_LINES[campaign.character.archetypeId] ?? ZOIDS_CHASSIS_LINES.zd_liger;
     const zoids: ZoidsZiState = {
-      commissionRank: 'F',
+      commissionRank: 'C',
       arenaWins: 0,
+      totalWins: 0,
+      pilotPoints: 0,
+      royalCupFiles: 0,
+      zoidName: line.stages[0],
+      zoidEvolutionStage: 1,
+      zoidPotential: line.potential,
+      zoidArmorTier: line.armor,
       activeCas: 'Zero',
-      organoidBonded: hasOrganoid,
-      organoidName: pickRandom(['Zeke', 'Shadow', 'Ambient', 'Pulse', 'Specular']),
+      systemFrozen: false,
+      organoidType: hasOrganoid ? 'standard' : hasIntegrated ? 'integrated' : 'none',
+      organoidLevel: 1,
+      organoidBonded: hasOrganoid || hasIntegrated,
+      organoidName: hasIntegrated
+        ? 'Integrated Core AI'
+        : pickRandom(['Zeke', 'Shadow', 'Ambient', 'Pulse', 'Specular']),
       organoidMerged: false,
       cpcCharge: 0,
     };
@@ -204,8 +240,20 @@ export function getZoidsCasCombatBonus(campaign: CampaignState): {
     armorBonus += 4;
   }
   if (z.organoidMerged) {
-    damageBonus += 4;
-    armorBonus += 3;
+    damageBonus += 3 + z.organoidLevel;
+    armorBonus += 2 + Math.floor(z.organoidLevel / 2);
+  } else if (z.organoidType === 'integrated') {
+    // Integrated Organoid: permanent +1/+3 combat instinct bonus
+    damageBonus += 1;
+    armorBonus += 2;
+  }
+  if (z.zoidEvolutionStage > 1) {
+    damageBonus += (z.zoidEvolutionStage - 1) * 2;
+    armorBonus += z.zoidEvolutionStage - 1;
+  }
+  if (z.systemFrozen) {
+    damageBonus -= 3;
+    armorBonus -= 2;
   }
   return { damageBonus, armorBonus };
 }
@@ -231,18 +279,47 @@ export function onCombatVictoryModuleHook(campaign: CampaignState): string | nul
   }
 
   if (campaign.genreId === 'zoids' && campaign.zoidsState) {
-    campaign.zoidsState.arenaWins += 1;
-    campaign.zoidsState.organoidMerged = false;
-    const rankIdx = Math.min(
-      ZOIDS_RANKS.length - 1,
-      Math.floor(campaign.zoidsState.arenaWins / 2)
-    );
-    const prevRank = campaign.zoidsState.commissionRank;
-    campaign.zoidsState.commissionRank = ZOIDS_RANKS[rankIdx];
-    if (campaign.zoidsState.commissionRank !== prevRank) {
-      return `BATTLE COMMISSION PROMOTION! Judge Satellite confirms Rank **${campaign.zoidsState.commissionRank}** (${campaign.zoidsState.arenaWins} wins)!`;
+    const z = campaign.zoidsState;
+    const prize = ZBC_PRIZE_BY_CLASS[z.commissionRank];
+    campaign.character.currency += prize;
+    z.arenaWins += 1;
+    z.totalWins += 1;
+    z.pilotPoints += 10;
+    z.organoidMerged = false;
+    z.systemFrozen = false;
+
+    if (z.commissionRank === 'C' && z.arenaWins >= 20) {
+      z.commissionRank = 'B';
+      z.arenaWins = 0;
+      return `ZBC PROMOTION! Judge Android confirms 20 Class C wins — you advance to **Class B** (2,000 Credits/win, 30 wins to Class A)! (+${prize.toLocaleString()} Credits, +10 Pilot Points)`;
     }
-    return `Battle Commission confirmed victory #${campaign.zoidsState.arenaWins} (Rank ${campaign.zoidsState.commissionRank}).`;
+    if (z.commissionRank === 'B' && z.arenaWins >= 30) {
+      z.commissionRank = 'A';
+      z.arenaWins = 0;
+      return `ZBC PROMOTION! Judge Android confirms 30 Class B wins — you advance to **Class A** (3,000 Credits/win, eligible for **The Royal Cup**)! (+${prize.toLocaleString()} Credits, +10 Pilot Points)`;
+    }
+    if (z.commissionRank === 'A') {
+      z.royalCupFiles = Math.min(5, z.royalCupFiles + 1);
+      if (z.royalCupFiles >= 5) {
+        z.commissionRank = 'S';
+        z.arenaWins = 0;
+        return `ROYAL CUP CHAMPION! You assembled all **5/5 File Pieces** and reached the finish line first — promoted to **ZBC Class S** (5,000 Credits/win)! (+${prize.toLocaleString()} Credits, +10 Pilot Points)`;
+      }
+      return `ZBC Class A Victory! Judge Android awards **+${prize.toLocaleString()} Credits**, **+10 Pilot Points** (${z.pilotPoints} total), and **Royal Cup File Piece ${z.royalCupFiles}/5**!`;
+    }
+    const target = z.commissionRank === 'C' ? '/20W' : z.commissionRank === 'B' ? '/30W' : 'W';
+    return `ZBC Class ${z.commissionRank} Victory confirmed! **+${prize.toLocaleString()} Credits**, **+10 Pilot Points** (${z.pilotPoints} total, Record: ${z.arenaWins}${target}).`;
+  }
+  return null;
+}
+
+export function onCombatDefeatModuleHook(campaign: CampaignState): string | null {
+  if (campaign.genreId === 'zoids' && campaign.zoidsState) {
+    const z = campaign.zoidsState;
+    z.arenaWins = Math.max(0, z.arenaWins - 1);
+    z.organoidMerged = false;
+    z.systemFrozen = false;
+    return `ZBC Match Loss recorded (-1 win in Class ${z.commissionRank}; current wins: ${z.arenaWins}).`;
   }
   return null;
 }
@@ -405,7 +482,8 @@ export function runDbzMudOracle(
 }
 
 /**
- * Bespoke Offline Procedural Oracle for Zoids: Planet Zi.
+ * Bespoke Offline Procedural Oracle for Zoids: Planet Zi
+ * Faithful to Keith Foster's ZOIDS: The Role-Playing Game (1st Revision).
  */
 export function runZoidsOracle(
   campaign: CampaignState,
@@ -421,7 +499,10 @@ export function runZoidsOracle(
   const loc = context.currentLocation;
   const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
   const isPartial = roll.outcome === 'partial';
-  const cockpitHeader = `[${loc.name} | Rank: ${z.commissionRank} (${z.arenaWins}W) | CAS: ${z.activeCas} | Organoid: ${z.organoidBonded ? `${z.organoidName}${z.organoidMerged ? ' (MERGED)' : ''}` : 'None'}]`;
+  const winTarget = z.commissionRank === 'C' ? '/20W' : z.commissionRank === 'B' ? '/30W' : 'W';
+  const royalTag = z.commissionRank === 'A' ? ` | Royal Cup: ${z.royalCupFiles}/5 Files` : '';
+  const freezeTag = z.systemFrozen ? ' | SYSTEM FROZEN' : '';
+  const cockpitHeader = `[${loc.name} | ZBC Class ${z.commissionRank} (${z.arenaWins}${winTarget}, ${z.pilotPoints} Pts)${royalTag} | ${z.zoidName} (Stg ${z.zoidEvolutionStage}, Pot ${z.zoidPotential}) | CAS: ${z.activeCas}${freezeTag}]`;
 
   const mutation: TurnMutation = {
     narrative: '',
@@ -442,25 +523,58 @@ export function runZoidsOracle(
     }
     z.activeCas = targetCas;
     const casDesc: Record<ZoidsCasMode, string> = {
-      Zero: 'Balanced white composite plating — optimal speed and cooling.',
-      Schneider: 'Blazing orange melee unit — 7 Laser Blades locked (+4 Melee DMG)!',
+      Zero: 'Balanced agile composite plating — optimal speed and cooling.',
+      Schneider: 'Blazing orange melee kit — seven Laser Blades locked (+4 Melee DMG)!',
       Jager: 'Cobalt Mach-speed ion boosters (+2 DMG, +2 Evasion Armor)!',
-      Panzer: 'Olive heavy artillery fortress — Hybrid Cannons armed (+4 DMG, +4 Armor)!',
+      Panzer: 'Olive heavy artillery fortress — Hybrid Cannons & missile pods armed (+4 DMG, +4 Armor)!',
     };
     mutation.signatureDelta = targetCas === 'Panzer' ? 10 : -8;
-    mutation.narrative = `${cockpitHeader}\n\nHover Cargo clamps hiss open! Magnetic rails purge your old plates and slam **CAS: ${targetCas}** onto your Zoid Core.\n\n${casDesc[targetCas]}`;
+    mutation.narrative = `${cockpitHeader}\n\nHover Cargo clamps hiss open and lock onto your ${z.zoidName}. Magnetic rails swap out your plating and bolt **CAS: ${targetCas}** straight onto the chassis.\n\n${casDesc[targetCas]}`;
   }
-  // 2. BATTLE COMMISSION ARENA MATCH
-  else if (/(arena|commission|match|royal cup|challenge|fight|duel)/.test(lower)) {
+  // 2. ZBC SANCTIONED MATCH / ROYAL CUP
+  else if (/(arena|commission|zbc|match|royal cup|challenge|fight|duel)/.test(lower)) {
     mutation.triggerCombat = true;
     mutation.signatureDelta = 8;
-    mutation.narrative = `${cockpitHeader}\n\nA Zoid Battle Commission **Judge Satellite** drops from orbit, projecting holographic boundary pillars across ${loc.name}!\n\n*"Battle Mode: Approved! Rank ${z.commissionRank} Sanctioned Match — READY... FIGHT!"*`;
+    const prize = ZBC_PRIZE_BY_CLASS[z.commissionRank];
+    const cupLine =
+      z.commissionRank === 'A'
+        ? ` This is an official **Royal Cup** qualifier — victory awards **File Piece ${z.royalCupFiles + 1}/5** toward the finish line!`
+        : '';
+    mutation.narrative = `${cockpitHeader}\n\nA Zoid Battle Commission **Judge Capsule** drops from an orbiting Judge Satellite and unfolds into a hovering Judge Android above ${loc.name}!\n\n*"ZBC Class ${z.commissionRank} Sanctioned Match approved! Prize: ${prize.toLocaleString()} Credits. Reminder: Cockpits are a strict No-Target Zone. READY... FIGHT!"*${cupLine}`;
   }
-  // 3. ORGANOID DISCOVERY OR MERGE
+  // 3. ZOID EVOLUTION (ENERGY COCOON)
+  else if (/(evolve|evolution|cocoon)/.test(lower)) {
+    const line = ZOIDS_CHASSIS_LINES[campaign.character.archetypeId] ?? ZOIDS_CHASSIS_LINES.zd_liger;
+    const canStage2 = z.zoidEvolutionStage === 1 && (campaign.character.level >= 3 || (z.organoidBonded && z.organoidLevel >= 3));
+    const canStage3 = z.zoidEvolutionStage === 2 && (campaign.character.level >= 9 || (z.organoidBonded && z.organoidLevel >= 5));
+    if (canStage2 || canStage3) {
+      const nextStage = (z.zoidEvolutionStage + 1) as 2 | 3;
+      const oldName = z.zoidName;
+      z.zoidEvolutionStage = nextStage;
+      z.zoidName = line.stages[nextStage - 1];
+      z.zoidPotential += 3;
+      campaign.character.maxVitality += 10;
+      campaign.character.vitality = campaign.character.maxVitality;
+      mutation.xpGain = 85;
+      mutation.newLore = {
+        title: `Zoid Evolution: ${z.zoidName}`,
+        category: 'artifact',
+        content: `${oldName} formed an Energy Cocoon at ${loc.name} and emerged as Stage ${nextStage} ${z.zoidName} (Potential ${z.zoidPotential}).`,
+      };
+      mutation.narrative = `${cockpitHeader}\n\nYour ${oldName}’s Zoid Core flares blinding white and wraps the chassis in an impenetrable **Energy Cocoon**! When the shell cracks open, your Zoid steps forth evolved into **${z.zoidName}** (Stage ${nextStage}, Potential ${z.zoidPotential}, +10 Max Zoid HP)!`;
+    } else if (z.zoidEvolutionStage >= 3) {
+      mutation.narrative = `${cockpitHeader}\n\nYour **${z.zoidName}** has already reached maximum Evolution Stage 3 (Potential ${z.zoidPotential}).`;
+    } else {
+      mutation.narrative = `${cockpitHeader}\n\nYour ${z.zoidName}’s Zoid Core hums eagerly, but it isn’t ready to form an Energy Cocoon yet (reach Level ${z.zoidEvolutionStage === 1 ? 3 : 9} or train an Organoid to Level ${z.zoidEvolutionStage === 1 ? 3 : 5}).`;
+    }
+  }
+  // 4. ORGANOID DISCOVERY, TRAINING, OR MERGE
   else if (/(organoid|merge|ruin|eve|core sync)/.test(lower)) {
     if (!z.organoidBonded) {
       if (isSuccess) {
         z.organoidBonded = true;
+        z.organoidType = 'standard';
+        z.organoidLevel = 1;
         z.organoidMerged = true;
         mutation.vitalityDelta = 15;
         mutation.energyDelta = 15;
@@ -468,29 +582,49 @@ export function runZoidsOracle(
         mutation.newLore = {
           title: `Organoid Bond: ${z.organoidName}`,
           category: 'secret',
-          content: `Awakened a rare Ancient Zoidian Organoid named ${z.organoidName} at ${loc.name}.`,
+          content: `Awakened a living Organoid named ${z.organoidName} (Lv.1) at ${loc.name}. Organoids cannot be bought in stores and bond only with chosen pilots.`,
         };
-        mutation.narrative = `${cockpitHeader}\n\nBeneath cracked sand-buried glyphs, a metallic cocoon splits open! A small silver-blue **Organoid** leaps onto your Zoid’s cockpit and flashes into liquid light — **${z.organoidName}** has bonded with your Zoid Core! (+4 DMG, +3 Armor while merged!)`;
+        mutation.narrative = `${cockpitHeader}\n\nInside a weathered chamber beneath ${loc.name}, a metallic capsule splits open. A small silver-blue **Organoid** leaps onto your ${z.zoidName}’s cockpit and flashes into liquid light — **${z.organoidName}** (Lv.1) has bonded with your Zoid Core!`;
       } else {
-        mutation.narrative = `${cockpitHeader}\n\nYour Zoid Core resonates faintly with ancient ruins beneath ${loc.name}, but the signal slips away before you can pinpoint the Organoid cocoon.`;
+        mutation.narrative = `${cockpitHeader}\n\nYour Zoid Core resonates faintly with the buried Zoid Eve beneath ${loc.name}, but the signal fades before you locate an Organoid capsule.`;
       }
+    } else if (/(train|level)/.test(lower) && z.organoidType === 'standard' && z.organoidLevel < 5) {
+      if (isSuccess) {
+        z.organoidLevel = (z.organoidLevel + 1) as 1 | 2 | 3 | 4 | 5;
+        const lvPerks: Record<number, string> = {
+          2: 'long-distance flight',
+          3: 'chest-cavity pilot carry & Zoid Evolution catalyst',
+          4: 'quadruple Zoid Core healing & Mobility overdrive',
+          5: 'temporary instant combat evolution',
+        };
+        mutation.xpGain = 50;
+        mutation.narrative = `${cockpitHeader}\n\nAfter intense drills at ${loc.name}, **${z.organoidName}** advances to **Organoid Level ${z.organoidLevel}** — unlocking ${lvPerks[z.organoidLevel]}!`;
+      } else {
+        mutation.narrative = `${cockpitHeader}\n\n**${z.organoidName}** tilts its head during drills, playful and stubborn — try another training session to raise its level.`;
+      }
+    } else if (z.organoidType === 'integrated') {
+      mutation.energyDelta = 8;
+      mutation.narrative = `${cockpitHeader}\n\nYour rare **Integrated Organoid** hums inside your ${z.zoidName}’s Zoid Core, permanently sharpening dodge reflexes and battlefield analysis (+1 DMG, +2 Armor).`;
     } else {
       z.organoidMerged = !z.organoidMerged;
       mutation.energyDelta = z.organoidMerged ? -5 : 8;
+      mutation.vitalityDelta = z.organoidMerged ? 6 : 0;
       mutation.narrative = z.organoidMerged
-        ? `${cockpitHeader}\n\n**${z.organoidName}, MERGE!** Your Organoid dissolves into blinding cyan light and fuses straight into your Zoid Core! Power meters spike into the red (+4 DMG, +3 Armor)!`
-        : `${cockpitHeader}\n\n**${z.organoidName}** disengages from your Zoid Core, chirping cheerfully on the cockpit dashboard as heat levels stabilize.`;
+        ? `${cockpitHeader}\n\n**${z.organoidName}, MERGE!** Your Lv.${z.organoidLevel} Organoid dissolves into cyan light and fuses straight into your ${z.zoidName}’s Zoid Core, boosting combat power and tripling core healing!`
+        : `${cockpitHeader}\n\n**${z.organoidName}** disengages from the Zoid Core, hopping onto your cockpit console as heat levels stabilize.`;
     }
   }
-  // 4. VENT HEAT / HANGAR REPAIR
-  else if (/(vent|coolant|repair|hangar|fix)/.test(lower)) {
-    mutation.vitalityDelta = 14;
+  // 5. ZOID TOOL KIT REPAIR / CLEAR SYSTEM FREEZE / VENT HEAT
+  else if (/(vent|coolant|repair|hangar|fix|tool kit|unfreeze)/.test(lower)) {
+    const wasFrozen = z.systemFrozen;
+    z.systemFrozen = false;
+    mutation.vitalityDelta = 16;
     mutation.energyDelta = 12;
     mutation.signatureDelta = -25;
     z.cpcCharge = clamp(z.cpcCharge + 1, 0, 3);
-    mutation.narrative = `${cockpitHeader}\n\nCoolant vents hiss white steam across the sand as field nanites weld scorched Zoid plating (+14 Armor, +12 Core, -25 Heat). Weapon capacitors hum at **${z.cpcCharge}/3** charge.`;
+    mutation.narrative = `${cockpitHeader}\n\nYou break out your **Zoid Tool Kit**, patch scorched armor plates, and vent white steam from the core radiators (+16 Zoid HP, +12 Core, -25 Heat${wasFrozen ? ', **System Freeze cleared!**' : ''}). Capacitor stands at **${z.cpcCharge}/3**.`;
   }
-  // 5. SCOUT / SALVAGE / EXPLORE
+  // 6. SCOUT / SALVAGE / EXPLORE
   else if (/(scout|salvage|search|explore|inspect|radar)/.test(lower)) {
     if (isSuccess) {
       const newType = pickRandom(genre.discovery.locationTypes);
@@ -499,28 +633,28 @@ export function runZoidsOracle(
         {
           name: newName,
           locationType: newType.name,
-          description: `Tracked on long-range Zoid radar beyond ${loc.name}.`,
+          description: `Tracked on long-range Zoid sensors beyond ${loc.name}.`,
           danger: randInt(newType.dangerRange[0], newType.dangerRange[1]),
           state: 'discovered',
         },
       ];
       const loot = pickRandom(genre.discovery.lootTemplates);
       mutation.newItemName = loot.name;
-      mutation.narrative = `${cockpitHeader}\n\nYour Zoid’s radar sweeps the horizon, marking **${newName}** on your tactical map. Buried in a wrecked Hover Cargo nearby, you salvage **${loot.name}**!`;
+      mutation.narrative = `${cockpitHeader}\n\nYour ${z.zoidName}’s heat sensors sweep the horizon, marking **${newName}** on your map. Inside a wrecked transport nearby, you salvage **${loot.name}**!`;
     } else {
       mutation.triggerCombat = loc.danger >= 2 && Math.random() < 0.6;
-      mutation.narrative = `${cockpitHeader}\n\n*WARNING: HOSTILE ZOID SIGNATURE!*${mutation.triggerCombat ? ' A rival Zoid bursts over the dune crest with weapons hot!' : ' Tracks of a heavy Imperial column cut across the canyon ahead.'}`;
+      mutation.narrative = `${cockpitHeader}\n\n*SENSOR ALERT: HOSTILE ZOID SIGNATURE!*${mutation.triggerCombat ? ' A rival Zoid crests the ridge with weapons hot!' : ' Fresh tracks of a heavy Zoid patrol cut across the trail ahead.'}`;
     }
   }
-  // 6. TALK / GENERAL
+  // 7. TALK / GENERAL
   else {
     const npc = context.presentNpcs[0];
     if (npc) {
       mutation.npcMemoryUpdates = [
-        { npcName: npc.name, memory: `Discussed Planet Zi politics & matches with Rank ${z.commissionRank} pilot.`, dispositionDelta: isSuccess ? 12 : -4 },
+        { npcName: npc.name, memory: `Spoke with Class ${z.commissionRank} pilot (${z.pilotPoints} Pilot Points) at ${loc.name}.`, dispositionDelta: isSuccess ? 12 : -4 },
       ];
-      mutation.narrative = `${cockpitHeader}\n\n${npc.name} (${npc.role}) leans against your Zoid’s leg strut and nods. "${pickRandom(genre.discovery.rumorTemplates)}"`;
-      if (isSuccess) mutation.currencyDelta = randInt(60, 160);
+      mutation.narrative = `${cockpitHeader}\n\n${npc.name} (${npc.role}) leans against your ${z.zoidName}’s leg strut and nods. "${pickRandom(genre.discovery.rumorTemplates)}"`;
+      if (isSuccess) mutation.currencyDelta = randInt(80, 200);
     } else {
       const fName = `${pickRandom(genre.discovery.npcFirstNames)} ${pickRandom(genre.discovery.npcLastNames)}`;
       const role = pickRandom(genre.discovery.npcRoles);
@@ -531,20 +665,20 @@ export function runZoidsOracle(
           personality: `Veteran ${role.toLowerCase()} who ${pickRandom(genre.discovery.npcQuirks)}.`,
           appearance: `Wearing a grease-stained flight jacket in ${loc.name}.`,
           disposition: 10,
-          memory: `Admired your ${z.activeCas}-spec Zoid.`,
+          memory: `Admired your ${z.zoidName}.`,
         },
       ];
-      mutation.narrative = `${cockpitHeader}\n\n**${fName}** (${role}) hails your cockpit frequency, eyeing your Zoid’s Core readings with sharp interest.`;
+      mutation.narrative = `${cockpitHeader}\n\n**${fName}** (${role}) hails your cockpit frequency, checking your ${z.zoidName}’s ZBC Class ${z.commissionRank} transponder with keen interest.`;
     }
   }
 
   mutation.suggestedActions = [
+    `Enter ZBC Class ${z.commissionRank} Sanctioned Match`,
     `Swap CAS Armor (current: ${z.activeCas})`,
-    `Enter Rank ${z.commissionRank} Arena Match`,
     z.organoidBonded
       ? `${z.organoidMerged ? 'Disengage' : 'Activate'} Organoid Merge (${z.organoidName})`
-      : 'Search Ruins for an Organoid',
-    'Vent Core Heat & Field Repair',
+      : 'Search ruins for an Organoid capsule',
+    z.systemFrozen ? 'Use Zoid Tool Kit to clear System Freeze' : 'Field Repair & Vent Core Heat',
   ];
   return mutation;
 }

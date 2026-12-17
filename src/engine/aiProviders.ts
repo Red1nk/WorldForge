@@ -70,9 +70,15 @@ function buildUserPrompt(
       .map((l) => `(${getCompassDirection(context.currentLocation, l)}) ${l.name}`)
       .join(', ') || 'None';
 
+  const zoidsNote =
+    campaign.genreId === 'zoids' && campaign.zoidsState
+      ? `\nZOIDS RPG STATUS: Zoid=${campaign.zoidsState.zoidName} (Stage ${campaign.zoidsState.zoidEvolutionStage}, Potential ${campaign.zoidsState.zoidPotential}, Armor: ${campaign.zoidsState.zoidArmorTier}, CAS: ${campaign.zoidsState.activeCas}${campaign.zoidsState.systemFrozen ? ', SYSTEM FROZEN' : ''}) | ZBC Class ${campaign.zoidsState.commissionRank} (${campaign.zoidsState.arenaWins}W, ${campaign.zoidsState.pilotPoints} Pilot Pts${campaign.zoidsState.commissionRank === 'A' ? `, Royal Cup Files: ${campaign.zoidsState.royalCupFiles}/5` : ''}) | Organoid: ${campaign.zoidsState.organoidBonded ? `${campaign.zoidsState.organoidName} (Lv.${campaign.zoidsState.organoidLevel}, ${campaign.zoidsState.organoidType}${campaign.zoidsState.organoidMerged ? ', MERGED' : ''})` : 'None'}.
+ZOIDS WORLD RULES: Set ~100 years after the Death Saurer wars on Planet Zi (Central Continent Delpoi, New Helic City, Elemia Desert, Western Continent Europa, Dark Continent Nyx). Zoid battles are a regulated sport overseen by the ZBC (mobile Ultrasaurus HQ + orbiting Judge Satellites dropping Judge Androids). Cockpits are a strict No-Target Zone in sanctioned matches. Zoids are living mechanical organisms grown from a Zoid Core powered by the buried Zoid Eve.`
+      : '';
+
   return `SCENE: ${context.currentLocation.name} (${context.currentLocation.locationType}) — ${context.currentLocation.description}
 TIME: Day ${campaign.day}, ${campaign.timeOfDay} | EXITS: ${exitsLine}
-PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}
+PLAYER: ${char.name} — Lv.${char.level} ${char.raceName || ''}${char.subraceName ? ` (${char.subraceName})` : ''} ${char.archetypeName}${char.subclassName ? ` [${char.subclassName}]` : ''} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${zoidsNote}
 PEOPLE HERE: ${context.presentNpcs.map((n) => `${n.name} (${n.role} — ${n.personality})`).join(' | ') || 'No one else nearby'}
 ACTIVE JOB/GOAL: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
 

@@ -210,26 +210,35 @@ export function PlayScreen({
           <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
-                RANK {campaign.zoidsState.commissionRank} ({campaign.zoidsState.arenaWins}W) · CAS: {campaign.zoidsState.activeCas}
+                ZBC CLASS {campaign.zoidsState.commissionRank} ({campaign.zoidsState.arenaWins}
+                {campaign.zoidsState.commissionRank === 'C'
+                  ? '/20W'
+                  : campaign.zoidsState.commissionRank === 'B'
+                    ? '/30W'
+                    : 'W'}
+                ) · {campaign.zoidsState.pilotPoints} Pts
+                {campaign.zoidsState.commissionRank === 'A' ? ` · Cup ${campaign.zoidsState.royalCupFiles}/5` : ''}
               </Text>
-              <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
-                Organoid: {campaign.zoidsState.organoidBonded ? (campaign.zoidsState.organoidMerged ? 'MERGED' : campaign.zoidsState.organoidName) : 'None'}
+              <Text style={{ color: campaign.zoidsState.systemFrozen ? theme.danger : theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                {campaign.zoidsState.systemFrozen
+                  ? 'SYSTEM FROZEN!'
+                  : `${campaign.zoidsState.zoidName} (Stg ${campaign.zoidsState.zoidEvolutionStage}) · ${campaign.zoidsState.activeCas}`}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Swap CAS armor')}
+                onPress={() => submit(`Enter ZBC Class ${campaign.zoidsState?.commissionRank} Sanctioned Match`)}
                 style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.accent }]}>Swap CAS</Text>
+                <Text style={[styles.modBtnText, { color: theme.accent }]}>ZBC Match</Text>
               </Pressable>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Enter Battle Commission Arena match')}
+                onPress={() => submit('Swap CAS armor')}
                 style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.text }]}>Arena</Text>
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Swap CAS</Text>
               </Pressable>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
@@ -246,10 +255,10 @@ export function PlayScreen({
               </Pressable>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Vent core heat and field repair')}
+                onPress={() => submit('Use Zoid Tool Kit for field repair and vent heat')}
                 style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.success }]}>Coolant</Text>
+                <Text style={[styles.modBtnText, { color: theme.success }]}>Repair</Text>
               </Pressable>
             </View>
           </View>

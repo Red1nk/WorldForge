@@ -10,7 +10,12 @@ import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getEffectiveStat, statToModifier } from './dice';
 import { addItemToInventory } from './crafting';
 import { applyDndXpAndLevelUp } from './progression';
-import { getDbzCombatBonus, getZoidsCasCombatBonus, onCombatVictoryModuleHook } from './genreModules';
+import {
+  getDbzCombatBonus,
+  getZoidsCasCombatBonus,
+  onCombatDefeatModuleHook,
+  onCombatVictoryModuleHook,
+} from './genreModules';
 
 export function getWeaponDamage(character: PlayerCharacter): number {
   const weapon = character.inventory.find((i) => i.equipped && i.slot === 'weapon');
@@ -126,14 +131,20 @@ export function resolveCombatTurn(
 
   // Player action
   if (action === 'attack') {
-    const roll = randInt(1, 20) + atkMod;
-    if (roll >= 8 + target.defense) {
+    const rawRoll = randInt(1, 20);
+    const roll = rawRoll + atkMod;
+    if (roll >= 8 + target.defense || rawRoll === 20) {
       const dmg = Math.max(
         2,
         getWeaponDamage(char) + moduleDmgBonus + randInt(1, 6) + Math.max(0, atkMod) - Math.floor(target.defense / 2)
       );
       target.hp = Math.max(0, target.hp - dmg);
-      combat.log.push(`You strike ${target.name} for ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
+      if (next.genreId === 'zoids' && rawRoll === 20 && target.defense > 0) {
+        target.defense = Math.max(0, target.defense - 1);
+        combat.log.push(`CRITICAL HIT! Shattered 1 Armor on ${target.name} and dealt ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
+      } else {
+        combat.log.push(`You strike ${target.name} for ${dmg} damage! (${target.hp}/${target.maxHp} HP)`);
+      }
     } else {
       combat.log.push(`Your strike against ${target.name} glances off their guard.`);
     }
@@ -237,6 +248,17 @@ export function resolveCombatTurn(
     foe.intent = pickRandom(foe.abilities);
   }
 
+  // Zoids RPG Rule (p. 13): System Freeze check when Zoid HP drops below 5
+  if (next.genreId === 'zoids' && next.zoidsState && char.vitality > 0 && char.vitality < 5 && !next.zoidsState.systemFrozen) {
+    const freezeRoll = randInt(1, 4);
+    if (freezeRoll <= 3) {
+      next.zoidsState.systemFrozen = true;
+      combat.log.push(`SYSTEM FREEZE! (1d4 rolled ${freezeRoll}) — Your Zoid’s combat systems lock up under critical damage!`);
+    } else {
+      combat.log.push(`Zoid Core holds steady! (1d4 rolled 4 — resisted System Freeze!)`);
+    }
+  }
+
   combat.round += 1;
   if (combat.log.length > 14) {
     combat.log = combat.log.slice(-14);
@@ -248,7 +270,8 @@ export function resolveCombatTurn(
     const lostCurrency = Math.min(char.currency, Math.round(char.currency * 0.2));
     char.currency -= lostCurrency;
     next.activeCombat = null;
-    const summary = `You fall battered and bleeding! You wake later nursing your wounds (${char.vitality}/${char.maxVitality} HP)${lostCurrency > 0 ? `, missing ${lostCurrency} ${genre.currencyName}` : ''}.`;
+    const defeatNote = onCombatDefeatModuleHook(next);
+    const summary = `You fall battered and bleeding! You wake later nursing your wounds (${char.vitality}/${char.maxVitality} HP)${lostCurrency > 0 ? `, missing ${lostCurrency} ${genre.currencyName}` : ''}.${defeatNote ? `\n\n${defeatNote}` : ''}`;
     return {
       campaign: next,
       ended: true,
