@@ -897,6 +897,99 @@ export const RACES_BY_GENRE: Record<GenreId, RaceTemplate[]> = {
     },
   ],
 
+  zoids: [
+    {
+      id: 'zd_helic', name: 'Helic Republic', tagline: 'Blue-bannered defenders of Planet Zi.',
+      description: 'Trained in high-speed Liger and Wolf tactics across the central continent.',
+      statBonuses: { piloting: 2 }, traits: ['Republic Drill'], bonusVitality: 4,
+      subraces: [
+        sr('zd_hl_reg', 'Republic Regular', 'Disciplined frontline Zoid pilot.', { gunnery: 2 }, 'Formation Aim'),
+        sr('zd_hl_gf', 'Guardian Force', 'Elite peacekeeping ace.', { sync: 1, tactics: 1 }, 'Peacekeeper Clearance', 4),
+      ],
+    },
+    {
+      id: 'zd_guylos', name: 'Guylos Empire', tagline: 'Red-armored masters of heavy firepower.',
+      description: 'Hardened imperial pilots raised on the Dark Continent.',
+      statBonuses: { gunnery: 2 }, traits: ['Imperial Resolve'], bonusVitality: 6,
+      subraces: [
+        sr('zd_gy_lan', 'Imperial Lancer', 'Aggressive melee & cannon assaults.', { melee: 2 }, 'Shock Charge'),
+        sr('zd_gy_drk', 'Dark Continent Scout', 'Thrives in volcanic ash and storms.', { piloting: 1, tactics: 1 }, 'Hazard Pilot'),
+      ],
+    },
+    {
+      id: 'zd_zenebas', name: 'Zenebas Exile', tagline: 'Fierce heirs of the fallen crimson empire.',
+      description: 'Proud outcasts keeping legendary crimson Zoid blueprints alive.',
+      statBonuses: { melee: 2 }, traits: ['Crimson Pride'], bonusVitality: 6,
+      subraces: [
+        sr('zd_zn_loy', 'Old-Guard Loyalist', 'Unflinching veteran combatant.', { gunnery: 2 }, 'Iron Nerve', 4),
+        sr('zd_zn_neo', 'Neo-Zenebas Striker', 'Experimental high-heat builds.', { engineering: 2 }, 'Overclock Core'),
+      ],
+    },
+    {
+      id: 'zd_nomad', name: 'Desert Nomad', tagline: 'Raised on Hover Cargos across the red dunes.',
+      description: 'Resourceful frontier pilots who can rebuild a Zoid leg with scrap.',
+      statBonuses: { engineering: 2 }, traits: ['Dune Survivor'], bonusVitality: 4,
+      subraces: [
+        sr('zd_nm_scv', 'Wasteland Scavenger', 'Finds rare parts in every wreck.', { tactics: 2 }, 'Salvage Eye'),
+        sr('zd_nm_ruin', 'Ruins Seeker', 'Tracks ancient Zoidian vaults.', { sync: 2 }, 'Ruin Sense'),
+      ],
+    },
+    {
+      id: 'zd_blitz', name: 'Battle Commission Ace', tagline: 'Sanctioned arena star chasing the Royal Cup.',
+      description: 'Flashy tournament warrior living for the roar of Judge Satellites.',
+      statBonuses: { piloting: 1, tactics: 1 }, traits: ['Arena Instinct'],
+      subraces: [
+        sr('zd_bl_rok', 'Blitz Rookie', 'Unpredictable wild-card flair.', { sync: 2 }, 'Crowd Favorite'),
+        sr('zd_bl_vet', 'S-Class Veteran', 'Ice-cold tournament closer.', { gunnery: 2 }, 'Judge-Proof Timing'),
+      ],
+    },
+    {
+      id: 'zd_backdraft', name: 'Ex-Backdraft', tagline: 'Walked away from the underground pits.',
+      description: 'Knows every illegal weapon mod and dirty ambush trick on Zi.',
+      statBonuses: { tactics: 2 }, traits: ['Dirty Tricks'],
+      subraces: [
+        sr('zd_bd_pit', 'Pit Fighter', 'No-rules close-quarters bruiser.', { melee: 2 }, 'Low Blow', 4),
+        sr('zd_bd_def', 'Black-Market Defector', 'Stole prototype CP weapon schematics.', { engineering: 2 }, 'Illegal Mods'),
+      ],
+    },
+    {
+      id: 'zd_ancient', name: 'Ancient Zoidian', tagline: 'Heir to the lost civilization of Eve.',
+      description: 'Rare silver-haired mystics with an uncanny bond to Zoid Cores.',
+      statBonuses: { sync: 3 }, traits: ['Zoid Core Empathy'], bonusEnergy: 10,
+      subraces: [
+        sr('zd_an_org', 'Organoid-Bonded', 'Partnered with a living Organoid.', { piloting: 1, sync: 1 }, 'Organoid Merge'),
+        sr('zd_an_eve', 'Eve-Shrine Keeper', 'Senses dormant super-Zoids.', { tactics: 2 }, 'Ancient Memory'),
+      ],
+    },
+    {
+      id: 'zd_mechanic', name: 'Zi-Tech Mechanic', tagline: 'Keeps Hover Cargos and Zoid Cores humming.',
+      description: 'Master engineer who tunes CAS armor and weapon rigs to perfection.',
+      statBonuses: { engineering: 3 }, traits: ['Core Surgeon'], bonusEnergy: 6,
+      subraces: [
+        sr('zd_mc_cas', 'CAS Specialist', 'Swaps armor loadouts effortlessly.', { piloting: 1, engineering: 1 }, 'Quick-Swap Rig'),
+        sr('zd_mc_arm', 'Ordnance Tech', 'Tunes high-heat beam cannons.', { gunnery: 2 }, 'Coolant Vent'),
+      ],
+    },
+    {
+      id: 'zd_test', name: 'Prototype Test Pilot', tagline: 'Flies experimental Zoids nobody else survives.',
+      description: 'Daredevil ace hired to push unstable new cores past redline.',
+      statBonuses: { piloting: 2 }, traits: ['Redline Calm'], bonusEnergy: 4,
+      subraces: [
+        sr('zd_ts_spd', 'Mach-Test Ace', 'Blistering booster reflex.', { piloting: 1, melee: 1 }, 'Booster Drift'),
+        sr('zd_ts_rec', 'Stealth Recon', 'Optical-camo specialist.', { tactics: 2 }, 'Radar Ghost'),
+      ],
+    },
+    {
+      id: 'zd_tamer', name: 'Wild Zoid Tamer', tagline: 'Bonds with untamed wild Zoids.',
+      description: 'Understands the living animal soul inside every metallic chassis.',
+      statBonuses: { sync: 2 }, traits: ['Wild Bond'], bonusVitality: 6,
+      subraces: [
+        sr('zd_tm_zro', 'Zero-Sync Partner', 'Legendary bond with a fierce wild Liger.', { melee: 2 }, 'Instinctive Roar'),
+        sr('zd_tm_pck', 'Pack Whisperer', 'Reads wild Zoid behavior cleanly.', { piloting: 1, tactics: 1 }, 'Pack Sense'),
+      ],
+    },
+  ],
+
   custom: [
     {
       id: 'cu_human', name: 'Human', tagline: 'Versatile native of your custom realm.',

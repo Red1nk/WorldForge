@@ -46,7 +46,7 @@ export function HomeScreen({
           </View>
           <Text style={styles.brandTitle}>WORLDFORGE</Text>
           <Text style={styles.brandSub}>
-            Solo Dynamic Discovery RPG · 11 Genres · $0 Forever
+            Solo Dynamic Discovery RPG · 12 Genres · $0 Forever
           </Text>
 
           <Pressable onPress={onOpenSettings} style={styles.providerPill}>

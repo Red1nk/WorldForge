@@ -16,8 +16,8 @@ function check(cond: unknown, msg: string): void {
 async function main() {
   console.log('--- WorldForge Engine Verification ---');
 
-  // 1. Verify all 11 genre packs + races + subraces + classes + subclasses
-  check(GENRE_PACKS.length === 11, 'Expected 11 genre packs');
+  // 1. Verify all 12 genre packs + races + subraces + classes + subclasses
+  check(GENRE_PACKS.length === 12, 'Expected 12 genre packs');
   let totalRaces = 0;
   let totalSubraces = 0;
   let totalClasses = 0;
