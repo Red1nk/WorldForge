@@ -501,7 +501,7 @@ export function PlayScreen({
         {!busy && !campaign.activeCombat && suggestions.length > 0 && (
           <View style={[styles.choicesBox, { backgroundColor: theme.surface, borderColor: `${theme.accent}66` }]}>
             <Text style={[styles.choicesHeader, { color: theme.accent }]}>
-              WHAT DO YOU DO? (TAP A CHOICE OR TYPE BELOW)
+              IDEAS (TAP ONE OR TYPE YOUR OWN BELOW)
             </Text>
             {suggestions.map((sug, i) => (
               <Pressable
@@ -589,7 +589,7 @@ export function PlayScreen({
             placeholder={
               campaign.activeCombat
                 ? 'Tap Combat banner above to fight...'
-                : 'Do anything... (talk, steal, explore, cast)'
+                : 'Type what you say or do...'
             }
             placeholderTextColor={theme.textMuted}
             editable={!busy && !campaign.activeCombat}
