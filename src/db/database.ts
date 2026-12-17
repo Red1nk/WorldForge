@@ -48,6 +48,14 @@ async function getSqliteDb(): Promise<any | null> {
   return null;
 }
 
+function migrateSettings(raw: Partial<AISettings>): AISettings {
+  const merged = { ...DEFAULT_AI_SETTINGS, ...raw };
+  if (merged.geminiModel === 'gemini-2.5-flash') {
+    merged.geminiModel = 'gemini-3.5-flash-lite';
+  }
+  return merged;
+}
+
 export async function loadSettings(): Promise<AISettings> {
   const db = await getSqliteDb();
   if (db) {
@@ -57,7 +65,7 @@ export async function loadSettings(): Promise<AISettings> {
         [SETTINGS_KEY]
       );
       if (row?.value) {
-        return { ...DEFAULT_AI_SETTINGS, ...JSON.parse(row.value) };
+        return migrateSettings(JSON.parse(row.value));
       }
     } catch {
       // fall through
@@ -65,7 +73,7 @@ export async function loadSettings(): Promise<AISettings> {
   }
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
-    if (raw) return { ...DEFAULT_AI_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return migrateSettings(JSON.parse(raw));
   } catch {
     // ignore
   }

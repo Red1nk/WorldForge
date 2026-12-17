@@ -3,7 +3,7 @@ import { AISettings } from '../types/game';
 export const DEFAULT_AI_SETTINGS: AISettings = {
   provider: 'offline_oracle',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   groqApiKey: '',
   groqModel: 'llama-3.3-70b-versatile',
   lanBaseUrl: 'http://192.168.1.100:11434/v1/chat/completions',

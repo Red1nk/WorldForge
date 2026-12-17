@@ -372,12 +372,15 @@ async function callGeminiFree(
   if (!settings.geminiApiKey.trim()) {
     throw new Error('Missing Gemini API key.');
   }
-  const model = settings.geminiModel || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey.trim())}`;
+  const model = (settings.geminiModel || 'gemini-3.5-flash-lite').trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': settings.geminiApiKey.trim(),
+    },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -510,14 +513,24 @@ export async function testAiConnection(settings: AISettings): Promise<{ ok: bool
   try {
     if (settings.provider === 'gemini_free') {
       if (!settings.geminiApiKey.trim()) return { ok: false, message: 'Paste your free Google AI Studio API key first.' };
-      const model = settings.geminiModel || 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey.trim())}`;
+      const model = (settings.geminiModel || 'gemini-3.5-flash-lite').trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': settings.geminiApiKey.trim(),
+        },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with OK.' }] }] }),
       });
-      if (!res.ok) return { ok: false, message: `Gemini returned HTTP ${res.status}. Check your key & model name.` };
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errJson = await res.json();
+          detail = errJson?.error?.message ? ` — ${errJson.error.message.slice(0, 140)}` : '';
+        } catch {}
+        return { ok: false, message: `Gemini HTTP ${res.status}${detail}` };
+      }
       return { ok: true, message: `Connected to Google Gemini (${model})!` };
     }
     if (settings.provider === 'groq_free') {

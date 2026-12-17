@@ -151,7 +151,7 @@ export function SettingsScreen({
             <TextInput
               value={settings.geminiApiKey}
               onChangeText={(geminiApiKey) => update({ geminiApiKey })}
-              placeholder="AIza..."
+              placeholder="AQ.... or AIza..."
               placeholderTextColor={theme.textMuted}
               secureTextEntry
               autoCapitalize="none"
@@ -160,7 +160,7 @@ export function SettingsScreen({
             <TextInput
               value={settings.geminiModel}
               onChangeText={(geminiModel) => update({ geminiModel })}
-              placeholder="gemini-2.5-flash"
+              placeholder="gemini-3.5-flash-lite"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="none"
               style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.bg }]}
