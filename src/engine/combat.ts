@@ -13,6 +13,7 @@ import { applyDndXpAndLevelUp } from './progression';
 import {
   getCyberpunkCombatBonus,
   getDbzCombatBonus,
+  getSuperheroCombatBonus,
   getZoidsCasCombatBonus,
   onCombatDefeatModuleHook,
   onCombatVictoryModuleHook,
@@ -128,8 +129,9 @@ export function resolveCombatTurn(
   const dbzBonus = getDbzCombatBonus(next);
   const zoidsBonus = getZoidsCasCombatBonus(next);
   const cpBonus = getCyberpunkCombatBonus(next);
-  const moduleDmgBonus = dbzBonus.damageBonus + zoidsBonus.damageBonus + cpBonus.damageBonus;
-  const moduleArmBonus = dbzBonus.armorBonus + zoidsBonus.armorBonus + cpBonus.armorBonus;
+  const shBonus = getSuperheroCombatBonus(next);
+  const moduleDmgBonus = dbzBonus.damageBonus + zoidsBonus.damageBonus + cpBonus.damageBonus + shBonus.damageBonus;
+  const moduleArmBonus = dbzBonus.armorBonus + zoidsBonus.armorBonus + cpBonus.armorBonus + shBonus.armorBonus;
 
   // Player action
   if (action === 'attack') {
@@ -253,6 +255,9 @@ export function resolveCombatTurn(
       if (next.genreId === 'cyberpunk' && next.cyberpunkState && dmg >= 3 && next.cyberpunkState.armorSp > 0) {
         next.cyberpunkState.armorSp = Math.max(0, next.cyberpunkState.armorSp - 1);
         combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage — Armor SP ablated to ${next.cyberpunkState.armorSp}! (${char.vitality}/${char.maxVitality} HP)`);
+      } else if (next.genreId === 'superhero' && next.superheroState && dmg >= 4) {
+        next.superheroState.bruises += 1;
+        combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage — Toughness Bruise (-${next.superheroState.bruises})! (${char.vitality}/${char.maxVitality} TGH)`);
       } else {
         combat.log.push(`${foe.name} uses ${foe.intent} for ${dmg} damage! (${char.vitality}/${char.maxVitality} HP)`);
       }

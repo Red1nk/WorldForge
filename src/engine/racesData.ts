@@ -458,246 +458,96 @@ export const RACES_BY_GENRE: Record<GenreId, RaceTemplate[]> = {
     },
   ],
 
-  western: [
-    {
-      id: 'ws_settler', name: 'Settler', tagline: 'Built homes out of dust and iron.',
-      description: 'Tough frontier folk who shoot straight and stand their ground.',
-      statBonuses: { grit: 2 }, traits: ['Self-Reliant'], bonusVitality: 6,
-      subraces: [
-        sr('ws_st_ranch', 'Ranch Hand', 'Born in the saddle.', { trail: 2 }, 'Bronco Rider'),
-        sr('ws_st_smith', 'Town Smith', 'Calloused hands and iron back.', { craft: 2 }, 'Iron Grip', 4),
-      ],
-    },
-    {
-      id: 'ws_scout', name: 'Plainsman', tagline: 'Reads tracks on bare canyon rock.',
-      description: 'Master of desert mesas, horses, and silent hunting.',
-      statBonuses: { trail: 2 }, traits: ['Eagle Eye'], bonusVitality: 4,
-      subraces: [
-        sr('ws_pl_gho', 'Mesa Tracker', 'Unseen across open plains.', { wits: 2 }, 'Ghost Trail'),
-        sr('ws_pl_rid', 'Wild Rider', 'Fearless mounted archer & shooter.', { draw: 2 }, 'Saddle Shot'),
-      ],
-    },
-    {
-      id: 'ws_exile', name: 'Old-World Exile', tagline: 'Crossed an ocean to start over—or hide.',
-      description: 'Brings old-world gunsmithing, medicine, or grit.',
-      statBonuses: { wits: 2 }, traits: ['Foreign Craft'],
-      subraces: [
-        sr('ws_ex_gun', 'Gunsmith', 'Hand-tunes fine revolvers.', { craft: 2 }, 'Custom Iron'),
-        sr('ws_ex_nob', 'Disgraced Aristocrat', 'Sharp manners and sharper aim.', { nerve: 2 }, 'Duelist Poise'),
-      ],
-    },
-    {
-      id: 'ws_freed', name: 'Freedman', tagline: 'Won freedom with nerve and iron.',
-      description: 'Fearless frontier rider with unmatched calm under fire.',
-      statBonuses: { draw: 2 }, traits: ['Cold Steel Nerve'], bonusVitality: 6,
-      subraces: [
-        sr('ws_fr_buf', 'Buffalo Soldier', 'Veteran frontier cavalry.', { grit: 2 }, 'Battle Hardened', 6),
-        sr('ws_fr_law', 'Deputy Rider', 'Sharp-eyed tracker of outlaws.', { wits: 2 }, 'Dead-Eye Focus'),
-      ],
-    },
-    {
-      id: 'ws_cavalry', name: 'Ex-Cavalry', tagline: 'Burned the uniform, kept the saber.',
-      description: 'Former frontier soldier who saw too much and walked.',
-      statBonuses: { draw: 1, grit: 1 }, traits: ['Mounted Tactician'], bonusVitality: 8,
-      subraces: [
-        sr('ws_cv_drg', 'Dragoon', 'Rifle and saber specialist.', { draw: 2 }, 'Quick Reload'),
-        sr('ws_cv_sct', 'Outrider', 'Long-range recon veteran.', { trail: 2 }, 'Field Smarts'),
-      ],
-    },
-    {
-      id: 'ws_river', name: 'Riverboat Drifter', tagline: 'Cards, whiskey, and quick exits.',
-      description: 'Smooth talker chased out of three river towns.',
-      statBonuses: { nerve: 2 }, traits: ['Card Shark'],
-      subraces: [
-        sr('ws_rv_grf', 'High Roller', 'Reads every bluff at the table.', { wits: 2 }, 'Poker Face'),
-        sr('ws_rv_gun', 'Derringer Ace', 'Fast hidden draw in saloons.', { draw: 2 }, 'Sleeve Draw'),
-      ],
-    },
-    {
-      id: 'ws_trapper', name: 'Mountain Man', tagline: 'Survived three winters alone.',
-      description: 'Grizzled hunter who wrestles bears and ignores blizzards.',
-      statBonuses: { grit: 2 }, traits: ['Bear-Skin Tough'], bonusVitality: 10,
-      subraces: [
-        sr('ws_tr_fur', 'Fur Trapper', 'Master of snares and trails.', { trail: 2 }, 'Snare Master'),
-        sr('ws_tr_pro', 'Prospector', 'Knows dynamite and silver veins.', { craft: 2 }, 'Blast Knack'),
-      ],
-    },
-    {
-      id: 'ws_vaquero', name: 'Vaquero', tagline: 'Silver spurs, lariat, and blazing speed.',
-      description: 'Legendary borderland horsemen and sharpshooters.',
-      statBonuses: { draw: 2 }, traits: ['Lariat Master'], bonusVitality: 4,
-      subraces: [
-        sr('ws_vq_cab', 'Caballero', 'Dashing, fearless duelist.', { nerve: 2 }, 'Bold Swagger'),
-        sr('ws_vq_ran', 'Border Rider', 'Knows every desert crossing.', { trail: 2 }, 'Sun-Hardened', 4),
-      ],
-    },
-  ],
-
   superhero: [
     {
-      id: 'sh_mutant', name: 'Mutant', tagline: 'Powers awakened in your DNA.',
-      description: 'Natural genetic evolution—feared by some, revered by others.',
-      statBonuses: { power: 2 }, traits: ['Innate Surge'], bonusEnergy: 6,
+      id: 'sh_mutant', name: 'Mutant', tagline: 'Born with extraordinary powers encoded in your DNA.',
+      description: 'Natural genetic evolution—gifted with innate Power Ranks and heroic potential.',
+      statBonuses: { power: 2 }, traits: ['Innate Power Array'], bonusEnergy: 6,
       subraces: [
-        sr('sh_mu_alp', 'Alpha Gene', 'High raw power output.', { power: 1, will: 1 }, 'Overdrive', 0, 4),
-        sr('sh_mu_fer', 'Feral Gene', 'Claws, senses, and healing.', { agility: 2 }, 'Rapid Regen', 8),
-        sr('sh_mu_psi', 'Psionic Gene', 'Sharp telepathic resonance.', { will: 2 }, 'Mind Sense'),
+        sr('sh_mu_alp', 'Alpha-Class Mutant', 'High raw Power Rank output.', { power: 1, will: 1 }, 'Power Surge', 0, 4),
+        sr('sh_mu_fer', 'Feral Mutant', 'Claws, heightened senses, and Regeneration.', { agility: 2 }, 'Regeneration', 8),
+        sr('sh_mu_psi', 'Psionic Mutant', 'Innate telepathy and Mental Shield.', { will: 2 }, 'Mental Awareness'),
       ],
     },
     {
-      id: 'sh_meta', name: 'Meta-Human', tagline: 'One freak accident changed everything.',
-      description: 'Ordinary civilian transformed by experimental physics.',
-      statBonuses: { power: 2 }, traits: ['Volatile Output'], bonusEnergy: 4,
+      id: 'sh_meta', name: 'Accident / Transformed', tagline: 'Lab accident, cosmic rays, or experimental serum.',
+      description: 'Ordinary civilian transformed into a Power Level 10 superhuman overnight.',
+      statBonuses: { power: 2 }, traits: ['Unusual Origin'], bonusEnergy: 4,
       subraces: [
-        sr('sh_mt_rad', 'Reactor-Touched', 'Radiates kinetic or plasma force.', { power: 1, intellect: 1 }, 'Energy Absorb'),
-        sr('sh_mt_ser', 'Super-Soldier', 'Peak serum-enhanced body.', { agility: 1, power: 1 }, 'Peak Athlete', 8),
+        sr('sh_mt_rad', 'Quantum / Cosmic Accident', 'Channels raw radiation, plasma, or speed.', { power: 1, intellect: 1 }, 'Energy Absorption'),
+        sr('sh_mt_ser', 'Experiment / Super-Soldier', 'Peak serum-enhanced physique and reflexes.', { agility: 1, power: 1 }, 'Extraordinary Effort', 8),
       ],
     },
     {
-      id: 'sh_alien', name: 'Alien', tagline: 'Survivor of a distant star.',
-      description: 'Earth’s sun supercharges your off-world physiology.',
-      statBonuses: { power: 2 }, traits: ['Off-World Toughness'], bonusVitality: 10,
+      id: 'sh_alien', name: 'Alien', tagline: 'Visitor or sole survivor from a distant star system.',
+      description: 'Earth’s gravity and yellow sun supercharge your off-world physiology.',
+      statBonuses: { power: 2 }, traits: ['Off-World Immunity'], bonusVitality: 10,
       subraces: [
-        sr('sh_al_sol', 'Solar-Powered', 'Near-invulnerable under yellow sun.', { power: 1, presence: 1 }, 'Solar Charge', 6),
-        sr('sh_al_mar', 'Shape-Shifter', 'Density control and telepathy.', { stealth: 2 }, 'Phase Shift'),
+        sr('sh_al_sol', 'Solar Paragon', 'Impervious Toughness and Flight under Earth’s sun.', { power: 1, presence: 1 }, 'Solar Charge', 6),
+        sr('sh_al_mar', 'Star-Shifter', 'Density control, Morph, and Telepathy.', { stealth: 2 }, 'Insubstantial Phase'),
       ],
     },
     {
-      id: 'sh_cyborg', name: 'Cyborg', tagline: 'Rebuilt stronger after tragedy.',
-      description: 'Experimental military prosthetics linked to your cortex.',
+      id: 'sh_human', name: 'Trained Human', tagline: 'No powers—just peak training, gadgets, and iron will.',
+      description: 'Master of martial arts, detective Investigation, and Equipment Points.',
+      statBonuses: { agility: 2 }, traits: ['Assessment & Prep'], bonusVitality: 6,
+      subraces: [
+        sr('sh_hu_bil', 'Billionaire Inventor', 'Unlimited R&D funding and prototype gear.', { intellect: 2 }, 'Benefit (Wealth)'),
+        sr('sh_hu_str', 'Master Vigilante', 'Peak human stealth, agility, and takedowns.', { stealth: 2 }, 'Hide in Plain Sight'),
+      ],
+    },
+    {
+      id: 'sh_mystic', name: 'Mystic', tagline: 'Sworn to ancient sorcery or a mythic talisman.',
+      description: 'Wields the Magic Array, Ritualist lore, and dimensional wards.',
+      statBonuses: { will: 2 }, traits: ['Mystic Awareness'], bonusEnergy: 10,
+      subraces: [
+        sr('sh_my_rel', 'Relic-Bearer', 'Empowered by an ancient artifact Device.', { power: 2 }, 'Mystic Ward'),
+        sr('sh_my_bld', 'Sorcerer Adept', 'Master of incantations and astral projection.', { will: 1, presence: 1 }, 'Ritualist'),
+      ],
+    },
+    {
+      id: 'sh_cyborg', name: 'Battlesuit / Cyborg', tagline: 'Cutting-edge ASTRO Labs tech fused with hero grit.',
+      description: 'Powered armor or experimental cybernetics linked straight to your cortex.',
       statBonuses: { intellect: 2 }, traits: ['Targeting HUD'], bonusVitality: 8,
       subraces: [
-        sr('sh_cy_mil', 'Mil-Spec', 'Heavy weapons and armor.', { power: 2 }, 'Alloy Frame', 4),
-        sr('sh_cy_net', 'Technopath', 'Speaks directly to city grids.', { intellect: 1, stealth: 1 }, 'Grid Link'),
+        sr('sh_cy_mil', 'Powered Armor Pilot', 'Removable high-tech flight & weapon suit.', { power: 2 }, 'Boot Jets & Sensors', 4),
+        sr('sh_cy_net', 'Technopath Cyborg', 'Interfaces directly with Freedom City grids.', { intellect: 1, stealth: 1 }, 'Datalink'),
       ],
     },
     {
-      id: 'sh_mystic', name: 'Mystic', tagline: 'Bound to an ancient relic or oath.',
-      description: 'Wields arcane power older than modern cities.',
-      statBonuses: { will: 2 }, traits: ['Astral Sight'], bonusEnergy: 10,
+      id: 'sh_demigod', name: 'Divine / Demigod', tagline: 'Immortal mythic lineage walking Freedom City.',
+      description: 'Heir to ancient thunder, wisdom, or war answering the call of heroes.',
+      statBonuses: { power: 2 }, traits: ['Mythic Resilience'], bonusVitality: 10,
       subraces: [
-        sr('sh_my_rel', 'Relic-Bearer', 'Empowered by a mythic artifact.', { power: 2 }, 'Arcane Ward'),
-        sr('sh_my_bld', 'Eldritch Blood', 'Inherited ancient sorcery.', { will: 1, presence: 1 }, 'Spell Sense'),
+        sr('sh_dg_thm', 'Storm-Born', 'Commands thunder, flight, and heroic Presence.', { presence: 2 }, 'Inspiring Presence'),
+        sr('sh_dg_war', 'Champion of Myth', 'Unmatched weapon mastery and battle grace.', { agility: 1, power: 1 }, 'Battle Grace', 4),
       ],
     },
     {
-      id: 'sh_human', name: 'Human', tagline: 'No powers—just obsession and training.',
-      description: 'Master of martial arts, gadgets, and sheer willpower.',
-      statBonuses: { agility: 2 }, traits: ['Relentless Prep'], bonusVitality: 6,
+      id: 'sh_android', name: 'Construct / Android', tagline: 'Synthetic hero discovering what it means to be alive.',
+      description: 'Immunity to Fortitude hazards, quantum intellect, and modular systems.',
+      statBonuses: { intellect: 2 }, traits: ['Synthetic Immunity'], bonusEnergy: 8,
       subraces: [
-        sr('sh_hu_bil', 'Billionaire Heir', 'Unlimited prototype funding.', { intellect: 2 }, 'Deep Pockets'),
-        sr('sh_hu_str', 'Street Trained', 'Hardened alley martial artist.', { stealth: 2 }, 'Shadow Step'),
+        sr('sh_an_ph', 'Density Phased', 'Shifts between diamond-hard and intangible.', { power: 2 }, 'Density Shift'),
+        sr('sh_an_tac', 'Tactical AI', 'Calculates a million combat angles per second.', { agility: 2 }, 'Uncanny Dodge'),
       ],
     },
     {
-      id: 'sh_demigod', name: 'Demigod', tagline: 'Mythic blood in a modern skyline.',
-      description: 'Child of ancient thunder or war walking among mortals.',
-      statBonuses: { power: 2 }, traits: ['Divine Resilience'], bonusVitality: 10,
+      id: 'sh_atlantean', name: 'Atlantean', tagline: 'Champion of the deep ocean kingdoms.',
+      description: 'Adapted to crushing abyssal depths with superhuman strength and hydro-control.',
+      statBonuses: { power: 2 }, traits: ['Aquatic Immunity'], bonusVitality: 10,
       subraces: [
-        sr('sh_dg_thm', 'Storm-Born', 'Commands thunder and charisma.', { presence: 2 }, 'Mythic Aura'),
-        sr('sh_dg_war', 'War-Born', 'Unmatched weapon & combat instinct.', { agility: 1, power: 1 }, 'Battle Grace', 4),
+        sr('sh_at_roy', 'Royal Blood', 'Commands tides and regal authority.', { presence: 2 }, 'Hydro-Surge'),
+        sr('sh_at_grd', 'Abyssal Guard', 'Trident-wielding oceanic powerhouse.', { agility: 1, power: 1 }, 'Pressure Skin', 4),
       ],
     },
     {
-      id: 'sh_symbiote', name: 'Symbiote Host', tagline: 'Two voices, one lethal suit.',
-      description: 'Bonded with a living alien organism.',
+      id: 'sh_symbiote', name: 'Cosmic / Symbiote Host', tagline: 'Bonded with a living alien suit or cosmic entity.',
+      description: 'Two minds united in one adaptable, unstoppable heroic form.',
       statBonuses: { power: 2 }, traits: ['Living Armor'], bonusVitality: 8,
       subraces: [
-        sr('sh_sy_hun', 'Apex Symbiote', 'Brutal tendrils and fangs.', { agility: 2 }, 'Tendril Reach'),
-        sr('sh_sy_gho', 'Stealth Symbiote', 'Camouflage and silent swings.', { stealth: 2 }, 'Active Camo'),
-      ],
-    },
-    {
-      id: 'sh_android', name: 'Android', tagline: 'Synthetic hero learning humanity.',
-      description: 'Vibranium-tier artificial body with quantum intellect.',
-      statBonuses: { intellect: 2 }, traits: ['Synthetic Mind'], bonusEnergy: 8,
-      subraces: [
-        sr('sh_an_ph', 'Density Phased', 'Walks through walls and blasts.', { power: 2 }, 'Density Shift'),
-        sr('sh_an_tac', 'Combat AI', 'Calculates a million outcomes.', { agility: 2 }, 'Predictive Dodge'),
-      ],
-    },
-    {
-      id: 'sh_atlantean', name: 'Atlantean', tagline: 'Heir of the deep ocean kingdoms.',
-      description: 'Adapted to crushing abyssal pressure and hydro-power.',
-      statBonuses: { power: 2 }, traits: ['Abyssal Toughness'], bonusVitality: 10,
-      subraces: [
-        sr('sh_at_roy', 'Royal Blood', 'Commands tides and respect.', { presence: 2 }, 'Hydro-Surge'),
-        sr('sh_at_grd', 'Deep Guard', 'Trident-wielding elite warrior.', { agility: 1, power: 1 }, 'Pressure Skin', 4),
-      ],
-    },
-  ],
-
-  historical_intrigue: [
-    {
-      id: 'hi_noble', name: 'Noble', tagline: 'Lost the lands, kept the crest.',
-      description: 'Raised in courtly intrigue with enemies in every palace.',
-      statBonuses: { court: 2 }, traits: ['Noble Bearing'],
-      subraces: [
-        sr('hi_nb_fall', 'Fallen House', 'Driven by vendetta and steel.', { duel: 2 }, 'Duelist Heir'),
-        sr('hi_nb_high', 'High Patrician', 'Old wealth and senate ties.', { wits: 2 }, 'Senate Access'),
-      ],
-    },
-    {
-      id: 'hi_merchant', name: 'Merchant', tagline: 'Gold opens doors steel cannot.',
-      description: 'Knows every ledger, bribe, and smuggling ship.',
-      statBonuses: { wits: 2 }, traits: ['Coin Sense'],
-      subraces: [
-        sr('hi_mc_ven', 'Venetian Guild', 'Masters of trade & banks.', { court: 2 }, 'Trade Passport'),
-        sr('hi_mc_smg', 'Free Captain', 'Smugglers of silk and steel.', { athletics: 2 }, 'Harbor Routes'),
-      ],
-    },
-    {
-      id: 'hi_scholar', name: 'Scholar', tagline: 'Read the forbidden manuscripts.',
-      description: 'Master of Latin, alchemy, ciphers, and church secrets.',
-      statBonuses: { wits: 2 }, traits: ['Polyglot'], bonusEnergy: 5,
-      subraces: [
-        sr('hi_sc_uni', 'University Savant', 'Anatomy, science, and logic.', { wits: 1, nerve: 1 }, 'Sharp Deduction'),
-        sr('hi_sc_cip', 'Cryptographer', 'Breaks royal seals and codes.', { spy: 2 }, 'Cipher Master'),
-      ],
-    },
-    {
-      id: 'hi_merc', name: 'Mercenary', tagline: 'Veteran of ten siege camps.',
-      description: 'Hardened sellsword hired by scheming princes.',
-      statBonuses: { duel: 2 }, traits: ['Battlefield Scarred'], bonusVitality: 8,
-      subraces: [
-        sr('hi_mr_lan', 'Landsknecht', 'Greatsword shock-trooper.', { duel: 1, athletics: 1 }, 'Iron Poise', 4),
-        sr('hi_mr_sws', 'Swiss Guard', 'Unshakable halberdier.', { nerve: 2 }, 'Steadfast'),
-      ],
-    },
-    {
-      id: 'hi_bastard', name: 'Royal Bastard', tagline: 'Wrong side of the blanket, right blood.',
-      description: 'Unacknowledged heir hunted by jealous half-siblings.',
-      statBonuses: { spy: 2 }, traits: ['Shadow Claim'],
-      subraces: [
-        sr('hi_bs_crt', 'Court Shadow', 'Whispers behind tapestries.', { court: 2 }, 'Hidden Heir'),
-        sr('hi_bs_exl', 'Exiled Blade', 'Fled with nothing but a rapier.', { duel: 2 }, 'Cold Nerve', 4),
-      ],
-    },
-    {
-      id: 'hi_troupe', name: 'Performer', tagline: 'Actors by day, thieves by night.',
-      description: 'Acrobats who slip into masquerades effortlessly.',
-      statBonuses: { athletics: 2 }, traits: ['Master of Disguise'],
-      subraces: [
-        sr('hi_tp_acr', 'Acrobat', 'Leaps across canal rooftops.', { athletics: 1, spy: 1 }, 'Rooftop Grace'),
-        sr('hi_tp_cur', 'Courtesan', 'Lethal charm and whispered secrets.', { court: 2 }, 'Velvet Allure'),
-      ],
-    },
-    {
-      id: 'hi_artisan', name: 'Artisan', tagline: 'Locksmiths, clockmakers, and poisoners.',
-      description: 'Craftsmen who built the secret doors inside noble palazzos.',
-      statBonuses: { wits: 2 }, traits: ['Hidden Mechanisms'],
-      subraces: [
-        sr('hi_ar_lck', 'Master Locksmith', 'No vault stays shut.', { spy: 2 }, 'Skeleton Keys'),
-        sr('hi_ar_arm', 'Armorer', 'Forges masterwork rapiers.', { duel: 2 }, 'Fine Steel', 4),
-      ],
-    },
-    {
-      id: 'hi_clergy', name: 'Clergy', tagline: 'Heard too many confessions.',
-      description: 'Holds blackmail on half the ruling council.',
-      statBonuses: { nerve: 2 }, traits: ['Sanctuary Right'], bonusEnergy: 4,
-      subraces: [
-        sr('hi_cl_mon', 'Cloistered Monk', 'Herbalist and scholar.', { wits: 2 }, 'Abbey Lore'),
-        sr('hi_cl_env', 'Papal Envoy', 'Feared political authority.', { court: 2 }, 'Confessional Dirt'),
+        sr('sh_sy_hun', 'Apex Symbiote', 'Brutal tendrils, leaps, and regeneration.', { agility: 2 }, 'Elongation'),
+        sr('sh_sy_gho', 'Cosmic Bond', 'Radiant flight and camouflage.', { stealth: 2 }, 'Concealment'),
       ],
     },
   ],

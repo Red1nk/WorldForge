@@ -4,9 +4,7 @@ export type GenreId =
   | 'scifi'
   | 'cosmic_horror'
   | 'post_apoc'
-  | 'western'
   | 'superhero'
-  | 'historical_intrigue'
   | 'noir_mystery'
   | 'dbz_mud'
   | 'zoids'
@@ -473,6 +471,16 @@ export interface CyberpunkRedState {
   cyberwareInstalled: string[];
 }
 
+export interface SuperheroMnMState {
+  powerLevel: number; // M&M 3e Power Level (starts PL 10, scales up to PL 15)
+  powerPoints: number; // PL x 15
+  heroPoints: number; // Spend for Recover, Reroll, Power Stunt, or Edit Scene
+  bruises: number; // Cumulative Toughness damage penalties (cleared on Recover)
+  fatigued: boolean; // Set by Extra Effort; cleared by Recover or 1 Hero Point
+  complication: string; // e.g. 'Secret Identity', 'Responsibility', 'Enemy'
+  activePowerStunt: string | null;
+}
+
 export interface CampaignState {
   id: string;
   title: string;
@@ -488,6 +496,7 @@ export interface CampaignState {
   storyArc?: StoryArc;
   fantasyState?: FantasyDndState;
   cyberpunkState?: CyberpunkRedState;
+  superheroState?: SuperheroMnMState;
   dbzState?: DbzMudState;
   zoidsState?: ZoidsZiState;
   gmPersonaId: GmPersonaId;

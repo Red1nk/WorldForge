@@ -251,6 +251,53 @@ export function PlayScreen({
           </View>
         )}
 
+        {campaign.superheroState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                PL {campaign.superheroState.powerLevel} ({campaign.superheroState.powerPoints} PP) · ★ Hero Pts: {campaign.superheroState.heroPoints}
+              </Text>
+              <Text style={{ color: campaign.superheroState.fatigued ? theme.danger : theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                {campaign.superheroState.fatigued
+                  ? `FATIGUED · Bruises -${campaign.superheroState.bruises}`
+                  : `Bruises -${campaign.superheroState.bruises} · ${campaign.superheroState.complication}`}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+              {campaign.superheroState.heroPoints > 0 && (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Spend 1 Hero Point for a heroic surge')}
+                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Hero Pt</Text>
+                </Pressable>
+              )}
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Use Extra Effort to create a Power Stunt')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.warning }]}>Extra Effort</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Patrol and scan Crime Computer for villain activity')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Patrol</Text>
+              </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('Take a Recover action to clear Fatigue and Bruises')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.success }]}>Recover</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         {campaign.dbzState && (
           <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

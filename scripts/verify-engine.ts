@@ -18,8 +18,8 @@ function check(cond: unknown, msg: string): void {
 async function main() {
   console.log('--- WorldForge Engine Verification ---');
 
-  // 1. Verify all 12 genre packs + races + subraces + classes + subclasses
-  check(GENRE_PACKS.length === 12, 'Expected 12 genre packs');
+  // 1. Verify all 10 genre packs + races + subraces + classes + subclasses
+  check(GENRE_PACKS.length === 10, 'Expected 10 genre packs (Western & Historical Intrigue removed)');
   let totalRaces = 0;
   let totalSubraces = 0;
   let totalClasses = 0;
@@ -299,6 +299,32 @@ async function main() {
   ).campaign;
   check(cpCamp.cyberpunkState!.armorSp === 11 && cpCamp.cyberpunkState!.luck === 6, 'Ripperdoc/Tech repair should restore full SP 11 and Luck');
   console.log(`✓ Cyberpunk RED module verified (${cpCamp.cyberpunkState!.roleAbilityName} Rk.${cpCamp.cyberpunkState!.roleAbilityRank}, SP ${cpCamp.cyberpunkState!.armorSp}, 10 Night City rooms)`);
+
+  // 12. Superheroes (Mutants & Masterminds 3e) Module (PL 10, Hero Points, Extra Effort, Recover, Freedom City)
+  const shPack = GENRE_PACKS.find((g) => g.id === 'superhero')!;
+  const shRaces = getRacesForGenre('superhero');
+  const shClasses = getClassesForGenre('superhero');
+  check(shPack.name === 'Superheroes (M&M 3e)' && shClasses.length === 10, 'M&M 3e should have 10 Hero’s Handbook archetypes');
+  let shCamp = seedInitialCampaign({
+    title: 'Freedom City',
+    genre: shPack,
+    gmPersonaId: 'epic_cinematic',
+    character: buildCharacterFromArchetype('Centurion', shPack, shClasses[0].id, '', undefined, {
+      raceId: shRaces[0].id,
+      subraceId: shRaces[0].subraces[0].id,
+    }),
+  });
+  check(shCamp.locations.length === 10, 'Freedom City map should have 10 interconnected locations');
+  check(!!shCamp.superheroState && shCamp.superheroState.powerLevel === 10 && shCamp.superheroState.heroPoints === 1, 'Should seed PL 10 with 1 Hero Point');
+  shCamp = (
+    await processPlayerTurn({ campaign: shCamp, playerAction: 'Use Extra Effort to create a Power Stunt', genre: shPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(shCamp.superheroState!.fatigued === true && !!shCamp.superheroState!.activePowerStunt, 'Extra Effort should set Fatigued & active Power Stunt');
+  shCamp = (
+    await processPlayerTurn({ campaign: shCamp, playerAction: 'Spend 1 Hero Point for a heroic surge', genre: shPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(!shCamp.superheroState!.fatigued && shCamp.superheroState!.heroPoints === 0, 'Hero Point should clear Fatigue and spend 1 Hero Point');
+  console.log(`✓ Superheroes (M&M 3e) module verified (PL ${shCamp.superheroState!.powerLevel}, ${shCamp.superheroState!.powerPoints} PP, 10 Freedom City rooms)`);
 
   console.log('--- ALL CHECKS PASSED ---');
 }

@@ -7,6 +7,7 @@ import {
   FantasyDndState,
   GenrePack,
   GmPersona,
+  SuperheroMnMState,
   TurnMutation,
   ZoidsCasMode,
   ZoidsRank,
@@ -234,6 +235,19 @@ export function seedGenreModuleState(campaign: CampaignState): void {
     campaign.cyberpunkState = cp;
   }
 
+  if (campaign.genreId === 'superhero' && !campaign.superheroState) {
+    const sh: SuperheroMnMState = {
+      powerLevel: 10,
+      powerPoints: 150,
+      heroPoints: 1,
+      bruises: 0,
+      fatigued: false,
+      complication: pickRandom(['Secret Identity', 'Responsibility', 'Enemy (SHADOW)', 'Doing Good']),
+      activePowerStunt: null,
+    };
+    campaign.superheroState = sh;
+  }
+
   if (campaign.genreId === 'dbz_mud' && !campaign.dbzState) {
     const statSum = Object.values(campaign.character.stats).reduce((a, b) => a + b, 0);
     const basePl = Math.round(statSum * 10 + randInt(50, 150));
@@ -353,6 +367,22 @@ export function getCyberpunkCombatBonus(campaign: CampaignState): {
   };
 }
 
+export function getSuperheroCombatBonus(campaign: CampaignState): {
+  damageBonus: number;
+  armorBonus: number;
+} {
+  const sh = campaign.superheroState;
+  if (!sh) return { damageBonus: 0, armorBonus: 0 };
+  const plBonus = Math.max(0, sh.powerLevel - 10);
+  const stuntBonus = sh.activePowerStunt ? 3 : 0;
+  const fatiguePen = sh.fatigued ? -2 : 0;
+  const bruisePen = Math.min(4, sh.bruises);
+  return {
+    damageBonus: Math.max(0, plBonus + stuntBonus + fatiguePen),
+    armorBonus: Math.max(-3, plBonus - bruisePen),
+  };
+}
+
 export function onCombatVictoryModuleHook(campaign: CampaignState): string | null {
   if (campaign.genreId === 'dark_fantasy') {
     syncFantasyDndState(campaign);
@@ -372,6 +402,19 @@ export function onCombatVictoryModuleHook(campaign: CampaignState): string | nul
       return `Street Rep +1 (Rep ${cp.reputation}/10)! Word spreads across Night City (${cp.roleAbilityName} Rank ${cp.roleAbilityRank}, Armor SP ${cp.armorSp}/${cp.maxArmorSp}).`;
     }
     return `Firefight survived (${cp.roleAbilityName} Rank ${cp.roleAbilityRank}, Armor SP ${cp.armorSp}/${cp.maxArmorSp}).`;
+  }
+
+  if (campaign.genreId === 'superhero' && campaign.superheroState) {
+    const sh = campaign.superheroState;
+    sh.powerPoints += 2;
+    const newPl = Math.min(15, 10 + Math.floor((sh.powerPoints - 150) / 15));
+    const leveledPl = newPl > sh.powerLevel;
+    sh.powerLevel = newPl;
+    sh.heroPoints = Math.min(5, sh.heroPoints + 1);
+    sh.activePowerStunt = null;
+    return leveledPl
+      ? `POWER LEVEL UP! You advance to **PL ${sh.powerLevel}** (${sh.powerPoints} PP) and earn **+1 Hero Point** (${sh.heroPoints} ready)!`
+      : `Villain thwarted! Earned **+2 Power Points** (${sh.powerPoints} PP, PL ${sh.powerLevel}) and **+1 Hero Point** (${sh.heroPoints} ready)!`;
   }
 
   if (campaign.genreId === 'dbz_mud' && campaign.dbzState) {
@@ -1035,6 +1078,119 @@ export function runCyberpunkRedOracle(
     'Jack into a local NET Architecture Access Point',
     cp.armorSp < cp.maxArmorSp ? `Patch ablated Armorjack (SP ${cp.armorSp}/${cp.maxArmorSp}) & Therapy` : 'Visit Ripperdoc / Tech for tune-up & Therapy',
     cp.luck > 0 ? `Spend 1 Luck Point (${cp.luck}/${cp.maxLuck} ready)` : 'Sweep the block for booster gangs',
+  ];
+  return mutation;
+}
+
+/**
+ * Bespoke Offline Mutants & Masterminds 3e (Hero's Handbook) Oracle.
+ */
+export function runSuperheroMnMOracle(
+  campaign: CampaignState,
+  context: DynamicContextSlice,
+  playerAction: string,
+  roll: DiceRollResult,
+  genre: GenrePack,
+  _persona: GmPersona
+): TurnMutation {
+  seedGenreModuleState(campaign);
+  const sh = campaign.superheroState!;
+  const lower = playerAction.toLowerCase();
+  const loc = context.currentLocation;
+  const isSuccess = roll.outcome === 'crit_success' || roll.outcome === 'success';
+  const isPartial = roll.outcome === 'partial';
+  const statusTag = `${sh.fatigued ? ' | FATIGUED' : ''}${sh.bruises > 0 ? ` | Bruises: -${sh.bruises}` : ''}`;
+  const hudHeader = `[${loc.name} | PL ${sh.powerLevel} (${sh.powerPoints} PP) | ★ Hero Pts: ${sh.heroPoints}${statusTag}]`;
+
+  const mutation: TurnMutation = {
+    narrative: '',
+    suggestedActions: [],
+    xpGain: isSuccess ? 30 : isPartial ? 18 : 10,
+  };
+
+  // 1. SPEND HERO POINT (Recover / Edit Scene / Clear Fatigue & Bruises)
+  if (/(hero point|spend hero|edit scene|heroic surge)/.test(lower)) {
+    if (sh.heroPoints > 0) {
+      sh.heroPoints -= 1;
+      sh.fatigued = false;
+      sh.bruises = 0;
+      mutation.vitalityDelta = 24;
+      mutation.energyDelta = 16;
+      mutation.signatureDelta = 10;
+      mutation.xpGain = 35;
+      mutation.narrative = `${hudHeader}\n\nYou spend **1 Hero Point** (${sh.heroPoints} left) in true four-color style! Fatigue and Toughness Bruises vanish, Public Trust rises (+10), and you seize control of the scene at ${loc.name}!`;
+    } else {
+      mutation.narrative = `${hudHeader}\n\nYou have **0 Hero Points** right now—thwart supervillains or lean into your **${sh.complication}** Complication to earn more!`;
+    }
+  }
+  // 2. EXTRA EFFORT / POWER STUNT
+  else if (/(extra effort|power stunt|overdrive|push power)/.test(lower)) {
+    sh.fatigued = true;
+    sh.activePowerStunt = `PL ${sh.powerLevel + 1} Power Stunt`;
+    mutation.energyDelta = 12;
+    mutation.signatureDelta = 8;
+    mutation.xpGain = 40;
+    mutation.narrative = `${hudHeader}\n\nYou push beyond your Power Level limits using **Extra Effort**! You improvise a blazing **${sh.activePowerStunt}** (+3 combat Damage until the next encounter resolves)—leaving you **Fatigued** until you Recover or spend a Hero Point.`;
+  }
+  // 3. RECOVER ACTION (Clear Fatigue & Bruises)
+  else if (/(recover|catch breath|rest|med-gel|freedom hall)/.test(lower)) {
+    sh.fatigued = false;
+    sh.bruises = 0;
+    mutation.vitalityDelta = 22;
+    mutation.energyDelta = 18;
+    mutation.xpGain = 10;
+    mutation.narrative = `${hudHeader}\n\nYou take a **Recover** action at ${loc.name}, shaking off Fatigue and clearing all Toughness Bruises (+22 Toughness, +18 Power Reserve).`;
+  }
+  // 4. PATROL / CRIME COMPUTER SCAN / INVESTIGATE
+  else if (/(patrol|scan|crime computer|investigate|search|inspect|clue)/.test(lower)) {
+    if (isSuccess) {
+      const loot = pickRandom(genre.discovery.lootTemplates);
+      mutation.newItemName = loot.name;
+      mutation.signatureDelta = 6;
+      mutation.narrative = `${hudHeader}\n\nYour sensors and heroic instincts sweep ${loc.name}. You secure **${loot.name}** from a villain stash and boost Freedom City Public Trust (+6).`;
+    } else {
+      sh.heroPoints = Math.min(5, sh.heroPoints + 1);
+      mutation.triggerCombat = loc.danger >= 2 && Math.random() < 0.65;
+      mutation.narrative = `${hudHeader}\n\n*COMPLICATION (${sh.complication})!* A sudden twist complicates your patrol—you earn **+1 Hero Point** (${sh.heroPoints} total)!${mutation.triggerCombat ? ' Costumed hostiles drop in to ambush you!' : ' You have to move fast before reporters arrive.'}`;
+    }
+  }
+  // 5. SUPERHERO COMBAT / INTERVENE
+  else if (/(stop|fight|attack|ambush|intervene|launch|confront|battle)/.test(lower)) {
+    mutation.triggerCombat = true;
+    mutation.signatureDelta = 5;
+    mutation.narrative = `${hudHeader}\n\nYou drop into the middle of the crisis at ${loc.name} as civilians scatter to safety! Villains spin around with weapons hot—Roll for Initiative!`;
+  }
+  // 6. SOCIAL / PRESS / AEGIS
+  else {
+    const npc = context.presentNpcs[0];
+    if (npc) {
+      mutation.npcMemoryUpdates = [
+        { npcName: npc.name, memory: `Spoke with PL ${sh.powerLevel} hero at ${loc.name}.`, dispositionDelta: isSuccess ? 12 : -4 },
+      ];
+      mutation.narrative = `${hudHeader}\n\n${npc.name} (${npc.role}) lowers their voice over the sirens. "${pickRandom(genre.discovery.rumorTemplates)}"`;
+      if (isSuccess) mutation.signatureDelta = 6;
+    } else {
+      const fName = `${pickRandom(genre.discovery.npcFirstNames)} ${pickRandom(genre.discovery.npcLastNames)}`;
+      const role = pickRandom(genre.discovery.npcRoles);
+      mutation.newNpcs = [
+        {
+          name: fName,
+          role,
+          personality: `Dedicated ${role.toLowerCase()} who ${pickRandom(genre.discovery.npcQuirks)}.`,
+          appearance: `Standing alert at ${loc.name}.`,
+          disposition: 10,
+          memory: `Met you on patrol in Freedom City.`,
+        },
+      ];
+      mutation.narrative = `${hudHeader}\n\n**${fName}** (${role}) waves you down at ${loc.name}, urgently sharing a fresh lead on SHADOW and Crime League activity.`;
+    }
+  }
+
+  mutation.suggestedActions = [
+    'Patrol / Scan Crime Computer for villain activity',
+    'Intervene and confront costumed hostiles',
+    sh.heroPoints > 0 ? `Spend 1 Hero Point (${sh.heroPoints} ready)` : 'Use Extra Effort for a Power Stunt',
+    sh.fatigued || sh.bruises > 0 ? 'Take a Recover action (clear Fatigue & Bruises)' : 'Check in with AEGIS or the Daily Herald',
   ];
   return mutation;
 }
