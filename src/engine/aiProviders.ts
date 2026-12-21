@@ -18,6 +18,7 @@ import {
   runZoidsOracle,
 } from './genreModules';
 import { buildDbzMudPromptContext, DBZ_MUD_START_VNUM } from './dbzMudWorld';
+import { buildLuminariPromptContext, LUMINARI_START_VNUM } from './luminariMudWorld';
 import { getCompassDirection } from './worldBlueprints';
 
 function buildSystemPrompt(
@@ -70,7 +71,9 @@ function buildSystemPrompt(
   const dbzExactRoomBlock =
     campaign.genreId === 'dbz_mud'
       ? `\n${buildDbzMudPromptContext(campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM, campaign.dbzState)}\n`
-      : '';
+      : campaign.genreId === 'dark_fantasy'
+        ? `\n${buildLuminariPromptContext(campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM, campaign.fantasyState)}\n`
+        : '';
 
   return `${persona.systemDirective}
 
@@ -689,8 +692,13 @@ export async function generateDynamicOpening(params: {
   settings: AISettings;
 }): Promise<{ narrative: string; suggestedActions: string[]; newNpc?: TurnMutation['newNpcs'] } | null> {
   const { campaign, genre, settings } = params;
-  // DBZ MUD uses exact 1-for-1 verbatim MUD room #9000 (South City Main Street) on Turn 1
-  if (campaign.genreId === 'dbz_mud' || settings.provider === 'offline_oracle' || settings.provider === 'on_device_gguf') {
+  // DBZ MUD & LuminariMUD Fantasy use exact 1-for-1 verbatim MUD start rooms on Turn 1
+  if (
+    campaign.genreId === 'dbz_mud' ||
+    campaign.genreId === 'dark_fantasy' ||
+    settings.provider === 'offline_oracle' ||
+    settings.provider === 'on_device_gguf'
+  ) {
     return null;
   }
   const loc =

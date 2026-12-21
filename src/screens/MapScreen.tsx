@@ -9,6 +9,12 @@ import {
   DBZ_MUD_TOTAL_ROOMS,
   getMudRoom,
 } from '../engine/dbzMudWorld';
+import {
+  buildLuminariLocalGrid,
+  getLuminariRoom,
+  LUMINARI_START_VNUM,
+  LUMINARI_TOTAL_ROOMS,
+} from '../engine/luminariMudWorld';
 
 export function MapScreen({
   campaign,
@@ -23,18 +29,31 @@ export function MapScreen({
 }) {
   const [selectedId, setSelectedId] = useState(campaign.currentLocationId);
   const [selectedMudVnum, setSelectedMudVnum] = useState<number>(
-    campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM
+    campaign.genreId === 'dark_fantasy'
+      ? campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM
+      : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM
   );
   const theme = genre.theme;
 
-  // 1-FOR-1 DRAGON BALL SAGA MUD ROOM MAP
-  if (campaign.genreId === 'dbz_mud') {
-    const curVnum = campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM;
-    const curRoom = getMudRoom(curVnum);
-    const grid = buildMudLocalGrid(curVnum, campaign.dbzState?.visitedVnums ?? [curVnum]);
+  // 1-FOR-1 MUD ROOM MAP (Dragon Ball Saga MUD & LuminariMUD Fantasy)
+  if (campaign.genreId === 'dbz_mud' || campaign.genreId === 'dark_fantasy') {
+    const isLum = campaign.genreId === 'dark_fantasy';
+    const curVnum = isLum
+      ? campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM
+      : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM;
+    const visitedList = isLum
+      ? campaign.fantasyState?.visitedVnums ?? [curVnum]
+      : campaign.dbzState?.visitedVnums ?? [curVnum];
+    const totalRooms = isLum ? LUMINARI_TOTAL_ROOMS : DBZ_MUD_TOTAL_ROOMS;
+
+    const grid = isLum
+      ? buildLuminariLocalGrid(curVnum, visitedList)
+      : buildMudLocalGrid(curVnum, visitedList);
     const nodeByVnum = new Map(grid.map((n) => [n.vnum, n]));
     const activeVnum = nodeByVnum.has(selectedMudVnum) ? selectedMudVnum : curVnum;
-    const inspected = getMudRoom(activeVnum);
+
+    const curRoom = isLum ? getLuminariRoom(curVnum) : getMudRoom(curVnum);
+    const inspected = isLum ? getLuminariRoom(activeVnum) : getMudRoom(activeVnum);
     const directExit = curRoom.exits.find((e) => e.toVnum === inspected.vnum);
 
     const toSvg = (gx: number, gy: number) => ({
@@ -65,7 +84,7 @@ export function MapScreen({
               {curRoom.area} — MUD Map
             </Text>
             <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-              Room #{curRoom.vnum} · {campaign.dbzState?.visitedVnums?.length ?? 1}/{DBZ_MUD_TOTAL_ROOMS} rooms explored
+              Room #{curRoom.vnum} · {visitedList.length}/{totalRooms} rooms explored
             </Text>
           </View>
         </View>
@@ -160,7 +179,7 @@ export function MapScreen({
                 <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '800' }}>PRESENT HERE:</Text>
                 {inspected.mobs.map((m) => (
                   <Text key={m.vnum} style={{ color: theme.text, fontSize: 12 }}>
-                    • {m.roomLine} (PL {m.pl.toLocaleString()})
+                    • {m.roomLine} ({'pl' in m ? `PL ${m.pl.toLocaleString()}` : `Lv.${m.level}`})
                   </Text>
                 ))}
               </View>

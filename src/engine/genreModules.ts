@@ -15,6 +15,7 @@ import {
 } from '../types/game';
 import { clamp, pickRandom, randInt } from '../utils/id';
 import { DBZ_MUD_START_VNUM } from './dbzMudWorld';
+import { LUMINARI_START_VNUM } from './luminariMudWorld';
 import { getCompassDirection } from './worldBlueprints';
 
 const FORM_MULTIPLIERS: Record<string, number> = {
@@ -190,6 +191,8 @@ export function syncFantasyDndState(campaign: CampaignState): void {
       shortRestsTaken: 0,
       longRestsTaken: 0,
       attunedItems: [],
+      currentVnum: LUMINARI_START_VNUM,
+      visitedVnums: [LUMINARI_START_VNUM],
     };
     campaign.fantasyState = f;
   } else {

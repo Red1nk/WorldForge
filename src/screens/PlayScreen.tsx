@@ -16,6 +16,7 @@ import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
 import { getDndTierName, getEffectiveDbzPowerLevel } from '../engine/genreModules';
 import { DBZ_MUD_START_VNUM, DBZ_MUD_TOTAL_ROOMS, getMudRoom } from '../engine/dbzMudWorld';
+import { getLuminariRoom, LUMINARI_START_VNUM, LUMINARI_TOTAL_ROOMS } from '../engine/luminariMudWorld';
 import { getCompassDirection } from '../engine/worldBlueprints';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
@@ -104,6 +105,41 @@ export function PlayScreen({
     campaign.genreId === 'dbz_mud'
       ? getMudRoom(campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM)
       : null;
+  const lumMudRoom =
+    campaign.genreId === 'dark_fantasy'
+      ? getLuminariRoom(campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM)
+      : null;
+  const activeMudMeta = dbzMudRoom
+    ? {
+        name: dbzMudRoom.name,
+        area: dbzMudRoom.area,
+        vnum: dbzMudRoom.vnum,
+        visitedCount: campaign.dbzState?.visitedVnums?.length ?? 1,
+        totalRooms: DBZ_MUD_TOTAL_ROOMS,
+        exits: dbzMudRoom.exits.map((e) => ({
+          dir: e.dir,
+          toVnum: e.toVnum,
+          toName: e.toName,
+          keyword: e.keyword,
+          isSpecial: Boolean(e.isShuttle),
+        })),
+      }
+    : lumMudRoom
+      ? {
+          name: lumMudRoom.name,
+          area: lumMudRoom.area,
+          vnum: lumMudRoom.vnum,
+          visitedCount: campaign.fantasyState?.visitedVnums?.length ?? 1,
+          totalRooms: LUMINARI_TOTAL_ROOMS,
+          exits: lumMudRoom.exits.map((e) => ({
+            dir: e.dir,
+            toVnum: e.toVnum,
+            toName: e.toName,
+            keyword: e.keyword,
+            isSpecial: Boolean(e.isPortal),
+          })),
+        }
+      : null;
   const connectedExits = currentLoc.connectedIds
     .map((id) => campaign.locations.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l));
@@ -140,11 +176,11 @@ export function PlayScreen({
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={[styles.locTitle, { color: theme.text }]} numberOfLines={1}>
-              {dbzMudRoom ? dbzMudRoom.name : currentLoc.name}
+              {activeMudMeta ? activeMudMeta.name : currentLoc.name}
             </Text>
             <Text style={[styles.locMeta, { color: theme.textMuted }]} numberOfLines={1}>
-              {dbzMudRoom
-                ? `${dbzMudRoom.area} · #${dbzMudRoom.vnum} · ${campaign.dbzState?.visitedVnums?.length ?? 1}/${DBZ_MUD_TOTAL_ROOMS} rooms · ${char.currency} ${genre.currencyName}`
+              {activeMudMeta
+                ? `${activeMudMeta.area} · #${activeMudMeta.vnum} · ${activeMudMeta.visitedCount}/${activeMudMeta.totalRooms} rooms · ${char.currency} ${genre.currencyName}`
                 : `Day ${campaign.day} · ${campaign.timeOfDay} · Turn ${campaign.turn} · ${char.currency} ${genre.currencyName}`}
             </Text>
           </View>
@@ -204,11 +240,35 @@ export function PlayScreen({
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Take a Short Rest and spend a Hit Die')}
+                onPress={() => submit('look')}
                 style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.success }]}>Short Rest</Text>
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Look</Text>
               </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('scan')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Scan</Text>
+              </Pressable>
+              {lumMudRoom?.mobs.some((m) => m.isShopkeeper) ? (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('list')}
+                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Shop</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Take a Short Rest and spend a Hit Die')}
+                  style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.success }]}>Short Rest</Text>
+                </Pressable>
+              )}
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
                 onPress={() => submit('Take a Long Rest to recover HP and Spell Slots')}
@@ -216,22 +276,6 @@ export function PlayScreen({
               >
                 <Text style={[styles.modBtnText, { color: theme.secondary }]}>Long Rest</Text>
               </Pressable>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Search the area for clues, secret doors, and treasure')}
-                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.text }]}>Search</Text>
-              </Pressable>
-              {campaign.fantasyState.inspiration && (
-                <Pressable
-                  disabled={busy || !!campaign.activeCombat}
-                  onPress={() => submit('Spend Heroic Inspiration for a heroic surge')}
-                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
-                >
-                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Inspire</Text>
-                </Pressable>
-              )}
             </View>
           </View>
         )}
@@ -568,17 +612,17 @@ export function PlayScreen({
 
       {/* Directional Exits & Free-Text Action Input */}
       <View style={[styles.inputArea, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        {!campaign.activeCombat && dbzMudRoom && dbzMudRoom.exits.length > 0 && (
+        {!campaign.activeCombat && activeMudMeta && activeMudMeta.exits.length > 0 && (
           <View style={{ gap: 4 }}>
             <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
-              MUD EXITS · {dbzMudRoom.area.toUpperCase()} (#{dbzMudRoom.vnum})
+              MUD EXITS · {activeMudMeta.area.toUpperCase()} (#{activeMudMeta.vnum})
             </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipRow}
             >
-              {dbzMudRoom.exits.map((ex, idx) => (
+              {activeMudMeta.exits.map((ex, idx) => (
                 <Pressable
                   key={`${ex.dir}-${ex.toVnum}-${idx}`}
                   disabled={busy}
@@ -586,12 +630,12 @@ export function PlayScreen({
                   style={[
                     styles.exitChip,
                     {
-                      backgroundColor: ex.isShuttle ? theme.accentSoft : theme.bg,
-                      borderColor: ex.isShuttle ? theme.secondary : `${theme.accent}77`,
+                      backgroundColor: ex.isSpecial ? theme.accentSoft : theme.bg,
+                      borderColor: ex.isSpecial ? theme.secondary : `${theme.accent}77`,
                     },
                   ]}
                 >
-                  <Text style={{ color: ex.isShuttle ? theme.secondary : theme.accent, fontSize: 11, fontWeight: '900' }}>
+                  <Text style={{ color: ex.isSpecial ? theme.secondary : theme.accent, fontSize: 11, fontWeight: '900' }}>
                     ({ex.dir})
                   </Text>
                   <Text style={{ color: theme.text, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
@@ -604,7 +648,7 @@ export function PlayScreen({
           </View>
         )}
 
-        {!campaign.activeCombat && !dbzMudRoom && connectedExits.length > 0 && (
+        {!campaign.activeCombat && !activeMudMeta && connectedExits.length > 0 && (
           <View style={{ gap: 4 }}>
             <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
               TRAVEL EXITS

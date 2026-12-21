@@ -23,6 +23,13 @@ import {
   getMudRoomSuggestions,
   parseMudDirectCommand,
 } from './dbzMudWorld';
+import {
+  formatExactLuminariRoom,
+  getLuminariRoom,
+  getLuminariSuggestions,
+  LUMINARI_START_VNUM,
+  parseLuminariDirectCommand,
+} from './luminariMudWorld';
 import { getGmPersona } from './personas';
 
 const TIME_SLOTS: CampaignState['timeOfDay'][] = ['Dawn', 'Day', 'Dusk', 'Night'];
@@ -402,6 +409,109 @@ export async function processPlayerTurn(params: {
         text: mudText,
         badges: mudBadges.length ? mudBadges : undefined,
         suggestedActions: getMudRoomSuggestions(targetRoom),
+        timestamp: Date.now(),
+      });
+      if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
+      next.updatedAt = Date.now();
+      return { campaign: next };
+    }
+  }
+
+  // 1-FOR-1 LUMINARIMUD ENGINE (Fantasy): Instant deterministic room movement, look, exits, scan, shop list/buy, get
+  if (next.genreId === 'dark_fantasy' && next.fantasyState) {
+    const curVnum = next.fantasyState.currentVnum ?? LUMINARI_START_VNUM;
+    const curLumRoom = getLuminariRoom(curVnum);
+    const cmd = parseLuminariDirectCommand(playerAction, curLumRoom);
+    if (cmd) {
+      let lumText = '';
+      let targetRoom = curLumRoom;
+      const lumBadges: DiscoveryEventBadge[] = [];
+
+      if (cmd.type === 'move') {
+        targetRoom = getLuminariRoom(cmd.exit.toVnum);
+        next.fantasyState.currentVnum = targetRoom.vnum;
+        const visited = next.fantasyState.visitedVnums ?? [curVnum];
+        if (!visited.includes(targetRoom.vnum)) {
+          visited.push(targetRoom.vnum);
+          lumBadges.push({ type: 'location', label: `Explored: ${targetRoom.name} (#${targetRoom.vnum})` });
+        }
+        next.fantasyState.visitedVnums = visited;
+        currentLoc.name = targetRoom.name;
+        currentLoc.region = targetRoom.area;
+        currentLoc.description = targetRoom.desc;
+        lumText = formatExactLuminariRoom(targetRoom);
+      } else if (cmd.type === 'look') {
+        lumText = formatExactLuminariRoom(curLumRoom);
+      } else if (cmd.type === 'exits') {
+        const lines = curLumRoom.exits.map(
+          (e) => `• (${e.dir}) ${e.toName} [${e.toArea} · #${e.toVnum}]${e.keyword ? ` — ${e.keyword}` : ''}`
+        );
+        lumText = `Obvious exits from ${curLumRoom.name} (#${curLumRoom.vnum}):\n\n${lines.join('\n') || 'None'}`;
+      } else if (cmd.type === 'scan') {
+        const hereMobs =
+          curLumRoom.mobs.map((m) => `• ${m.name} (Lv.${m.level})`).join('\n') ||
+          '• No notable creatures in this room.';
+        const adjMobs = curLumRoom.exits
+          .filter((e) => !e.isPortal)
+          .flatMap((e) => {
+            const adj = getLuminariRoom(e.toVnum);
+            return adj.mobs.slice(0, 2).map((m) => `• (${e.dir}) ${adj.name}: ${m.name} (Lv.${m.level})`);
+          })
+          .slice(0, 6);
+        lumText = `You scan the area around ${curLumRoom.name} (#${curLumRoom.vnum}):\n\nHere:\n${hereMobs}${
+          adjMobs.length ? `\n\nNearby rooms:\n${adjMobs.join('\n')}` : ''
+        }`;
+      } else if (cmd.type === 'list') {
+        const itemsText =
+          cmd.shop.shopItems
+            .map((it) => `• ${it.name} — ${it.cost.toLocaleString()} GP (type "buy ${it.name}")`)
+            .join('\n') || 'Nothing currently in stock.';
+        lumText = `${cmd.shop.name} displays their wares (Your Gold: ${next.character.currency.toLocaleString()} GP):\n\n${itemsText}`;
+      } else if (cmd.type === 'buy') {
+        if (next.character.currency < cmd.item.cost) {
+          lumText = `${cmd.shop.name} shakes their head. "You need ${cmd.item.cost.toLocaleString()} GP for ${cmd.item.name} — you only have ${next.character.currency.toLocaleString()} GP."`;
+        } else {
+          next.character.currency -= cmd.item.cost;
+          addItemToInventory(
+            next.character,
+            {
+              name: cmd.item.name,
+              slot: 'accessory',
+              rarity: 'common',
+              description: `Purchased from ${cmd.shop.name} in ${curLumRoom.name} (#${curLumRoom.vnum}).`,
+              value: cmd.item.cost,
+              tags: ['luminari', 'shop'],
+            },
+            1
+          );
+          lumBadges.push({ type: 'item', label: `Bought: ${cmd.item.name}` });
+          lumText = `You pay ${cmd.item.cost.toLocaleString()} GP and buy **${cmd.item.name}** from ${cmd.shop.name}. (Remaining Gold: ${next.character.currency.toLocaleString()} GP)`;
+        }
+      } else if (cmd.type === 'get') {
+        addItemToInventory(
+          next.character,
+          {
+            name: cmd.obj.name,
+            slot: 'accessory',
+            rarity: 'common',
+            description: `Picked up in ${curLumRoom.name} (#${curLumRoom.vnum}).`,
+            value: cmd.obj.cost || 25,
+            tags: ['luminari'],
+          },
+          1
+        );
+        lumBadges.push({ type: 'item', label: `Picked up: ${cmd.obj.name}` });
+        lumText = `You pick up **${cmd.obj.name}** from ${curLumRoom.name}.`;
+      }
+
+      next.chronicle.push({
+        id: makeId('chr'),
+        turn: next.turn,
+        day: next.day,
+        role: 'gm',
+        text: lumText,
+        badges: lumBadges.length ? lumBadges : undefined,
+        suggestedActions: getLuminariSuggestions(targetRoom),
         timestamp: Date.now(),
       });
       if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);

@@ -459,6 +459,8 @@ export interface FantasyDndState {
   shortRestsTaken: number;
   longRestsTaken: number;
   attunedItems: string[]; // DMG max 3 attuned magic items
+  currentVnum?: number; // Exact 1-for-1 LuminariMUD room VNUM
+  visitedVnums?: number[]; // Explored LuminariMUD room VNUMs
 }
 
 export interface CyberpunkRedState {
