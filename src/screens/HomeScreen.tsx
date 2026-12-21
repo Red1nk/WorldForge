@@ -3,6 +3,9 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { AISettings, CampaignState } from '../types/game';
 import { getEffectiveGenrePack } from '../engine/genres';
+import appConfig from '../../app.json';
+
+const APP_VERSION = appConfig.expo.version;
 
 const PROVIDER_LABELS: Record<AISettings['provider'], string> = {
   offline_oracle: 'Offline Oracle ($0)',
@@ -51,7 +54,7 @@ export function HomeScreen({
           </View>
           <Text style={styles.brandTitle}>WORLDFORGE</Text>
           <Text style={styles.brandSub}>
-            Solo Dynamic Discovery RPG · 12 Genres · $0 Forever
+            Solo MUD & Tabletop RPG · 10 Genres · v{APP_VERSION}
           </Text>
 
           <Pressable onPress={onOpenSettings} style={styles.providerPill}>
@@ -90,7 +93,7 @@ export function HomeScreen({
             <Ionicons name="compass-outline" size={36} color="#475569" />
             <Text style={styles.emptyTitle}>No Worlds Forged Yet</Text>
             <Text style={styles.emptyDesc}>
-              Choose from Dark Fantasy, Cyberpunk, Sci-Fi, Cosmic Horror, Post-Apocalyptic, Western, Superhero, Historical Intrigue, Noir Mystery, or build your own Custom World.
+              Choose from Fantasy (LuminariMUD), Cyberpunk (AwakeMUD), DBZ MUD, Zoids, Pokémon (Kanto & Johto), Sci-Fi, Cosmic Horror, Post-Apocalyptic, Superheroes, or Custom World.
             </Text>
           </View>
         ) : (
