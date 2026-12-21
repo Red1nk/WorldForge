@@ -37,6 +37,7 @@ import {
   LUMINARI_START_VNUM,
   parseLuminariDirectCommand,
 } from './luminariMudWorld';
+import { executePokemonMudCommand } from './pokemonMudEngine';
 import { executeZoidsDeterministicCommand } from './zoidsMudEngine';
 import { getGmPersona } from './personas';
 
@@ -655,6 +656,24 @@ export async function processPlayerTurn(params: {
       next.updatedAt = Date.now();
       return { campaign: next };
     }
+  }
+
+  // 100% DETERMINISTIC POKEMON KANTO & JOHTO MUD ENGINE (All 251 Pokémon, 16 Gyms, Mt. Silver)
+  if (next.genreId === 'pokemon_mud') {
+    const pRes = executePokemonMudCommand(next, playerAction);
+    next.chronicle.push({
+      id: makeId('chr'),
+      turn: next.turn,
+      day: next.day,
+      role: 'gm',
+      text: pRes.narrative,
+      badges: pRes.badges.length ? pRes.badges : undefined,
+      suggestedActions: pRes.suggestedActions,
+      timestamp: Date.now(),
+    });
+    if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
+    next.updatedAt = Date.now();
+    return { campaign: next };
   }
 
   // Only roll dice when the action is genuinely risky, contested, or uncertain (true tabletop DM pacing)

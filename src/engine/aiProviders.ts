@@ -702,6 +702,7 @@ export async function generateDynamicOpening(params: {
     campaign.genreId === 'dark_fantasy' ||
     campaign.genreId === 'zoids' ||
     campaign.genreId === 'cyberpunk' ||
+    campaign.genreId === 'pokemon_mud' ||
     settings.provider === 'offline_oracle' ||
     settings.provider === 'on_device_gguf'
   ) {

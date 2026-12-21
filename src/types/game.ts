@@ -5,7 +5,7 @@ export type GenreId =
   | 'cosmic_horror'
   | 'post_apoc'
   | 'superhero'
-  | 'noir_mystery'
+  | 'pokemon_mud'
   | 'dbz_mud'
   | 'zoids'
   | 'custom';
@@ -515,6 +515,51 @@ export interface CyberpunkRedState {
   visitedVnums?: number[]; // Explored cyberMUD room VNUMs
 }
 
+export interface PokemonInstance {
+  dex: number; // National Dex #1..#251
+  name: string;
+  types: string[];
+  level: number;
+  xp: number;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  def: number;
+  spd: number;
+  moves: { name: string; type: string; power: number }[];
+}
+
+export interface PokemonActiveBattle {
+  kind: 'wild' | 'trainer' | 'gym' | 'rocket' | 'league' | 'red';
+  trainerName?: string;
+  rewardBadge?: string;
+  rewardFlag?: string;
+  rewardMoney: number;
+  enemyTeam: PokemonInstance[];
+  enemyIndex: number;
+  activePartyIndex: number;
+  round: number;
+}
+
+export interface PokemonMudState {
+  region: 'Kanto' | 'Johto';
+  current_room_id: string;
+  visited_rooms: string[];
+  badges: string[]; // All 8 Kanto + 8 Johto Badges
+  story_flags: string[];
+  party: PokemonInstance[];
+  pc_box: PokemonInstance[];
+  pokedex_caught: number[];
+  items: {
+    pokeball: number;
+    greatball: number;
+    ultraball: number;
+    potion: number;
+    super_potion: number;
+  };
+  active_battle: PokemonActiveBattle | null;
+}
+
 export interface SuperheroMnMState {
   powerLevel: number; // M&M 3e Power Level (starts PL 10, scales up to PL 15)
   powerPoints: number; // PL x 15
@@ -550,6 +595,7 @@ export interface CampaignState {
   superheroState?: SuperheroMnMState;
   dbzState?: DbzMudState;
   zoidsState?: ZoidsZiState;
+  pokemonState?: PokemonMudState;
   gmPersonaId: GmPersonaId;
   turn: number;
   day: number;

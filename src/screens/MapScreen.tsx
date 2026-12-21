@@ -22,6 +22,14 @@ import {
   LUMINARI_TOTAL_ROOMS,
 } from '../engine/luminariMudWorld';
 import {
+  createInitialPokemonState,
+  getAllPokemonRooms,
+  getPokemonRoom,
+  getResolvedPokemonExits,
+  POKEMON_TOTAL_ROOMS,
+  POKEMON_TOTAL_SPECIES,
+} from '../engine/pokemonMudEngine';
+import {
   createInitialZoidsPlayerState,
   getAllZoidsRooms,
   getResolvedZoidsExits,
@@ -51,7 +59,131 @@ export function MapScreen({
   const [selectedZoidsRoomId, setSelectedZoidsRoomId] = useState<string>(
     campaign.zoidsState?.mudState?.current_room_id ?? 'scrapwater_hangar'
   );
+  const [selectedPokeRoomId, setSelectedPokeRoomId] = useState<string>(
+    campaign.pokemonState?.current_room_id ?? 'pallet_town'
+  );
   const theme = genre.theme;
+
+  // 1-FOR-1 POKEMON KANTO & JOHTO MUD MAP
+  if (campaign.genreId === 'pokemon_mud') {
+    const pState = campaign.pokemonState ?? createInitialPokemonState();
+    const regionRooms = getAllPokemonRooms().filter((r) => r.region === pState.region);
+    const curRoom = getPokemonRoom(pState.current_room_id);
+    const inspected = getPokemonRoom(
+      regionRooms.some((r) => r.room_id === selectedPokeRoomId) ? selectedPokeRoomId : curRoom.room_id
+    );
+    const curExits = getResolvedPokemonExits(pState);
+    const directExit = curExits.find((e) => e.toRoomId === inspected.room_id);
+
+    const minX = Math.min(...regionRooms.map((r) => r.gx));
+    const maxX = Math.max(...regionRooms.map((r) => r.gx));
+    const minY = Math.min(...regionRooms.map((r) => r.gy));
+    const maxY = Math.max(...regionRooms.map((r) => r.gy));
+    const toSvg = (gx: number, gy: number) => ({
+      x: 45 + ((gx - minX) / Math.max(1, maxX - minX)) * 250,
+      y: 35 + ((gy - minY) / Math.max(1, maxY - minY)) * 225,
+    });
+
+    const drawn = new Set<string>();
+    const edges: { x1: number; y1: number; x2: number; y2: number; key: string }[] = [];
+    for (const r of regionRooms) {
+      for (const ex of Object.values(r.exits)) {
+        const other = regionRooms.find((o) => o.room_id === ex.to);
+        if (!other) continue;
+        const key = [r.room_id, other.room_id].sort().join(':');
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        const p1 = toSvg(r.gx, r.gy);
+        const p2 = toSvg(other.gx, other.gy);
+        edges.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, key });
+      }
+    }
+
+    return (
+      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: theme.text }]}>
+              {pState.region} Region — PokéMap
+            </Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              Badges {pState.badges.length}/16 · Pokédex {pState.pokedex_caught.length}/{POKEMON_TOTAL_SPECIES} · {pState.visited_rooms.length}/{POKEMON_TOTAL_ROOMS} sites
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.mapFrame, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Svg width="100%" height={290} viewBox="0 0 340 290">
+            {edges.map((e) => (
+              <Line key={e.key} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={theme.border} strokeWidth={2} />
+            ))}
+            {regionRooms.map((r) => {
+              const p = toSvg(r.gx, r.gy);
+              const isCur = r.room_id === curRoom.room_id;
+              const isSel = r.room_id === inspected.room_id;
+              const visited = pState.visited_rooms.includes(r.room_id);
+              return (
+                <React.Fragment key={r.room_id}>
+                  <Circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={isCur ? 10 : 7.5}
+                    fill={isCur ? theme.accent : visited ? theme.surfaceElevated : theme.bg}
+                    stroke={isCur ? '#FFFFFF' : isSel ? theme.accent : r.boss ? theme.secondary : theme.border}
+                    strokeWidth={isCur || isSel ? 2.4 : 1.4}
+                    onPress={() => setSelectedPokeRoomId(r.room_id)}
+                  />
+                  <SvgText
+                    x={p.x}
+                    y={p.y + 16}
+                    fill={isCur || isSel ? theme.text : theme.textMuted}
+                    fontSize="7"
+                    fontWeight="700"
+                    textAnchor="middle"
+                  >
+                    {r.name.length > 13 ? `${r.name.slice(0, 12)}…` : r.name}
+                  </SvgText>
+                </React.Fragment>
+              );
+            })}
+          </Svg>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.inspector}>
+          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.cardHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{inspected.name}</Text>
+                <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '700' }}>
+                  {inspected.region} Region{inspected.boss?.badge ? ` · ${inspected.boss.badge}` : ''}
+                </Text>
+              </View>
+              {inspected.room_id === curRoom.room_id && (
+                <Text style={{ color: theme.success, fontSize: 11, fontWeight: '900' }}>YOU ARE HERE</Text>
+              )}
+            </View>
+            <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>{inspected.description}</Text>
+            {directExit && onMudCommand && (
+              <Pressable
+                onPress={() => onMudCommand(`(${directExit.dir}) ${directExit.label}`)}
+                style={{
+                  marginTop: 12,
+                  backgroundColor: directExit.locked ? theme.surfaceElevated : theme.accent,
+                  borderRadius: 10,
+                  paddingVertical: 11,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: directExit.locked ? theme.danger : '#090B10', fontWeight: '900', fontSize: 13 }}>
+                  {directExit.locked ? `LOCKED: ${directExit.lockReason}` : `Travel (${directExit.dir}) to ${directExit.label}`}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   // 1-FOR-1 DETERMINISTIC ZOIDS MUD MAP (Evennia/Ranvier Room Graph)
   if (campaign.genreId === 'zoids') {

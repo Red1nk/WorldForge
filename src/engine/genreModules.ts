@@ -17,6 +17,7 @@ import { clamp, pickRandom, randInt } from '../utils/id';
 import { CYBERMUD_START_VNUM } from './cyberMudWorld';
 import { DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { LUMINARI_START_VNUM } from './luminariMudWorld';
+import { createInitialPokemonState } from './pokemonMudEngine';
 import { createInitialZoidsPlayerState } from './zoidsMudEngine';
 import { getCompassDirection } from './worldBlueprints';
 
@@ -307,6 +308,10 @@ export function seedGenreModuleState(campaign: CampaignState): void {
       mudState: createInitialZoidsPlayerState(campaign.character.archetypeId),
     };
     campaign.zoidsState = zoids;
+  }
+
+  if (campaign.genreId === 'pokemon_mud' && !campaign.pokemonState) {
+    campaign.pokemonState = createInitialPokemonState();
   }
 }
 

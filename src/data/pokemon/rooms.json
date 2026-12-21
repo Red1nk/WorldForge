@@ -1,0 +1,264 @@
+{
+  "start_room_id": "pallet_town",
+  "rooms": {
+    "pallet_town": {
+      "room_id": "pallet_town", "name": "Pallet Town", "region": "Kanto", "gx": 0, "gy": 2,
+      "description": "Shades of your journey await! White fences border quiet flowerbeds overlooking the southern sea. Professor Oak's Research Lab stands to the east, and Route 1's tall grass stretches north toward Viridian City.",
+      "exits": {
+        "e": { "to": "oaks_lab", "label": "Professor Oak's Lab" },
+        "n": { "to": "route_1", "label": "Route 1", "requires": { "flags": ["got_kanto_starter"] } },
+        "s": { "to": "cinnabar_island", "label": "Sea Route 21 -> Cinnabar Island", "requires": { "min_badges": 6 } }
+      },
+      "wild": [16, 19, 72, 129], "wild_lv": [3, 5], "services": ["heal"],
+      "npc": { "name": "Mom", "role": "Pallet Town", "text": "Mom smiles warmly. \"Rest up whenever you visit home, dear! Visit Professor Oak to the east first to pick your starter Pokémon.\"" }
+    },
+    "oaks_lab": {
+      "room_id": "oaks_lab", "name": "Professor Oak's Lab", "region": "Kanto", "gx": 1, "gy": 2,
+      "description": "Shelves of Pokémon field notes and glowing Pokédex terminals line the lab. Three Poké Balls rest on the center table—Bulbasaur, Charmander, and Squirtle—while Rival Blue leans impatiently near the door.",
+      "exits": { "w": { "to": "pallet_town", "label": "Pallet Town" } },
+      "wild": [], "wild_lv": [5, 5], "services": ["starter_kanto", "heal"],
+      "npc": { "name": "Professor Oak", "role": "Pokémon Professor", "text": "Professor Oak beams. \"Welcome to the world of Pokémon! Type 'choose bulbasaur', 'choose charmander', or 'choose squirtle' to receive your partner and Pokédex. Fill all 251 entries across Kanto and Johto!\"" }
+    },
+    "route_1": {
+      "room_id": "route_1", "name": "Route 1", "region": "Kanto", "gx": 0, "gy": 1,
+      "description": "Sun-dappled tall grass rustles along the winding path between Pallet Town and Viridian City. Wild Pidgey and Rattata dart between wooden ledges.",
+      "exits": { "s": { "to": "pallet_town", "label": "Pallet Town" }, "n": { "to": "viridian_city", "label": "Viridian City" } },
+      "wild": [16, 19, 21, 29, 32], "wild_lv": [3, 6], "services": []
+    },
+    "viridian_city": {
+      "room_id": "viridian_city", "name": "Viridian City", "region": "Kanto", "gx": 0, "gy": 0,
+      "description": "The Eternally Green Paradise! A red-roofed Pokémon Center and Poké Mart sit near the town square, while the Viridian Gym stands north—its doors only open to trainers holding 7 Kanto Badges.",
+      "exits": {
+        "s": { "to": "route_1", "label": "Route 1" },
+        "n": { "to": "viridian_forest", "label": "Viridian Forest" },
+        "w": { "to": "victory_road", "label": "Route 22 -> Victory Road", "requires": { "min_badges": 8 } }
+      },
+      "wild": [16, 19, 56, 29, 32], "wild_lv": [5, 8], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Giovanni", "badge": "Earth Badge", "flag": "beat_giovanni_gym", "min_badges": 7, "money": 4500, "team": [[111, 45], [51, 45], [31, 47], [34, 48], [112, 50]] }
+    },
+    "viridian_forest": {
+      "room_id": "viridian_forest", "name": "Viridian Forest", "region": "Kanto", "gx": 0, "gy": -1,
+      "description": "Towering oaks form a lush emerald canopy buzzing with Bug-type Pokémon—and rare wild Pikachu darting among the mossy roots.",
+      "exits": { "s": { "to": "viridian_city", "label": "Viridian City" }, "n": { "to": "pewter_city", "label": "Pewter City" } },
+      "wild": [10, 11, 13, 14, 25, 46, 48], "wild_lv": [5, 9], "services": []
+    },
+    "pewter_city": {
+      "room_id": "pewter_city", "name": "Pewter City", "region": "Kanto", "gx": 0, "gy": -2,
+      "description": "A quiet gray-stone mountain town home to the Pewter Museum of Science and Brock's Rock-type Pokémon Gym.",
+      "exits": { "s": { "to": "viridian_forest", "label": "Viridian Forest" }, "e": { "to": "mt_moon", "label": "Route 3 -> Mt. Moon" } },
+      "wild": [21, 39, 74, 27], "wild_lv": [7, 11], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Brock", "badge": "Boulder Badge", "flag": "beat_brock", "money": 1400, "team": [[74, 12], [95, 14]] }
+    },
+    "mt_moon": {
+      "room_id": "mt_moon", "name": "Mt. Moon Caverns", "region": "Kanto", "gx": 1, "gy": -2,
+      "description": "Glowing Moon Stones and ancient Helix and Dome Fossils lie deep within these echoing caverns. Team Rocket Grunts prowl the tunnels hunting Clefairy.",
+      "exits": { "w": { "to": "pewter_city", "label": "Pewter City" }, "e": { "to": "cerulean_city", "label": "Cerulean City" } },
+      "wild": [41, 35, 46, 74, 138, 140], "wild_lv": [10, 14], "services": [],
+      "boss": { "kind": "rocket", "trainerName": "Team Rocket Grunt (Mt. Moon)", "flag": "cleared_mt_moon_rocket", "money": 1100, "team": [[19, 12], [41, 13], [23, 14]] }
+    },
+    "cerulean_city": {
+      "room_id": "cerulean_city", "name": "Cerulean City", "region": "Kanto", "gx": 2, "gy": -2,
+      "description": "A sparkling waterside city famous for Misty's Water-type Gym, Nugget Bridge to the north, and the ominous Cerulean Cave sealed off to League Champions.",
+      "exits": {
+        "w": { "to": "mt_moon", "label": "Mt. Moon Caverns" },
+        "s": { "to": "saffron_city", "label": "Route 5 -> Saffron City" },
+        "e": { "to": "power_plant", "label": "Route 9 -> Rock Tunnel & Power Plant" },
+        "n": { "to": "cerulean_cave", "label": "Cerulean Cave", "requires": { "flags": ["kanto_champion"] } }
+      },
+      "wild": [43, 63, 69, 54, 98, 118, 120], "wild_lv": [13, 18], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Misty", "badge": "Cascade Badge", "flag": "beat_misty", "money": 2100, "team": [[120, 18], [121, 21]] }
+    },
+    "cerulean_cave": {
+      "room_id": "cerulean_cave", "name": "Cerulean Cave (Unknown Dungeon)", "region": "Kanto", "gx": 2, "gy": -3,
+      "description": "Crystalline caverns pulsing with overwhelming psychic pressure. Only Kanto League Champions are permitted inside—Mewtwo and Mew resonate in the deepest chamber!",
+      "exits": { "s": { "to": "cerulean_city", "label": "Cerulean City" } },
+      "wild": [150, 151, 132, 112, 65, 149, 113, 142], "wild_lv": [55, 70], "services": []
+    },
+    "power_plant": {
+      "room_id": "power_plant", "name": "Kanto Power Plant & Rock Tunnel", "region": "Kanto", "gx": 3, "gy": -2,
+      "description": "Crackling turbines echo beside the dark passage of Rock Tunnel. Electric-type Pokémon swarm the generators—and the legendary Zapdos perches atop the main reactor!",
+      "exits": { "w": { "to": "cerulean_city", "label": "Cerulean City" }, "s": { "to": "lavender_town", "label": "Lavender Town" } },
+      "wild": [25, 81, 82, 100, 101, 125, 145, 66, 95], "wild_lv": [22, 45], "services": []
+    },
+    "lavender_town": {
+      "room_id": "lavender_town", "name": "Lavender Town & Pokémon Tower", "region": "Kanto", "gx": 3, "gy": -1,
+      "description": "A solemn, misty town beneath the soaring spire of Pokémon Tower, where Gastly, Haunter, and Cubone haunt the upper floors.",
+      "exits": { "n": { "to": "power_plant", "label": "Kanto Power Plant & Rock Tunnel" }, "w": { "to": "saffron_city", "label": "Saffron City" }, "s": { "to": "fuchsia_city", "label": "Silence Bridge -> Fuchsia City" } },
+      "wild": [92, 93, 104, 105, 58, 37, 143], "wild_lv": [20, 28], "services": ["heal", "shop"]
+    },
+    "saffron_city": {
+      "room_id": "saffron_city", "name": "Saffron City & Silph Co.", "region": "Kanto", "gx": 2, "gy": -1,
+      "description": "Kanto's bustling metropolis! Silph Co. towers at city center—Team Rocket has seized the building, Sabrina's Psychic Gym gleams nearby, and the Magnet Train station links straight to Goldenrod City in Johto once you conquer Kanto!",
+      "exits": {
+        "n": { "to": "cerulean_city", "label": "Cerulean City" },
+        "e": { "to": "lavender_town", "label": "Lavender Town" },
+        "w": { "to": "celadon_city", "label": "Celadon City" },
+        "s": { "to": "vermilion_city", "label": "Vermilion City" },
+        "enter": { "to": "new_bark_town", "label": "Magnet Train -> Johto (New Bark Town)", "requires": { "flags": ["kanto_champion"] } }
+      },
+      "wild": [52, 63, 64, 106, 107, 122, 131, 137], "wild_lv": [24, 34], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Sabrina", "badge": "Marsh Badge", "flag": "beat_sabrina", "money": 3800, "team": [[64, 38], [122, 37], [49, 38], [65, 43]] }
+    },
+    "celadon_city": {
+      "room_id": "celadon_city", "name": "Celadon City", "region": "Kanto", "gx": 1, "gy": -1,
+      "description": "The City of Rainbow Dreams—home to the massive Celadon Department Store, Erika's Grass-type Gym, and Team Rocket's hidden Game Corner Hideout.",
+      "exits": { "e": { "to": "saffron_city", "label": "Saffron City" }, "s": { "to": "fuchsia_city", "label": "Cycling Road -> Fuchsia City" } },
+      "wild": [37, 58, 133, 134, 135, 136, 43, 69, 109, 123, 127], "wild_lv": [22, 30], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Erika", "badge": "Rainbow Badge", "flag": "beat_erika", "money": 2900, "team": [[71, 29], [114, 24], [45, 29]] }
+    },
+    "vermilion_city": {
+      "room_id": "vermilion_city", "name": "Vermilion City & S.S. Anne Harbor", "region": "Kanto", "gx": 2, "gy": 0,
+      "description": "Salt air blows across the harbor where the luxury liner S.S. Anne docks. Lt. Surge's Electric Gym crackles near the waterfront, and Diglett's Cave opens to the east.",
+      "exits": { "n": { "to": "saffron_city", "label": "Saffron City" }, "s": { "to": "fuchsia_city", "label": "Route 11 -> Fuchsia City" } },
+      "wild": [50, 51, 96, 83, 90, 116, 129, 72], "wild_lv": [18, 25], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Lt. Surge", "badge": "Thunder Badge", "flag": "beat_surge", "money": 2500, "team": [[100, 21], [25, 18], [26, 24]] }
+    },
+    "fuchsia_city": {
+      "room_id": "fuchsia_city", "name": "Fuchsia City & Safari Zone", "region": "Kanto", "gx": 2, "gy": 1,
+      "description": "Historic ninja town bordering the famous Safari Zone—home to rare Kangaskhan, Tauros, Chansey, Scyther, Pinsir, and Dratini—plus Koga's Poison Gym.",
+      "exits": {
+        "n": { "to": "vermilion_city", "label": "Vermilion City" },
+        "w": { "to": "seafoam_islands", "label": "Sea Route 19 -> Seafoam Islands" },
+        "e": { "to": "lavender_town", "label": "Silence Bridge -> Lavender Town" }
+      },
+      "wild": [102, 111, 113, 115, 123, 127, 128, 147, 84, 48, 108], "wild_lv": [26, 36], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Koga", "badge": "Soul Badge", "flag": "beat_koga", "money": 3600, "team": [[109, 37], [89, 39], [109, 37], [110, 43]] }
+    },
+    "seafoam_islands": {
+      "room_id": "seafoam_islands", "name": "Seafoam Islands", "region": "Kanto", "gx": 1, "gy": 1,
+      "description": "Twin frost-rimmed sea caverns where freezing currents swirl beneath glacial chambers—the sanctuary of the legendary Articuno!",
+      "exits": { "e": { "to": "fuchsia_city", "label": "Fuchsia City" }, "s": { "to": "cinnabar_island", "label": "Cinnabar Island" } },
+      "wild": [86, 87, 79, 80, 90, 91, 54, 55, 124, 144], "wild_lv": [32, 50], "services": []
+    },
+    "cinnabar_island": {
+      "room_id": "cinnabar_island", "name": "Cinnabar Island & Pokémon Mansion", "region": "Kanto", "gx": 0, "gy": 3,
+      "description": "A volcanic island housing the ruined Pokémon Mansion (where Mewtwo's logs remain), the Fossil Lab, and Blaine's fiery Gym.",
+      "exits": { "n": { "to": "pallet_town", "label": "Sea Route 21 -> Pallet Town" }, "e": { "to": "seafoam_islands", "label": "Seafoam Islands" } },
+      "wild": [58, 59, 77, 78, 88, 89, 109, 110, 126, 138, 140, 142], "wild_lv": [34, 44], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Blaine", "badge": "Volcano Badge", "flag": "beat_blaine", "money": 4200, "team": [[58, 42], [77, 40], [78, 42], [59, 47]] }
+    },
+    "victory_road": {
+      "room_id": "victory_road", "name": "Victory Road", "region": "Kanto", "gx": -1, "gy": 0,
+      "description": "The final gauntlet before Indigo Plateau! Powerful Rock, Ground, and Fighting Pokémon prowl the ridge, and the legendary Moltres blazes in the upper caldera.",
+      "exits": {
+        "e": { "to": "viridian_city", "label": "Viridian City" },
+        "n": { "to": "indigo_plateau", "label": "Indigo Plateau (Pokémon League)" },
+        "w": { "to": "mt_silver", "label": "Mt. Silver Summit", "requires": { "min_badges": 16 } }
+      },
+      "wild": [67, 75, 95, 105, 111, 112, 42, 146, 57], "wild_lv": [42, 52], "services": []
+    },
+    "indigo_plateau": {
+      "room_id": "indigo_plateau", "name": "Indigo Plateau — Pokémon League", "region": "Kanto", "gx": -1, "gy": -1,
+      "description": "The grand summit of the Kanto Pokémon League! Defeat Champion Blue and the Elite Four here to enter the Hall of Fame, unlock Cerulean Cave, and open the Magnet Train to Johto!",
+      "exits": {
+        "s": { "to": "victory_road", "label": "Victory Road" },
+        "e": { "to": "new_bark_town", "label": "Tohjo Falls -> Johto (New Bark Town)", "requires": { "flags": ["kanto_champion"] } }
+      },
+      "wild": [], "wild_lv": [50, 60], "services": ["heal", "shop"],
+      "boss": { "kind": "league", "trainerName": "Champion Blue (Indigo League)", "flag": "kanto_champion", "money": 9500, "team": [[18, 56], [65, 57], [112, 58], [59, 59], [130, 60], [6, 63]] }
+    },
+
+    "new_bark_town": {
+      "room_id": "new_bark_town", "name": "New Bark Town (Prof. Elm's Lab)", "region": "Johto", "gx": 0, "gy": 6,
+      "description": "The Town Where Winds of a New Beginning Blow! Professor Elm greets Kanto Champions at his lab with Johto starters Chikorita, Cyndaquil, and Totodile—and warns that Team Rocket is stirring again in Johto.",
+      "exits": {
+        "w": { "to": "cherrygrove_city", "label": "Route 29 -> Cherrygrove City" },
+        "n": { "to": "saffron_city", "label": "Magnet Train -> Kanto (Saffron City)" }
+      },
+      "wild": [161, 163, 165, 167, 187, 172, 173, 174], "wild_lv": [12, 18], "services": ["heal", "starter_johto"],
+      "npc": { "name": "Professor Elm", "role": "Johto Researcher", "text": "Professor Elm adjusts his glasses. \"A Kanto Champion in New Bark Town! Type 'choose chikorita', 'choose cyndaquil', or 'choose totodile' to take a Johto partner, then head west toward Violet City for your 8 Johto Badges!\"" }
+    },
+    "cherrygrove_city": {
+      "room_id": "cherrygrove_city", "name": "Cherrygrove City & Route 30", "region": "Johto", "gx": -1, "gy": 6,
+      "description": "A fragrant seaside town lined with cherry blossoms. Mr. Pokémon's house lies north along Route 30, where Rival Silver was spotted fleeing.",
+      "exits": { "e": { "to": "new_bark_town", "label": "New Bark Town" }, "n": { "to": "violet_city", "label": "Violet City" } },
+      "wild": [161, 162, 163, 165, 167, 175, 183, 194, 187], "wild_lv": [14, 20], "services": ["heal", "shop"]
+    },
+    "violet_city": {
+      "room_id": "violet_city", "name": "Violet City & Sprout Tower", "region": "Johto", "gx": -1, "gy": 5,
+      "description": "An ancient city of swaying wooden pagodas. Sprout Tower rises to the north, the mysterious Ruins of Alph lie west, and Falkner's Flying-type Gym overlooks the square.",
+      "exits": {
+        "s": { "to": "cherrygrove_city", "label": "Cherrygrove City" },
+        "w": { "to": "ruins_of_alph", "label": "Ruins of Alph" },
+        "n": { "to": "azalea_town", "label": "Union Cave -> Azalea Town" }
+      },
+      "wild": [163, 164, 179, 194, 195, 185, 177, 178], "wild_lv": [18, 24], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Falkner", "badge": "Zephyr Badge", "flag": "beat_falkner", "money": 2800, "team": [[163, 28], [164, 31], [18, 34]] }
+    },
+    "ruins_of_alph": {
+      "room_id": "ruins_of_alph", "name": "Ruins of Alph", "region": "Johto", "gx": -2, "gy": 5,
+      "description": "Ancient stone chambers carved with shifting glyphs. Mysterious Unown float through the torchlit halls, accompanied by Natu and Smeargle outside.",
+      "exits": { "e": { "to": "violet_city", "label": "Violet City" } },
+      "wild": [201, 177, 235, 194, 206, 202], "wild_lv": [20, 28], "services": []
+    },
+    "azalea_town": {
+      "room_id": "azalea_town", "name": "Azalea Town & Slowpoke Well", "region": "Johto", "gx": -1, "gy": 4,
+      "description": "A tranquil charcoal-making town where Kurt crafts Apricorn Balls, Bugsy leads the Bug-type Gym, and Team Rocket lurks inside Slowpoke Well.",
+      "exits": { "s": { "to": "violet_city", "label": "Violet City" }, "w": { "to": "ilex_forest", "label": "Ilex Forest" } },
+      "wild": [79, 199, 165, 167, 193, 204, 214, 190], "wild_lv": [24, 32], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Bugsy", "badge": "Hive Badge", "flag": "beat_bugsy", "money": 3200, "team": [[168, 32], [205, 34], [212, 37]] }
+    },
+    "ilex_forest": {
+      "room_id": "ilex_forest", "name": "Ilex Forest & Celebi Shrine", "region": "Johto", "gx": -2, "gy": 4,
+      "description": "A dense, timeless cedar forest shrouded in emerald mist. At its center stands a moss-covered wooden shrine where the Mythical Voice of the Forest—Celebi—appears!",
+      "exits": { "e": { "to": "azalea_town", "label": "Azalea Town" }, "n": { "to": "goldenrod_city", "label": "Goldenrod City" } },
+      "wild": [251, 191, 192, 182, 186, 198, 200, 175, 176], "wild_lv": [28, 45], "services": []
+    },
+    "goldenrod_city": {
+      "room_id": "goldenrod_city", "name": "Goldenrod City & Radio Tower", "region": "Johto", "gx": -2, "gy": 3,
+      "description": "Johto's gleaming metropolis! Home to the Goldenrod Department Store, the Radio Tower (targeted by Team Rocket), and Whitney's infamous Normal-type Gym.",
+      "exits": { "s": { "to": "ilex_forest", "label": "Ilex Forest" }, "n": { "to": "ecruteak_city", "label": "National Park -> Ecruteak City" } },
+      "wild": [209, 210, 241, 233, 196, 197, 238, 239, 240, 236, 237], "wild_lv": [30, 38], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Whitney", "badge": "Plain Badge", "flag": "beat_whitney", "money": 3600, "team": [[36, 36], [210, 38], [241, 41]] }
+    },
+    "ecruteak_city": {
+      "room_id": "ecruteak_city", "name": "Ecruteak City, Burned Tower & Tin Tower", "region": "Johto", "gx": -1, "gy": 3,
+      "description": "A historic city of autumn leaves and ancient legends. The Legendary Beasts Raikou, Entei, and Suicune awaken from Burned Tower, Ho-Oh roosts atop Tin Tower, and Morty leads the Ghost Gym!",
+      "exits": {
+        "s": { "to": "goldenrod_city", "label": "Goldenrod City" },
+        "w": { "to": "olivine_city", "label": "Olivine City" },
+        "e": { "to": "mahogany_town", "label": "Mahogany Town" }
+      },
+      "wild": [200, 243, 244, 245, 250, 234, 203, 94], "wild_lv": [36, 55], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Morty", "badge": "Fog Badge", "flag": "beat_morty", "money": 4000, "team": [[200, 40], [93, 41], [94, 45]] }
+    },
+    "olivine_city": {
+      "room_id": "olivine_city", "name": "Olivine City & Glitter Lighthouse", "region": "Johto", "gx": -2, "gy": 2,
+      "description": "A windswept coastal port anchored by the tall Glitter Lighthouse. Steel-type Gym Leader Jasmine watches over Ampharos, while the sea route west leads to Cianwood and the Whirl Islands.",
+      "exits": { "e": { "to": "ecruteak_city", "label": "Ecruteak City" }, "w": { "to": "cianwood_city", "label": "Whirl Islands -> Cianwood City" } },
+      "wild": [170, 171, 180, 181, 211, 222, 223, 224, 226, 208], "wild_lv": [36, 44], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Jasmine", "badge": "Mineral Badge", "flag": "beat_jasmine", "money": 4500, "team": [[82, 44], [227, 45], [208, 49]] }
+    },
+    "cianwood_city": {
+      "room_id": "cianwood_city", "name": "Cianwood City & Whirl Islands", "region": "Johto", "gx": -3, "gy": 2,
+      "description": "Waves crash against rocky sea cliffs beside the treacherous Whirl Islands—the abyssal roost of the Guardian of the Seas, Lugia! Chuck's Fighting Gym echoes along the shore.",
+      "exits": { "e": { "to": "olivine_city", "label": "Olivine City" } },
+      "wild": [249, 213, 222, 226, 211, 184, 230, 195], "wild_lv": [40, 58], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Chuck", "badge": "Storm Badge", "flag": "beat_chuck", "money": 4300, "team": [[237, 42], [214, 44], [62, 47]] }
+    },
+    "mahogany_town": {
+      "room_id": "mahogany_town", "name": "Mahogany Town & Lake of Rage", "region": "Johto", "gx": 0, "gy": 3,
+      "description": "A quiet ninja village hiding Team Rocket's secret radio signal beneath a souvenir shop—while north at the Lake of Rage, a furious Shiny Red Gyarados thrashes the water! Pryce leads the Ice Gym.",
+      "exits": { "w": { "to": "ecruteak_city", "label": "Ecruteak City" }, "e": { "to": "blackthorn_city", "label": "Ice Path -> Blackthorn City" } },
+      "wild": [130, 220, 221, 215, 225, 218, 219, 228, 229, 216, 217], "wild_lv": [42, 52], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Pryce", "badge": "Glacier Badge", "flag": "beat_pryce", "money": 4800, "team": [[215, 46], [87, 48], [221, 52]] }
+    },
+    "blackthorn_city": {
+      "room_id": "blackthorn_city", "name": "Blackthorn City & Dragon's Den", "region": "Johto", "gx": 1, "gy": 3,
+      "description": "A rugged mountain citadel carved into the cliffs above Dragon's Den. Clair guards the 16th and final Gym Badge—earners gain permission to challenge Mt. Silver from Victory Road!",
+      "exits": {
+        "w": { "to": "mahogany_town", "label": "Ice Path -> Mahogany Town" },
+        "n": { "to": "mt_silver", "label": "Mt. Silver Summit", "requires": { "min_badges": 16 } }
+      },
+      "wild": [207, 227, 230, 231, 232, 246, 247, 248, 148, 149, 242, 169], "wild_lv": [48, 58], "services": ["heal", "shop"],
+      "boss": { "kind": "gym", "trainerName": "Gym Leader Clair", "badge": "Rising Badge", "flag": "beat_clair", "money": 5500, "team": [[148, 50], [230, 54], [248, 55], [149, 57]] }
+    },
+    "mt_silver": {
+      "room_id": "mt_silver", "name": "Mt. Silver Summit", "region": "Johto", "gx": -1, "gy": 2,
+      "description": "Blinding snow swirls across the highest peak between Kanto and Johto. Standing silently at the cliff's edge—waiting for a trainer with all 16 Badges—is the living legend, Pokémon Trainer Red.",
+      "exits": { "e": { "to": "victory_road", "label": "Victory Road (Kanto)" }, "s": { "to": "blackthorn_city", "label": "Blackthorn City (Johto)" } },
+      "wild": [248, 217, 232, 229, 212, 208, 149, 215], "wild_lv": [60, 72], "services": ["heal"],
+      "boss": { "kind": "red", "trainerName": "Pokémon Trainer Red (Mt. Silver)", "flag": "defeated_red", "money": 20000, "team": [[25, 81], [196, 73], [143, 75], [3, 77], [6, 77], [9, 77]] }
+    }
+  }
+}

@@ -724,43 +724,36 @@ export const STARTING_BLUEPRINTS: Record<GenreId, StartingBlueprint> = {
     ],
   },
 
-  noir_mystery: {
-    regionName: 'Rainy Row',
+  pokemon_mud: {
+    regionName: 'Kanto & Johto',
     storyArc: {
       act: 1,
-      premise: 'Rain beats against your second-floor office window late on a Tuesday night. A woman in a soaked coat just knocked on your frosted glass door with a missing-person photo and fifty bucks.',
-      mainAntagonist: 'A corrupt precinct captain covering for a local nightclub owner',
-      currentGoal: 'Hear your client’s story and decide whether to take the case.',
-      openThreads: ['Why did the police refuse to file a missing-person report?'],
+      premise: 'Your journey begins in Pallet Town! Choose your starter at Professor Oak’s Lab, earn all 8 Kanto Badges, stop Team Rocket, conquer Indigo Plateau, cross into Johto for 8 more Badges, and face Red atop Mt. Silver.',
+      mainAntagonist: 'Team Rocket (Giovanni & Johto Executives) and Rival Blue',
+      currentGoal: 'Visit Professor Oak’s Lab in Pallet Town to receive your first Pokémon.',
+      openThreads: ['Collect all 16 Badges across Kanto & Johto and complete the 251-species Pokédex.'],
     },
     hub: {
-      name: 'Your P.I. Office',
-      locationType: 'Detective Office',
-      description: 'A cramped second-floor room with a squeaky ceiling fan, a battered oak desk, and neon blinking red through the venetian blinds.',
-      secret: 'Your bottom drawer holds an old precinct phone directory.',
-      tags: ['hub', 'rest', 'clues'],
+      name: 'Pallet Town',
+      locationType: 'Starter Town',
+      description: 'A quiet, sunlit hometown nestled by the sea. Professor Oak’s Research Lab stands to the east, and Route 1’s tall grass stretches north toward Viridian City.',
+      secret: 'Professor Oak holds Bulbasaur, Charmander, and Squirtle ready for new trainers.',
+      tags: ['hub', 'rest', 'pokemon'],
     },
     neighbors: [
-      { name: 'The Blue Note Lounge', locationType: 'Jazz Club', description: 'A smoky basement club north on 4th Street where the missing man was last seen.', dx: 0, dy: -26, danger: 2, state: 'discovered', tags: ['social', 'rumors'], secret: 'The bartender keeps an unclaimed brass key behind the register.' },
-      { name: 'City Morgue', locationType: 'Morgue', description: 'Quiet brick basement east downtown where your old friend Arthur works the night shift.', dx: 28, dy: 0, danger: 1, state: 'discovered', tags: ['clues', 'lore'], secret: 'An unidentified John Doe came in from the docks last night.' },
-      { name: '4th Street Warehouse', locationType: 'Warehouse', description: 'A dark brick freight depot west by the river.', dx: -28, dy: 0, danger: 3, state: 'rumored', tags: ['combat', 'secret'], secret: 'A black sedan with a dented fender is parked inside.' },
+      { name: 'Professor Oak’s Lab', locationType: 'Research Lab', description: 'Bookshelves, Pokédex consoles, and three Poké Balls resting on the center table.', dx: 24, dy: 0, danger: 1, state: 'discovered', tags: ['starter', 'npc'], secret: 'Contains Bulbasaur, Charmander, and Squirtle.' },
+      { name: 'Route 1', locationType: 'Tall Grass Route', description: 'A breezy dirt trail winding north between Pallet Town and Viridian City, rustling with wild Pidgey and Rattata.', dx: 0, dy: -24, danger: 1, state: 'discovered', tags: ['wild'], secret: 'Wild Pidgey and Rattata dart through the tall grass.' },
     ],
     npcs: [
-      { name: 'Nora', role: 'Client', personality: 'Composed on the outside, terrified underneath.', appearance: 'Soaked wool coat, creased photograph in hand.', disposition: 10, memory: 'Knocked on your office door at midnight.' },
-      { name: 'Arthur', role: 'Night Coroner', personality: 'Dry, honest, hates dirty cops.', appearance: 'Spectacles, rumpled collar.', disposition: 10, memory: 'Old friend from your precinct days.' },
+      { name: 'Professor Oak', role: 'Pokémon Researcher', personality: 'Warm, encyclopedic, eager to see new trainers fill the Pokédex.', appearance: 'White lab coat, kind eyes, Pokédex in hand.', disposition: 20, memory: 'Invited you to choose your starter Pokémon.' },
     ],
     quest: {
-      title: 'The Midnight Client',
-      description: 'Nora’s brother vanished after leaving The Blue Note Lounge last night, and the precinct told her to stop asking questions.',
-      objectives: ['Question Nora in your office', 'Check The Blue Note Lounge to the North'],
+      title: 'Journey Across Kanto & Johto',
+      description: 'Choose your starter at Professor Oak’s Lab and challenge all 16 Gyms across Kanto and Johto.',
+      objectives: ['Choose a starter at Professor Oak’s Lab', 'Earn all 8 Kanto Badges & conquer Indigo Plateau', 'Cross into Johto, earn 8 Johto Badges, and defeat Red at Mt. Silver'],
     },
-    openingNarrative: 'Rain streaks the frosted glass of your office door at half past eleven. Your coffee went cold an hour ago and the neon sign across the street buzzes in the dark.\n\nA quiet knock breaks the silence outside your door.',
-    openingSuggestions: [
-      'Call out for them to come in',
-      'Get up and open the door yourself',
-      'Look through the frosted glass first',
-      'Check your desk drawer before answering',
-    ],
+    openingNarrative: 'Morning sunlight warms the quiet lanes of Pallet Town. Professor Oak’s Lab stands to the east, and Route 1 stretches north toward Viridian City.',
+    openingSuggestions: ['(E) Professor Oak’s Lab', 'look', 'quests'],
   },
 
   custom: {

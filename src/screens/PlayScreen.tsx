@@ -19,6 +19,13 @@ import { CYBERMUD_START_VNUM, CYBERMUD_TOTAL_ROOMS, getCyberMudRoom } from '../e
 import { DBZ_MUD_START_VNUM, DBZ_MUD_TOTAL_ROOMS, getMudRoom } from '../engine/dbzMudWorld';
 import { getLuminariRoom, LUMINARI_START_VNUM, LUMINARI_TOTAL_ROOMS } from '../engine/luminariMudWorld';
 import {
+  createInitialPokemonState,
+  getPokemonRoom,
+  getResolvedPokemonExits,
+  POKEMON_TOTAL_ROOMS,
+  POKEMON_TOTAL_SPECIES,
+} from '../engine/pokemonMudEngine';
+import {
   createInitialZoidsPlayerState,
   getResolvedZoidsExits,
   getZoidsChassis,
@@ -127,6 +134,11 @@ export function PlayScreen({
     campaign.genreId === 'cyberpunk'
       ? getCyberMudRoom(campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM)
       : null;
+  const pokeState =
+    campaign.genreId === 'pokemon_mud'
+      ? campaign.pokemonState ?? createInitialPokemonState()
+      : null;
+  const pokeRoom = pokeState ? getPokemonRoom(pokeState.current_room_id) : null;
   const activeMudMeta = dbzMudRoom
     ? {
         name: dbzMudRoom.name,
@@ -189,7 +201,24 @@ export function PlayScreen({
                 isSpecial: Boolean(e.isTransit),
               })),
             }
-          : null;
+          : pokeState && pokeRoom
+            ? {
+                name: pokeRoom.name,
+                area: pokeRoom.region,
+                vnum: `${pokeState.badges.length}/16 Badges`,
+                visitedCount: pokeState.visited_rooms.length,
+                totalRooms: POKEMON_TOTAL_ROOMS,
+                exits: pokeState.active_battle
+                  ? []
+                  : getResolvedPokemonExits(pokeState).map((e) => ({
+                      dir: e.dir,
+                      toVnum: e.toRoomId,
+                      toName: e.locked ? `${e.label} [LOCKED]` : e.label,
+                      keyword: undefined,
+                      isSpecial: e.locked,
+                    })),
+              }
+            : null;
   const connectedExits = currentLoc.connectedIds
     .map((id) => campaign.locations.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l));
@@ -590,6 +619,104 @@ export function PlayScreen({
                     <Text style={[styles.modBtnText, { color: theme.danger }]}>Fight!</Text>
                   </Pressable>
                 ) : null}
+              </View>
+            )}
+          </View>
+        )}
+
+        {campaign.genreId === 'pokemon_mud' && pokeState && pokeRoom && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
+                {pokeState.region.toUpperCase()} · BADGES {pokeState.badges.length}/16 · DEX {pokeState.pokedex_caught.length}/{POKEMON_TOTAL_SPECIES}
+              </Text>
+              <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                {pokeState.party[0]
+                  ? `${pokeState.party[0].name} Lv.${pokeState.party[0].level} (${pokeState.party[0].hp}/${pokeState.party[0].maxHp})`
+                  : 'No Starter Yet'}
+              </Text>
+            </View>
+            {pokeState.active_battle ? (
+              <View style={{ gap: 6, marginTop: 6 }}>
+                <Text style={{ color: theme.danger, fontSize: 11, fontWeight: '900' }}>
+                  VS {pokeState.active_battle.enemyTeam[pokeState.active_battle.enemyIndex].name} Lv.{pokeState.active_battle.enemyTeam[pokeState.active_battle.enemyIndex].level} · HP {pokeState.active_battle.enemyTeam[pokeState.active_battle.enemyIndex].hp}/{pokeState.active_battle.enemyTeam[pokeState.active_battle.enemyIndex].maxHp}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {(pokeState.party[pokeState.active_battle.activePartyIndex]?.moves ?? []).map((mv, idx) => (
+                    <Pressable
+                      key={idx}
+                      disabled={busy}
+                      onPress={() => submit(`attack ${mv.name}`)}
+                      style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                    >
+                      <Text style={[styles.modBtnText, { color: theme.accent }]}>
+                        {mv.name} ({mv.type})
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {pokeState.active_battle.kind === 'wild' && (
+                    <Pressable
+                      disabled={busy}
+                      onPress={() => submit('catch')}
+                      style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.secondary }]}
+                    >
+                      <Text style={[styles.modBtnText, { color: theme.secondary }]}>Catch</Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('potion')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.success }]}>Potion</Text>
+                  </Pressable>
+                </ScrollView>
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+                {pokeRoom.wild.length > 0 && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('search')}
+                    style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.accent }]}>Tall Grass</Text>
+                  </Pressable>
+                )}
+                {pokeRoom.boss && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('challenge')}
+                    style={[styles.modBtn, { backgroundColor: `${theme.danger}25`, borderColor: theme.danger }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.danger }]}>Gym / Boss</Text>
+                  </Pressable>
+                )}
+                {pokeRoom.services.includes('heal') && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('heal')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.success }]}>Heal</Text>
+                  </Pressable>
+                )}
+                {pokeRoom.services.includes('shop') && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('shop')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.secondary }]}>Mart</Text>
+                  </Pressable>
+                )}
+                <Pressable
+                  disabled={busy}
+                  onPress={() => submit('party')}
+                  style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.text }]}>Party</Text>
+                </Pressable>
               </View>
             )}
           </View>
