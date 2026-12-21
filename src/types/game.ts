@@ -511,6 +511,8 @@ export interface CyberpunkRedState {
   maxArmorSp: number;
   reputation: number; // 0..10 Night City Street Rep
   cyberwareInstalled: string[];
+  currentVnum?: number; // Exact 1-for-1 FLWFTW/cyberMUD room VNUM (starts at #1 Gravbus Station)
+  visitedVnums?: number[]; // Explored cyberMUD room VNUMs
 }
 
 export interface SuperheroMnMState {

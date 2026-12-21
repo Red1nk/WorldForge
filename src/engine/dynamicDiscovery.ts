@@ -16,6 +16,12 @@ import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getClassById, getRaceById, getSubraceById } from './characterCatalog';
 import { getXpToNextLevel } from './progression';
 import {
+  CYBERMUD_START_VNUM,
+  formatExactCyberMudRoom,
+  getCyberMudRoom,
+  getCyberMudSuggestions,
+} from './cyberMudWorld';
+import {
   DBZ_MUD_START_VNUM,
   formatExactMudRoom,
   getMudRoom,
@@ -299,7 +305,7 @@ export function seedInitialCampaign(params: {
   // Pick a randomized safe starting location from the world (except dbz_mud, dark_fantasy & zoids, which start 1-for-1 at their exact MUD start rooms)
   const safeStarts = locations.filter((l) => l.danger <= 2 && l.state !== 'rumored');
   const chosenStart =
-    genre.id === 'dbz_mud' || genre.id === 'dark_fantasy' || genre.id === 'zoids'
+    genre.id === 'dbz_mud' || genre.id === 'dark_fantasy' || genre.id === 'zoids' || genre.id === 'cyberpunk'
       ? startLoc
       : safeStarts.length > 0
         ? pickRandom(safeStarts)
@@ -311,6 +317,7 @@ export function seedInitialCampaign(params: {
   const startLumRoom = genre.id === 'dark_fantasy' ? getLuminariRoom(LUMINARI_START_VNUM) : null;
   const startZoidsState = genre.id === 'zoids' ? createInitialZoidsPlayerState(character.archetypeId) : null;
   const startZoidsRoom = startZoidsState ? getZoidsRoom(startZoidsState.current_room_id) : null;
+  const startCyberRoom = genre.id === 'cyberpunk' ? getCyberMudRoom(CYBERMUD_START_VNUM) : null;
   if (startMudRoom) {
     chosenStart.name = startMudRoom.name;
     chosenStart.region = startMudRoom.area;
@@ -323,6 +330,10 @@ export function seedInitialCampaign(params: {
     chosenStart.name = startZoidsRoom.name;
     chosenStart.region = startZoidsRoom.zone;
     chosenStart.description = startZoidsRoom.description;
+  } else if (startCyberRoom) {
+    chosenStart.name = startCyberRoom.name;
+    chosenStart.region = startCyberRoom.area;
+    chosenStart.description = startCyberRoom.desc;
   }
 
   // Seed factions
@@ -387,7 +398,9 @@ export function seedInitialCampaign(params: {
       ? formatExactLuminariRoom(startLumRoom)
       : startZoidsState
         ? formatZoidsRoom(startZoidsState)
-        : chosenStart.id === startLoc.id
+        : startCyberRoom
+          ? formatExactCyberMudRoom(startCyberRoom)
+          : chosenStart.id === startLoc.id
       ? genre.id === 'custom' && customGenreConfig?.worldPremise
         ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
         : bp.openingNarrative
@@ -437,7 +450,9 @@ export function seedInitialCampaign(params: {
             ? getLuminariSuggestions(startLumRoom)
             : startZoidsState
               ? getZoidsSuggestions(startZoidsState)
-              : [...bp.openingSuggestions],
+              : startCyberRoom
+                ? getCyberMudSuggestions(startCyberRoom)
+                : [...bp.openingSuggestions],
         timestamp: now,
       },
     ],

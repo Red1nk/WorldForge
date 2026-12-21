@@ -4,6 +4,12 @@ import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, GenrePack } from '../types/game';
 import {
+  buildCyberMudLocalGrid,
+  CYBERMUD_START_VNUM,
+  CYBERMUD_TOTAL_ROOMS,
+  getCyberMudRoom,
+} from '../engine/cyberMudWorld';
+import {
   buildMudLocalGrid,
   DBZ_MUD_START_VNUM,
   DBZ_MUD_TOTAL_ROOMS,
@@ -38,7 +44,9 @@ export function MapScreen({
   const [selectedMudVnum, setSelectedMudVnum] = useState<number>(
     campaign.genreId === 'dark_fantasy'
       ? campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM
-      : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM
+      : campaign.genreId === 'cyberpunk'
+        ? campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM
+        : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM
   );
   const [selectedZoidsRoomId, setSelectedZoidsRoomId] = useState<string>(
     campaign.zoidsState?.mudState?.current_room_id ?? 'scrapwater_hangar'
@@ -174,25 +182,32 @@ export function MapScreen({
     );
   }
 
-  // 1-FOR-1 MUD ROOM MAP (Dragon Ball Saga MUD & LuminariMUD Fantasy)
-  if (campaign.genreId === 'dbz_mud' || campaign.genreId === 'dark_fantasy') {
+  // 1-FOR-1 MUD ROOM MAP (Dragon Ball Saga MUD, LuminariMUD Fantasy & cyberMUD)
+  if (campaign.genreId === 'dbz_mud' || campaign.genreId === 'dark_fantasy' || campaign.genreId === 'cyberpunk') {
     const isLum = campaign.genreId === 'dark_fantasy';
+    const isCyber = campaign.genreId === 'cyberpunk';
     const curVnum = isLum
       ? campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM
-      : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM;
+      : isCyber
+        ? campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM
+        : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM;
     const visitedList = isLum
       ? campaign.fantasyState?.visitedVnums ?? [curVnum]
-      : campaign.dbzState?.visitedVnums ?? [curVnum];
-    const totalRooms = isLum ? LUMINARI_TOTAL_ROOMS : DBZ_MUD_TOTAL_ROOMS;
+      : isCyber
+        ? campaign.cyberpunkState?.visitedVnums ?? [curVnum]
+        : campaign.dbzState?.visitedVnums ?? [curVnum];
+    const totalRooms = isLum ? LUMINARI_TOTAL_ROOMS : isCyber ? CYBERMUD_TOTAL_ROOMS : DBZ_MUD_TOTAL_ROOMS;
 
     const grid = isLum
       ? buildLuminariLocalGrid(curVnum, visitedList)
-      : buildMudLocalGrid(curVnum, visitedList);
+      : isCyber
+        ? buildCyberMudLocalGrid(curVnum, visitedList)
+        : buildMudLocalGrid(curVnum, visitedList);
     const nodeByVnum = new Map(grid.map((n) => [n.vnum, n]));
     const activeVnum = nodeByVnum.has(selectedMudVnum) ? selectedMudVnum : curVnum;
 
-    const curRoom = isLum ? getLuminariRoom(curVnum) : getMudRoom(curVnum);
-    const inspected = isLum ? getLuminariRoom(activeVnum) : getMudRoom(activeVnum);
+    const curRoom = isLum ? getLuminariRoom(curVnum) : isCyber ? getCyberMudRoom(curVnum) : getMudRoom(curVnum);
+    const inspected = isLum ? getLuminariRoom(activeVnum) : isCyber ? getCyberMudRoom(activeVnum) : getMudRoom(activeVnum);
     const directExit = curRoom.exits.find((e) => e.toVnum === inspected.vnum);
 
     const toSvg = (gx: number, gy: number) => ({
@@ -318,7 +333,7 @@ export function MapScreen({
                 <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '800' }}>PRESENT HERE:</Text>
                 {inspected.mobs.map((m) => (
                   <Text key={m.vnum} style={{ color: theme.text, fontSize: 12 }}>
-                    • {m.roomLine} ({'pl' in m ? `PL ${m.pl.toLocaleString()}` : `Lv.${m.level}`})
+                    • {m.roomLine} ({'pl' in m ? `PL ${m.pl.toLocaleString()}` : 'level' in m ? `Lv.${m.level}` : `HP ${m.hp}`})
                   </Text>
                 ))}
               </View>

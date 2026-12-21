@@ -14,6 +14,7 @@ import {
   ZoidsZiState,
 } from '../types/game';
 import { clamp, pickRandom, randInt } from '../utils/id';
+import { CYBERMUD_START_VNUM } from './cyberMudWorld';
 import { DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { LUMINARI_START_VNUM } from './luminariMudWorld';
 import { createInitialZoidsPlayerState } from './zoidsMudEngine';
@@ -237,6 +238,8 @@ export function seedGenreModuleState(campaign: CampaignState): void {
       cyberwareInstalled: isHeavyChrome
         ? ['Neural Link', 'Subdermal Armor', 'Kerenzikov']
         : ['Neural Link', 'Interface Plugs'],
+      currentVnum: CYBERMUD_START_VNUM,
+      visitedVnums: [CYBERMUD_START_VNUM],
     };
     campaign.cyberpunkState = cp;
   }

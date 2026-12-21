@@ -17,6 +17,7 @@ import {
   runSuperheroMnMOracle,
   runZoidsOracle,
 } from './genreModules';
+import { buildCyberMudPromptContext, CYBERMUD_START_VNUM } from './cyberMudWorld';
 import { buildDbzMudPromptContext, DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { buildLuminariPromptContext, LUMINARI_START_VNUM } from './luminariMudWorld';
 import { ZoidsFlavorPayload } from './zoidsMudEngine';
@@ -74,7 +75,9 @@ function buildSystemPrompt(
       ? `\n${buildDbzMudPromptContext(campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM, campaign.dbzState)}\n`
       : campaign.genreId === 'dark_fantasy'
         ? `\n${buildLuminariPromptContext(campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM, campaign.fantasyState)}\n`
-        : '';
+        : campaign.genreId === 'cyberpunk'
+          ? `\n${buildCyberMudPromptContext(campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM, campaign.cyberpunkState)}\n`
+          : '';
 
   return `${persona.systemDirective}
 
@@ -693,11 +696,12 @@ export async function generateDynamicOpening(params: {
   settings: AISettings;
 }): Promise<{ narrative: string; suggestedActions: string[]; newNpc?: TurnMutation['newNpcs'] } | null> {
   const { campaign, genre, settings } = params;
-  // DBZ MUD, LuminariMUD Fantasy & Deterministic Zoids MUD use exact 1-for-1 start rooms on Turn 1
+  // DBZ MUD, LuminariMUD Fantasy, Deterministic Zoids & cyberMUD use exact 1-for-1 start rooms on Turn 1
   if (
     campaign.genreId === 'dbz_mud' ||
     campaign.genreId === 'dark_fantasy' ||
     campaign.genreId === 'zoids' ||
+    campaign.genreId === 'cyberpunk' ||
     settings.provider === 'offline_oracle' ||
     settings.provider === 'on_device_gguf'
   ) {

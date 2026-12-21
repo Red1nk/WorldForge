@@ -17,6 +17,13 @@ import {
   updateRollingSummary,
 } from './dynamicDiscovery';
 import {
+  CYBERMUD_START_VNUM,
+  formatExactCyberMudRoom,
+  getCyberMudRoom,
+  getCyberMudSuggestions,
+  parseCyberMudDirectCommand,
+} from './cyberMudWorld';
+import {
   DBZ_MUD_START_VNUM,
   formatExactMudRoom,
   getMudRoom,
@@ -545,6 +552,83 @@ export async function processPlayerTurn(params: {
     if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
     next.updatedAt = Date.now();
     return { campaign: next };
+  }
+
+  // 1-FOR-1 CYBERMUD ENGINE (FLWFTW/cyberMUD): Instant deterministic room movement, look, exits, scan, get
+  if (next.genreId === 'cyberpunk' && next.cyberpunkState) {
+    const curVnum = next.cyberpunkState.currentVnum ?? CYBERMUD_START_VNUM;
+    const curCyberRoom = getCyberMudRoom(curVnum);
+    const cmd = parseCyberMudDirectCommand(playerAction, curCyberRoom);
+    if (cmd) {
+      let cyberText = '';
+      let targetRoom = curCyberRoom;
+      const cyberBadges: DiscoveryEventBadge[] = [];
+
+      if (cmd.type === 'move') {
+        targetRoom = getCyberMudRoom(cmd.exit.toVnum);
+        next.cyberpunkState.currentVnum = targetRoom.vnum;
+        const visited = next.cyberpunkState.visitedVnums ?? [curVnum];
+        if (!visited.includes(targetRoom.vnum)) {
+          visited.push(targetRoom.vnum);
+          cyberBadges.push({ type: 'location', label: `Explored: ${targetRoom.name} (#${targetRoom.vnum})` });
+        }
+        next.cyberpunkState.visitedVnums = visited;
+        currentLoc.name = targetRoom.name;
+        currentLoc.region = targetRoom.area;
+        currentLoc.description = targetRoom.desc;
+        cyberText = formatExactCyberMudRoom(targetRoom);
+      } else if (cmd.type === 'look') {
+        cyberText = formatExactCyberMudRoom(curCyberRoom);
+      } else if (cmd.type === 'exits') {
+        const lines = curCyberRoom.exits.map(
+          (e) => `• (${e.dir}) ${e.toName} [${e.toArea} · #${e.toVnum}]`
+        );
+        cyberText = `Obvious exits from ${curCyberRoom.name} (#${curCyberRoom.vnum}):\n\n${lines.join('\n') || 'None'}`;
+      } else if (cmd.type === 'scan') {
+        const hereMobs =
+          curCyberRoom.mobs.map((m) => `• ${m.name} (HP ${m.hp})`).join('\n') ||
+          '• No bio-signatures in this room.';
+        const adjMobs = curCyberRoom.exits
+          .filter((e) => !e.isTransit)
+          .flatMap((e) => {
+            const adj = getCyberMudRoom(e.toVnum);
+            return adj.mobs.slice(0, 2).map((m) => `• (${e.dir}) ${adj.name}: ${m.name} (HP ${m.hp})`);
+          })
+          .slice(0, 6);
+        cyberText = `Optic scan from ${curCyberRoom.name} (#${curCyberRoom.vnum}):\n\nHere:\n${hereMobs}${
+          adjMobs.length ? `\n\nAdjacent rooms:\n${adjMobs.join('\n')}` : ''
+        }`;
+      } else if (cmd.type === 'get') {
+        addItemToInventory(
+          next.character,
+          {
+            name: cmd.obj.name,
+            slot: 'accessory',
+            rarity: 'common',
+            description: `Picked up in ${curCyberRoom.name} (#${curCyberRoom.vnum}).`,
+            value: cmd.obj.cost || 50,
+            tags: ['cybermud'],
+          },
+          1
+        );
+        cyberBadges.push({ type: 'item', label: `Picked up: ${cmd.obj.name}` });
+        cyberText = `You pick up **${cmd.obj.name}** from ${curCyberRoom.name}.`;
+      }
+
+      next.chronicle.push({
+        id: makeId('chr'),
+        turn: next.turn,
+        day: next.day,
+        role: 'gm',
+        text: cyberText,
+        badges: cyberBadges.length ? cyberBadges : undefined,
+        suggestedActions: getCyberMudSuggestions(targetRoom),
+        timestamp: Date.now(),
+      });
+      if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
+      next.updatedAt = Date.now();
+      return { campaign: next };
+    }
   }
 
   // Only roll dice when the action is genuinely risky, contested, or uncertain (true tabletop DM pacing)

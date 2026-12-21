@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
 import { getDndTierName, getEffectiveDbzPowerLevel } from '../engine/genreModules';
+import { CYBERMUD_START_VNUM, CYBERMUD_TOTAL_ROOMS, getCyberMudRoom } from '../engine/cyberMudWorld';
 import { DBZ_MUD_START_VNUM, DBZ_MUD_TOTAL_ROOMS, getMudRoom } from '../engine/dbzMudWorld';
 import { getLuminariRoom, LUMINARI_START_VNUM, LUMINARI_TOTAL_ROOMS } from '../engine/luminariMudWorld';
 import {
@@ -122,6 +123,10 @@ export function PlayScreen({
       : null;
   const zoidsMudRoom = zoidsMudState ? getZoidsRoom(zoidsMudState.current_room_id) : null;
   const zoidsChassis = zoidsMudState ? getZoidsChassis(zoidsMudState.active_zoid_id) : null;
+  const cyberMudRoom =
+    campaign.genreId === 'cyberpunk'
+      ? getCyberMudRoom(campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM)
+      : null;
   const activeMudMeta = dbzMudRoom
     ? {
         name: dbzMudRoom.name,
@@ -169,7 +174,22 @@ export function PlayScreen({
                   isSpecial: e.locked,
                 })),
           }
-        : null;
+        : cyberMudRoom
+          ? {
+              name: cyberMudRoom.name,
+              area: cyberMudRoom.area,
+              vnum: `#${cyberMudRoom.vnum}`,
+              visitedCount: campaign.cyberpunkState?.visitedVnums?.length ?? 1,
+              totalRooms: CYBERMUD_TOTAL_ROOMS,
+              exits: cyberMudRoom.exits.map((e) => ({
+                dir: e.dir,
+                toVnum: String(e.toVnum),
+                toName: e.toName,
+                keyword: e.keyword,
+                isSpecial: Boolean(e.isTransit),
+              })),
+            }
+          : null;
   const connectedExits = currentLoc.connectedIds
     .map((id) => campaign.locations.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l));
