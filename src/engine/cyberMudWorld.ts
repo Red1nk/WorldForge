@@ -17,6 +17,8 @@ interface RawCyberMob {
   n: string;
   l: string;
   hp: number;
+  s?: 1;
+  inv?: number[];
 }
 
 interface RawCyberObj {
@@ -27,7 +29,7 @@ interface RawCyberObj {
 
 interface RawCyberWorld {
   startVnum: number;
-  areaEntryVnums: Record<string, number>;
+  monorailVnum?: number;
   rooms: Record<string, RawCyberRoom>;
   mobs: Record<string, RawCyberMob>;
   objs: Record<string, RawCyberObj>;
@@ -35,11 +37,11 @@ interface RawCyberWorld {
 
 const WORLD = rawWorld as unknown as RawCyberWorld;
 
-export const CYBERMUD_START_VNUM = WORLD.startVnum || 1;
+export const CYBERMUD_START_VNUM = WORLD.startVnum || 30700; // AwakeMUD mortal_start_room: A motel coffin (Seattle)
 export const CYBERMUD_TOTAL_ROOMS = Object.keys(WORLD.rooms).length;
 
 export interface ResolvedCyberExit {
-  dir: string; // N, E, S, W, U, D, BUS, etc.
+  dir: string; // N, E, S, W, U, D, NE, NW, SE, SW
   toVnum: number;
   toName: string;
   toArea: string;
@@ -47,11 +49,19 @@ export interface ResolvedCyberExit {
   isTransit?: boolean;
 }
 
+export interface ResolvedCyberShopItem {
+  vnum: number;
+  name: string;
+  cost: number;
+}
+
 export interface ResolvedCyberMob {
   vnum: number;
   name: string;
   roomLine: string;
   hp: number;
+  isShopkeeper: boolean;
+  shopItems: ResolvedCyberShopItem[];
 }
 
 export interface ResolvedCyberObj {
@@ -72,16 +82,6 @@ export interface ResolvedCyberRoom {
   objs: ResolvedCyberObj[];
 }
 
-// Gravbus Transit links connecting the Gravbus Boarding Area (#4) to SF General (#100) and SFSU (#200)
-const TRANSIT_HUBS: Record<number, { toVnum: number; label: string }[]> = {
-  4: [
-    { toVnum: 100, label: 'SF General Hospital (Gravbus)' },
-    { toVnum: 200, label: 'SF State University (Gravbus)' },
-  ],
-  100: [{ toVnum: 4, label: 'Gravbus Station (Gravbus)' }],
-  200: [{ toVnum: 4, label: 'Gravbus Station (Gravbus)' }],
-};
-
 export function getCyberMudRoom(vnum: number): ResolvedCyberRoom {
   const raw = WORLD.rooms[String(vnum)] ?? WORLD.rooms[String(CYBERMUD_START_VNUM)];
   const exits: ResolvedCyberExit[] = [];
@@ -97,24 +97,27 @@ export function getCyberMudRoom(vnum: number): ResolvedCyberRoom {
     });
   }
 
-  for (const t of TRANSIT_HUBS[raw.v] ?? []) {
-    const target = WORLD.rooms[String(t.toVnum)];
-    if (target && !exits.some((e) => e.toVnum === t.toVnum)) {
-      exits.push({
-        dir: 'BUS',
-        toVnum: t.toVnum,
-        toName: t.label,
-        toArea: target.a,
-        isTransit: true,
-      });
-    }
-  }
-
   const mobs: ResolvedCyberMob[] = [];
   for (const mv of raw.m ?? []) {
     const m = WORLD.mobs[String(mv)];
     if (!m) continue;
-    mobs.push({ vnum: mv, name: m.n, roomLine: m.l, hp: m.hp });
+    const shopItems: ResolvedCyberShopItem[] = m.s
+      ? (m.inv ?? [])
+          .map((ov) => {
+            const o = WORLD.objs[String(ov)];
+            if (!o) return null;
+            return { vnum: ov, name: o.n, cost: o.c || 50 };
+          })
+          .filter((x): x is ResolvedCyberShopItem => Boolean(x))
+      : [];
+    mobs.push({
+      vnum: mv,
+      name: m.n,
+      roomLine: m.l,
+      hp: m.hp,
+      isShopkeeper: Boolean(m.s),
+      shopItems,
+    });
   }
 
   const objs: ResolvedCyberObj[] = [];
@@ -137,11 +140,8 @@ export function getCyberMudRoom(vnum: number): ResolvedCyberRoom {
 }
 
 export function formatExactCyberMudRoom(room: ResolvedCyberRoom): string {
-  const walkExits = room.exits.filter((e) => !e.isTransit);
-  const transitExits = room.exits.filter((e) => e.isTransit);
-
   const exitsLine =
-    walkExits
+    room.exits
       .map((e) => `(${e.dir}) ${e.toName}${e.keyword ? ` [${e.keyword}]` : ''}`)
       .join(' · ') || 'None';
 
@@ -151,16 +151,16 @@ export function formatExactCyberMudRoom(room: ResolvedCyberRoom): string {
     `[Exits: ${exitsLine}]`,
   ];
 
-  if (transitExits.length > 0) {
-    parts.push(`[Gravbus Transit: ${transitExits.map((e) => e.toName).join(' · ')}]`);
-  }
-
   if (room.objs.length > 0) {
     parts.push(room.objs.map((o) => `• ${o.groundLine}`).join('\n'));
   }
 
   if (room.mobs.length > 0) {
-    parts.push(room.mobs.map((m) => `• ${m.roomLine}`).join('\n'));
+    parts.push(
+      room.mobs
+        .map((m) => `• ${m.roomLine}${m.isShopkeeper ? ' [Shop: type "list"]' : ''}`)
+        .join('\n')
+    );
   }
 
   return parts.join('\n\n');
@@ -168,7 +168,10 @@ export function formatExactCyberMudRoom(room: ResolvedCyberRoom): string {
 
 export function getCyberMudSuggestions(room: ResolvedCyberRoom): string[] {
   const sugs: string[] = [];
-  if (room.mobs.length > 0) sugs.push(`Talk to ${room.mobs[0].name}`);
+  const shop = room.mobs.find((m) => m.isShopkeeper);
+  if (shop) sugs.push('list');
+  const npc = room.mobs.find((m) => !m.isShopkeeper);
+  if (npc) sugs.push(`Talk to ${npc.name}`);
   if (room.objs.length > 0) sugs.push(`get ${room.objs[0].name}`);
   sugs.push('scan');
   sugs.push('look');
@@ -186,6 +189,8 @@ export type CyberMudDirectCommand =
   | { type: 'look' }
   | { type: 'exits' }
   | { type: 'scan' }
+  | { type: 'list'; shop: ResolvedCyberMob }
+  | { type: 'buy'; shop: ResolvedCyberMob; item: ResolvedCyberShopItem }
   | { type: 'get'; obj: ResolvedCyberObj };
 
 export function parseCyberMudDirectCommand(
@@ -205,14 +210,16 @@ export function parseCyberMudDirectCommand(
     if (matched) return { type: 'move', exit: matched };
   }
 
-  const stripped = lower.replace(/^(go|walk|move|head|step|travel|board|ride|take|enter)\s+(to\s+|the\s+)?/, '').trim();
+  const stripped = lower.replace(/^(go|walk|move|head|step|travel|enter|climb|open)\s+(to\s+|the\s+)?/, '').trim();
   const dirCode = DIR_ALIASES[lower] ?? DIR_ALIASES[stripped];
   if (dirCode) {
     const matched = room.exits.find((e) => e.dir === dirCode);
     if (matched) return { type: 'move', exit: matched };
   }
 
-  if (lower !== stripped || stripped.includes('bus') || stripped.includes('hospital') || stripped.includes('university')) {
+  if (lower !== stripped || room.exits.some((e) => e.keyword && lower === e.keyword.toLowerCase())) {
+    const byKw = room.exits.find((e) => e.keyword && stripped.includes(e.keyword.toLowerCase()));
+    if (byKw) return { type: 'move', exit: byKw };
     const byName = room.exits.find(
       (e) =>
         e.toName.toLowerCase() === stripped ||
@@ -224,6 +231,16 @@ export function parseCyberMudDirectCommand(
   if (/^(l|look|look around|room)$/.test(lower)) return { type: 'look' };
   if (/^(exits|where|map)$/.test(lower)) return { type: 'exits' };
   if (/^(scan|netscan|scout)$/.test(lower)) return { type: 'scan' };
+
+  const shop = room.mobs.find((m) => m.isShopkeeper);
+  if (shop && /^(list|shop|browse|wares)$/.test(lower)) {
+    return { type: 'list', shop };
+  }
+  if (shop && lower.startsWith('buy ')) {
+    const q = lower.slice(4).trim();
+    const item = shop.shopItems.find((it) => it.name.toLowerCase().includes(q));
+    if (item) return { type: 'buy', shop, item };
+  }
 
   if (/^(get|take|pick up)\s+/.test(lower) && room.objs.length > 0) {
     const q = lower.replace(/^(get|take|pick up)\s+/, '').trim();
@@ -244,7 +261,7 @@ export function buildCyberMudPromptContext(vnum: number, cp?: CyberpunkRedState)
     'No one else in this room';
   const objs = room.objs.map((o) => o.name).join(', ') || 'None';
 
-  return `EXACT CYBERMUD ROOM (1-FOR-1 CANON — DO NOT INVENT FAKE EXITS OR CONTRADICT THIS ROOM):
+  return `EXACT AWAKEMUD SEATTLE ROOM (1-FOR-1 CANON — DO NOT INVENT FAKE EXITS OR CONTRADICT THIS ROOM):
 - Room: ${room.name} (Area: ${room.area}, Room #${room.vnum}, Sector: ${room.sector})
 - Exact Room Description: ${room.desc}
 - Exact Exits: ${exits || 'None'}
@@ -283,13 +300,13 @@ export function buildCyberMudLocalGrid(currentVnum: number, visitedVnums: number
       isCurrent: vnum === currentVnum,
       visited: visitedSet.has(vnum),
       hasMob: room.mobs.length > 0,
-      hasShop: false,
-      exits: room.exits.filter((e) => !e.isTransit).map((e) => ({ dir: e.dir, toVnum: e.toVnum })),
+      hasShop: room.mobs.some((m) => m.isShopkeeper),
+      exits: room.exits.map((e) => ({ dir: e.dir, toVnum: e.toVnum })),
     });
 
-    if (depth >= 4) continue;
+    if (depth >= 3) continue;
     for (const ex of room.exits) {
-      if (ex.isTransit || placed.has(ex.toVnum)) continue;
+      if (placed.has(ex.toVnum)) continue;
       const d = DIR_DELTA[ex.dir];
       if (!d) continue;
       const nx = gx + d[0];

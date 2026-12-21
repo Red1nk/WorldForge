@@ -598,6 +598,32 @@ export async function processPlayerTurn(params: {
         cyberText = `Optic scan from ${curCyberRoom.name} (#${curCyberRoom.vnum}):\n\nHere:\n${hereMobs}${
           adjMobs.length ? `\n\nAdjacent rooms:\n${adjMobs.join('\n')}` : ''
         }`;
+      } else if (cmd.type === 'list') {
+        const itemsText =
+          cmd.shop.shopItems
+            .map((it) => `• ${it.name} — ${it.cost.toLocaleString()} eb (type "buy ${it.name}")`)
+            .join('\n') || 'Nothing currently in stock.';
+        cyberText = `${cmd.shop.name} displays their stock (Your Funds: ${next.character.currency.toLocaleString()} eb):\n\n${itemsText}`;
+      } else if (cmd.type === 'buy') {
+        if (next.character.currency < cmd.item.cost) {
+          cyberText = `${cmd.shop.name} shakes their head. "You need ${cmd.item.cost.toLocaleString()} eb for ${cmd.item.name} — you only have ${next.character.currency.toLocaleString()} eb."`;
+        } else {
+          next.character.currency -= cmd.item.cost;
+          addItemToInventory(
+            next.character,
+            {
+              name: cmd.item.name,
+              slot: 'accessory',
+              rarity: 'common',
+              description: `Purchased from ${cmd.shop.name} in ${curCyberRoom.name} (#${curCyberRoom.vnum}).`,
+              value: cmd.item.cost,
+              tags: ['awakemud', 'shop'],
+            },
+            1
+          );
+          cyberBadges.push({ type: 'item', label: `Bought: ${cmd.item.name}` });
+          cyberText = `You pay ${cmd.item.cost.toLocaleString()} eb and buy **${cmd.item.name}** from ${cmd.shop.name}. (Remaining: ${next.character.currency.toLocaleString()} eb)`;
+        }
       } else if (cmd.type === 'get') {
         addItemToInventory(
           next.character,
