@@ -93,7 +93,7 @@ async function main() {
   check(getCompassDirection(hub, northNode) === 'N' && getCompassDirection(northNode, hub) === 'S', 'N/S bidirectional compass failed');
   check(getCompassDirection(hub, eastNode) === 'E' && getCompassDirection(eastNode, hub) === 'W', 'E/W bidirectional compass failed');
   check(getCompassDirection(hub, westNode) === 'W' && getCompassDirection(westNode, hub) === 'E', 'W/E bidirectional compass failed');
-  check(campaign.npcs.length >= 2, 'Should seed at least 2 NPCs');
+  check(campaign.npcs.length === 0, '1-for-1 MUD genres should not seed stale blueprint NPCs');
   check(campaign.quests.length === 0, 'Open sandbox should start with zero forced linear quests');
   check(campaign.clocks.length === 1, 'Should seed 1 world clock');
   console.log('✓ Bidirectional compass directions (N<->S, E<->W) & Story Arc verified');

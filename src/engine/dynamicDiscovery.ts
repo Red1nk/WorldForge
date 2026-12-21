@@ -358,20 +358,28 @@ export function seedInitialCampaign(params: {
     discoveredAtTurn: 1,
   }));
 
-  // Seed world NPCs in the main hub (plus a local if starting elsewhere)
-  const npcs: WorldNpc[] = bp.npcs.map((n, idx) => ({
-    id: makeId('npc'),
-    name: n.name,
-    role: n.role,
-    factionId: factions[idx % Math.max(1, factions.length)]?.id,
-    locationId: startLoc.id,
-    personality: n.personality,
-    appearance: n.appearance,
-    disposition: n.disposition,
-    status: 'alive',
-    memories: [{ turn: 1, summary: n.memory, sentiment: 'neutral' }],
-    discoveredAtTurn: 1,
-  }));
+  // Seed world NPCs (skip fake blueprint NPCs for 1-for-1 MUD genres — all real NPCs come from the exact MUD room data!)
+  const isExactMudGenre =
+    genre.id === 'dbz_mud' ||
+    genre.id === 'dark_fantasy' ||
+    genre.id === 'cyberpunk' ||
+    genre.id === 'zoids' ||
+    genre.id === 'pokemon_mud';
+  const npcs: WorldNpc[] = isExactMudGenre
+    ? []
+    : bp.npcs.map((n, idx) => ({
+        id: makeId('npc'),
+        name: n.name,
+        role: n.role,
+        factionId: factions[idx % Math.max(1, factions.length)]?.id,
+        locationId: startLoc.id,
+        personality: n.personality,
+        appearance: n.appearance,
+        disposition: n.disposition,
+        status: 'alive',
+        memories: [{ turn: 1, summary: n.memory, sentiment: 'neutral' }],
+        discoveredAtTurn: 1,
+      }));
 
   if (chosenStart.id !== startLoc.id) {
     npcs.push(discoverNewNpc(genre, chosenStart.id, factions, 1));

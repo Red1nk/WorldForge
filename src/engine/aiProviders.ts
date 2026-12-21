@@ -79,6 +79,11 @@ function buildSystemPrompt(
           ? `\n${buildCyberMudPromptContext(campaign.cyberpunkState?.currentVnum ?? CYBERMUD_START_VNUM, campaign.cyberpunkState)}\n`
           : '';
 
+  const isExactMud =
+    campaign.genreId === 'dbz_mud' ||
+    campaign.genreId === 'dark_fantasy' ||
+    campaign.genreId === 'cyberpunk';
+
   return `${persona.systemDirective}
 
 YOU ARE A GROUNDED, RESPONSIVE DUNGEON MASTER RUNNING AN EVENT-DRIVEN SOLO TABLETOP RPG.
@@ -87,11 +92,11 @@ ${universeGuardrail}
 ${dbzExactRoomBlock}
 
 WORLD STATE (BACKGROUND REFERENCE — DO NOT RE-DESCRIBE THIS EVERY TURN):
-- Location: ${context.currentLocation.name} (${context.currentLocation.locationType}) | Day ${campaign.day}, ${campaign.timeOfDay}
-- Connected Exits: ${exitsLine}
-- Player: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}
-${genreStateLine ? `- Rules State: ${genreStateLine}` : ''}
-- People Present: ${npcsHere}
+${
+  isExactMud
+    ? `- Day ${campaign.day}, ${campaign.timeOfDay}\n- Player: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${genreStateLine ? `\n- Rules State: ${genreStateLine}` : ''}`
+    : `- Location: ${context.currentLocation.name} (${context.currentLocation.locationType}) | Day ${campaign.day}, ${campaign.timeOfDay}\n- Connected Exits: ${exitsLine}\n- Player: ${char.name} — Lv.${char.level} ${char.raceName || ''} ${char.archetypeName} | HP ${char.vitality}/${char.maxVitality} | ${char.currency} ${genre.currencyName}${genreStateLine ? `\n- Rules State: ${genreStateLine}` : ''}\n- People Present: ${npcsHere}`
+}
 - Active Goal: ${context.activeQuests[0] ? `${context.activeQuests[0].title} (${context.activeQuests[0].objectives.filter((o) => !o.completed).map((o) => o.text).join('; ')})` : 'Open exploration'}
 ${recentEvents ? `\nPERMANENT EVENT LEDGER (WHAT HAS ALREADY HAPPENED — BUILD ON THIS, NEVER REPEAT IT):\n${recentEvents}` : ''}
 
