@@ -40,6 +40,7 @@ import {
 import { executePokemonMudCommand } from './pokemonMudEngine';
 import { executeZoidsDeterministicCommand } from './zoidsMudEngine';
 import { getGmPersona } from './personas';
+import { getEffectiveDbzPowerLevel } from './genreModules';
 
 const TIME_SLOTS: CampaignState['timeOfDay'][] = ['Dawn', 'Day', 'Dusk', 'Night'];
 
@@ -368,6 +369,15 @@ export async function processPlayerTurn(params: {
         mudText = `You extend your Ki Sense from ${curMudRoom.name} (#${curMudRoom.vnum}):\n\nIn this room:\n${hereMobs}${
           adjMobs.length ? `\n\nNearby rooms:\n${adjMobs.join('\n')}` : ''
         }`;
+      } else if (cmd.type === 'score') {
+        const effPl = getEffectiveDbzPowerLevel(next);
+        mudText =
+          `**SCOUTER / FIGHTER STATUS — ${next.character.name}**\n` +
+          `• **Effective Power Level:** ${effPl.toLocaleString()} (Base PL: ${next.dbzState.powerLevel.toLocaleString()})\n` +
+          `• **Active Form:** ${next.dbzState.activeForm} (Unlocked: ${next.dbzState.unlockedForms.join(', ')})\n` +
+          `• **Gravity Training:** ${next.dbzState.gravitySetting}x G · **Dragon Balls:** ${next.dbzState.dragonBallsFound.length}/7\n` +
+          `• **Zeni:** ${next.character.currency.toLocaleString()} · **Location:** ${curMudRoom.name} (#${curMudRoom.vnum})\n` +
+          `• **Techniques:** ${next.dbzState.learnedTechniques.join(', ')}`;
       } else if (cmd.type === 'list') {
         const itemsText =
           cmd.shop.shopItems

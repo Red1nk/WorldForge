@@ -8,6 +8,7 @@ import { getEffectiveStat, statToModifier } from '../engine/dice';
 import { getArmorRating, getWeaponDamage } from '../engine/combat';
 import { canCraftRecipe } from '../engine/crafting';
 import { ResourceBar } from '../components/ResourceBar';
+import { getEffectiveDbzPowerLevel } from '../engine/genreModules';
 
 export function CharacterScreen({
   campaign,
@@ -118,6 +119,46 @@ export function CharacterScreen({
         {/* STATS TAB */}
         {tab === 'stats' && (
           <>
+            {campaign.genreId === 'dbz_mud' && campaign.dbzState && (
+              <View
+                style={{
+                  borderRadius: 14,
+                  padding: 14,
+                  marginBottom: 10,
+                  backgroundColor: theme.surface,
+                  borderColor: theme.accent,
+                  borderWidth: 1.5,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View>
+                    <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>
+                      SCOUTER READOUT · POWER LEVEL
+                    </Text>
+                    <Text style={{ color: theme.accent, fontSize: 22, fontWeight: '900', marginTop: 2 }}>
+                      {getEffectiveDbzPowerLevel(campaign).toLocaleString()}
+                    </Text>
+                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>
+                      Base PL: {campaign.dbzState.powerLevel.toLocaleString()} · Form: {campaign.dbzState.activeForm}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                    <Text style={{ color: theme.secondary, fontSize: 12, fontWeight: '800' }}>
+                      Gravity: {campaign.dbzState.gravitySetting}x G
+                    </Text>
+                    <Text style={{ color: theme.text, fontSize: 12, fontWeight: '700' }}>
+                      Dragon Balls: {campaign.dbzState.dragonBallsFound.length}/7
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 8 }}>
+                  Forms: {campaign.dbzState.unlockedForms.join(', ')}
+                </Text>
+                <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 2 }}>
+                  Techniques: {campaign.dbzState.learnedTechniques.join(', ')}
+                </Text>
+              </View>
+            )}
             <View style={styles.statGrid}>
               {genre.stats.map((s) => {
                 const eff = getEffectiveStat(char, s.key);

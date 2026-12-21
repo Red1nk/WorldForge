@@ -281,6 +281,7 @@ export type MudDirectCommand =
   | { type: 'list'; shop: ResolvedMudMob }
   | { type: 'buy'; shop: ResolvedMudMob; item: ResolvedMudShopItem }
   | { type: 'sense' }
+  | { type: 'score' }
   | { type: 'get'; obj: ResolvedMudObj }
   | { type: 'fight'; mob: ResolvedMudMob };
 
@@ -319,10 +320,11 @@ export function parseMudDirectCommand(input: string, room: ResolvedMudRoom): Mud
     if (byName) return { type: 'move', exit: byName };
   }
 
-  // 3. Look / Exits / Sense
+  // 3. Look / Exits / Sense / Score
   if (/^(l|look|look around|room)$/.test(lower)) return { type: 'look' };
   if (/^(exits|where|map)$/.test(lower)) return { type: 'exits' };
-  if (/^(sense|scan|scouter|consider|ki sense)$/.test(lower)) return { type: 'sense' };
+  if (/^(sense|scan|consider|ki sense)$/.test(lower)) return { type: 'sense' };
+  if (/^(score|pl|power level|powerlevel|scouter|status)$/.test(lower)) return { type: 'score' };
 
   // 4. Shop list / buy
   const shop = room.mobs.find((m) => m.isShopkeeper);

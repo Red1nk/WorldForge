@@ -451,14 +451,14 @@ export function PlayScreen({
           </View>
         )}
 
-        {campaign.dbzState && (
-          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
+        {campaign.genreId === 'dbz_mud' && campaign.dbzState && (
+          <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: theme.accent }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
-                PL: {getEffectiveDbzPowerLevel(campaign).toLocaleString()} ({campaign.dbzState.activeForm})
+              <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '900' }}>
+                ⚡ POWER LEVEL: {getEffectiveDbzPowerLevel(campaign).toLocaleString()} ({campaign.dbzState.activeForm})
               </Text>
               <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
-                🐉 Balls: {campaign.dbzState.dragonBallsFound.length}/7 · {campaign.dbzState.gravitySetting}x G
+                🐉 {campaign.dbzState.dragonBallsFound.length}/7 · {campaign.dbzState.gravitySetting}x G
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
