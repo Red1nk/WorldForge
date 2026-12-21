@@ -29,7 +29,7 @@ async function main() {
     check(g.resources.length === 3, `${g.id} must have 3 resources`);
     const races = getRacesForGenre(g.id);
     const classes = getClassesForGenre(g.id);
-    check(races.length >= 8, `${g.id} must have >= 8 races`);
+    check(g.id === 'pokemon_mud' ? races.length === 2 : races.length >= 8, `${g.id} must have expected race/origin count`);
     check(g.id === 'pokemon_mud' ? classes.length === 4 : classes.length >= 8, `${g.id} must have expected class count`);
     totalRaces += races.length;
     for (const r of races) {

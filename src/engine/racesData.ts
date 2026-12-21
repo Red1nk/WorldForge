@@ -554,75 +554,23 @@ export const RACES_BY_GENRE: Record<GenreId, RaceTemplate[]> = {
 
   pokemon_mud: [
     {
-      id: 'pk_kanto_native', name: 'Kanto Native', tagline: 'Raised in Pallet Town on tales of the Indigo League.',
-      description: 'Born and raised in Kanto with deep instincts for classic routes, Gyms, and Professor Oak’s research.',
-      statBonuses: { tactics: 2 }, traits: ['Pallet Spirit'], bonusVitality: 6,
+      id: 'pk_kanto_native', name: 'Kanto Native', tagline: 'Raised in Kanto on tales of the Indigo League.',
+      description: 'Born and raised in Kanto, starting your journey from Pallet Town with Professor Oak’s Pokédex.',
+      statBonuses: { tactics: 2 }, traits: ['Kanto Roots'], bonusVitality: 6,
       subraces: [
-        sr('pk_kn_pallet', 'Pallet Prodigy', 'Grew up beside Oak’s Lab.', { bond: 2 }, 'Oak’s Recommendation'),
-        sr('pk_kn_saffron', 'Saffron Savant', 'City-smart strategist.', { tactics: 2 }, 'Type Mastery'),
+        sr('pk_kn_pallet', 'Pallet Town', 'Quiet hometown beside Professor Oak’s Lab.', { bond: 2 }, 'Oak’s Recommendation'),
+        sr('pk_kn_cerulean', 'Cerulean City', 'Waterside town known for swift tactics.', { capture: 2 }, 'Waterfront Instinct'),
+        sr('pk_kn_saffron', 'Saffron City', 'Big-city strategist from Kanto’s metropolis.', { tactics: 2 }, 'Type Mastery'),
       ],
     },
     {
-      id: 'pk_johto_traveler', name: 'Johto Traveler', tagline: 'Steeped in Ecruteak myths and Apricorn lore.',
-      description: 'Carries ancient Johto legends of Ho-Oh, Lugia, and the Bell Tower while starting their Kanto circuit.',
-      statBonuses: { lore: 2 }, traits: ['Apricorn Lore'], bonusVitality: 4,
+      id: 'pk_johto_native', name: 'Johto Native', tagline: 'Raised in Johto among ancient towers and Apricorn lore.',
+      description: 'Born in Johto and traveling to Kanto to begin your 16-Badge journey across both regions.',
+      statBonuses: { lore: 2 }, traits: ['Johto Roots'], bonusVitality: 6,
       subraces: [
-        sr('pk_jh_ecruteak', 'Ecruteak Mystic', 'Attuned to legendary towers.', { lore: 2 }, 'Bell Chime'),
-        sr('pk_jh_blackthorn', 'Blackthorn Scion', 'Trained in dragon discipline.', { grit: 2 }, 'Dragon Resolve'),
-      ],
-    },
-    {
-      id: 'pk_ranger', name: 'Field Ranger', tagline: 'Tracks rare wild Pokémon across caves and seas.',
-      description: 'Wilderness tracker who knows every tall grass patch from Viridian Forest to Mt. Silver.',
-      statBonuses: { capture: 2 }, traits: ['Wilderness Tracker'], bonusVitality: 6,
-      subraces: [
-        sr('pk_rg_safari', 'Safari Scout', 'Master of rare captures.', { capture: 2 }, 'Steady Throw'),
-        sr('pk_rg_mount', 'Mt. Silver Climber', 'Hardened by freezing peaks.', { grit: 2 }, 'Cold Endurance'),
-      ],
-    },
-    {
-      id: 'pk_breeder', name: 'Pokémon Breeder', tagline: 'Raises unbeatable bonds and fast evolutions.',
-      description: 'Devoted caretaker whose Pokémon fight with unshakeable loyalty and peak vitality.',
-      statBonuses: { bond: 2 }, traits: ['Heart of Gold'], bonusVitality: 6,
-      subraces: [
-        sr('pk_br_daycare', 'Goldenrod Caretaker', 'Expert in friendship evolutions.', { charm: 2 }, 'Gentle Touch'),
-        sr('pk_br_nurse', 'Center Aide', 'Keeps teams battle-ready.', { grit: 2 }, 'Field Medicine'),
-      ],
-    },
-    {
-      id: 'pk_silph', name: 'Silph Engineer', tagline: 'Master of Poké Ball tech and Pokégear.',
-      description: 'Former Saffron tech prodigy who tuned capture balls and PC storage systems.',
-      statBonuses: { capture: 2 }, traits: ['Silph Tech'], bonusVitality: 4,
-      subraces: [
-        sr('pk_sl_ball', 'Ball Smith', 'Tuned Great and Ultra Balls.', { capture: 2 }, 'Precision Lock'),
-        sr('pk_sl_pc', 'PC Architect', 'Trained under Bill in Cerulean.', { lore: 2 }, 'Storage Link'),
-      ],
-    },
-    {
-      id: 'pk_dragon', name: 'Dragon Clan Scion', tagline: 'Raised beside Blackthorn’s Dragon’s Den.',
-      description: 'Descendant of the ancient Johto dragon tamers who train Lance and Clair.',
-      statBonuses: { grit: 2 }, traits: ['Dragon Spirit'], bonusVitality: 8,
-      subraces: [
-        sr('pk_dr_den', 'Den Initiate', 'Resists brutal elite gauntlets.', { tactics: 2 }, 'Draconic Poise'),
-        sr('pk_dr_cape', 'Cape Rider', 'High-altitude endurance.', { bond: 2 }, 'Sky Bond'),
-      ],
-    },
-    {
-      id: 'pk_kimono', name: 'Ecruteak Mystic', tagline: 'Keeper of the Bell Tower and Legendary Beasts.',
-      description: 'Trained in Ecruteak’s ancient shrines where Ho-Oh, Lugia, and Suicune are revered.',
-      statBonuses: { charm: 2 }, traits: ['Sacred Chime'], bonusVitality: 4,
-      subraces: [
-        sr('pk_km_bell', 'Bell Keeper', 'Deep bond with Eeveelutions.', { bond: 2 }, 'Rainbow Aura'),
-        sr('pk_km_tide', 'Whirl Seer', 'Reads the currents of Whirl Islands.', { lore: 2 }, 'Silver Current'),
-      ],
-    },
-    {
-      id: 'pk_exrocket', name: 'Ex-Rocket Defector', tagline: 'Walked away from Giovanni’s syndicate.',
-      description: 'Knows every Team Rocket hideout from Celadon Game Corner to Goldenrod Radio Tower.',
-      statBonuses: { tactics: 2 }, traits: ['Underground Intel'], bonusVitality: 6,
-      subraces: [
-        sr('pk_rk_silph', 'Silph Whistleblower', 'Exposes Rocket ambushes.', { tactics: 2 }, 'Counter-Ambush'),
-        sr('pk_rk_mahog', 'Lake Informant', 'Tracked the Red Gyarados signal.', { capture: 2 }, 'Signal Jammer'),
+        sr('pk_jh_newbark', 'New Bark Town', 'Breezy hometown near Professor Elm’s Lab.', { bond: 2 }, 'Fresh Horizon'),
+        sr('pk_jh_goldenrod', 'Goldenrod City', 'Bustling metro hub of radio and Pokégear.', { charm: 2 }, 'City Savvy'),
+        sr('pk_jh_ecruteak', 'Ecruteak City', 'Historic city steeped in Bell Tower myths.', { lore: 2 }, 'Tower Lore'),
       ],
     },
   ],
