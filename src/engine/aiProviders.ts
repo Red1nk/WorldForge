@@ -17,6 +17,7 @@ import {
   runSuperheroMnMOracle,
   runZoidsOracle,
 } from './genreModules';
+import { buildDbzMudPromptContext, DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { getCompassDirection } from './worldBlueprints';
 
 function buildSystemPrompt(
@@ -66,11 +67,17 @@ function buildSystemPrompt(
       })
       .join(' | ') || 'No one else nearby';
 
+  const dbzExactRoomBlock =
+    campaign.genreId === 'dbz_mud'
+      ? `\n${buildDbzMudPromptContext(campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM, campaign.dbzState)}\n`
+      : '';
+
   return `${persona.systemDirective}
 
 YOU ARE A GROUNDED, RESPONSIVE DUNGEON MASTER RUNNING AN EVENT-DRIVEN SOLO TABLETOP RPG.
 SETTING: ${genre.name} — ${genre.subtitle}.
 ${universeGuardrail}
+${dbzExactRoomBlock}
 
 WORLD STATE (BACKGROUND REFERENCE — DO NOT RE-DESCRIBE THIS EVERY TURN):
 - Location: ${context.currentLocation.name} (${context.currentLocation.locationType}) | Day ${campaign.day}, ${campaign.timeOfDay}
@@ -682,7 +689,8 @@ export async function generateDynamicOpening(params: {
   settings: AISettings;
 }): Promise<{ narrative: string; suggestedActions: string[]; newNpc?: TurnMutation['newNpcs'] } | null> {
   const { campaign, genre, settings } = params;
-  if (settings.provider === 'offline_oracle' || settings.provider === 'on_device_gguf') {
+  // DBZ MUD uses exact 1-for-1 verbatim MUD room #9000 (South City Main Street) on Turn 1
+  if (campaign.genreId === 'dbz_mud' || settings.provider === 'offline_oracle' || settings.provider === 'on_device_gguf') {
     return null;
   }
   const loc =

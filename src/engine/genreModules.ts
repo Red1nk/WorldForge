@@ -14,6 +14,7 @@ import {
   ZoidsZiState,
 } from '../types/game';
 import { clamp, pickRandom, randInt } from '../utils/id';
+import { DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { getCompassDirection } from './worldBlueprints';
 
 const FORM_MULTIPLIERS: Record<string, number> = {
@@ -264,6 +265,8 @@ export function seedGenreModuleState(campaign: CampaignState): void {
       dragonBallsFound: [],
       wishesGranted: 0,
       trainingSessions: 0,
+      currentVnum: DBZ_MUD_START_VNUM,
+      visitedVnums: [DBZ_MUD_START_VNUM],
     };
     campaign.dbzState = dbz;
   }

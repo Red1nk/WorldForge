@@ -414,6 +414,8 @@ export interface DbzMudState {
   dragonBallsFound: number[]; // star numbers 1..7
   wishesGranted: number;
   trainingSessions: number;
+  currentVnum?: number; // Exact 1-for-1 Dragon Ball Saga MUD room VNUM (starts at #9000 Main Street)
+  visitedVnums?: number[]; // Explored MUD room VNUMs
 }
 
 export type ZoidsCasMode = 'Zero' | 'Schneider' | 'Jager' | 'Panzer';

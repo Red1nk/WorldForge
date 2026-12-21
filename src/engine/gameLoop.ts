@@ -16,6 +16,13 @@ import {
   retrieveDynamicContext,
   updateRollingSummary,
 } from './dynamicDiscovery';
+import {
+  DBZ_MUD_START_VNUM,
+  formatExactMudRoom,
+  getMudRoom,
+  getMudRoomSuggestions,
+  parseMudDirectCommand,
+} from './dbzMudWorld';
 import { getGmPersona } from './personas';
 
 const TIME_SLOTS: CampaignState['timeOfDay'][] = ['Dawn', 'Day', 'Dusk', 'Night'];
@@ -299,6 +306,109 @@ export async function processPlayerTurn(params: {
     text: playerAction.trim(),
     timestamp: Date.now(),
   });
+
+  // 1-FOR-1 DRAGON BALL SAGA MUD ENGINE: Instant deterministic room movement, look, exits, shop list/buy, sense, get
+  if (next.genreId === 'dbz_mud' && next.dbzState) {
+    const curVnum = next.dbzState.currentVnum ?? DBZ_MUD_START_VNUM;
+    const curMudRoom = getMudRoom(curVnum);
+    const cmd = parseMudDirectCommand(playerAction, curMudRoom);
+    if (cmd) {
+      let mudText = '';
+      let targetRoom = curMudRoom;
+      const mudBadges: DiscoveryEventBadge[] = [];
+
+      if (cmd.type === 'move') {
+        targetRoom = getMudRoom(cmd.exit.toVnum);
+        next.dbzState.currentVnum = targetRoom.vnum;
+        const visited = next.dbzState.visitedVnums ?? [curVnum];
+        if (!visited.includes(targetRoom.vnum)) {
+          visited.push(targetRoom.vnum);
+          mudBadges.push({ type: 'location', label: `Explored: ${targetRoom.name} (#${targetRoom.vnum})` });
+        }
+        next.dbzState.visitedVnums = visited;
+        currentLoc.name = targetRoom.name;
+        currentLoc.region = targetRoom.area;
+        currentLoc.description = targetRoom.desc;
+        mudText = formatExactMudRoom(targetRoom, true);
+      } else if (cmd.type === 'look') {
+        mudText = formatExactMudRoom(curMudRoom, false);
+      } else if (cmd.type === 'exits') {
+        const lines = curMudRoom.exits.map(
+          (e) => `• (${e.dir}) ${e.toName} [${e.toArea} · #${e.toVnum}]${e.keyword ? ` — ${e.keyword}` : ''}`
+        );
+        mudText = `Obvious exits from ${curMudRoom.name} (#${curMudRoom.vnum}):\n\n${lines.join('\n') || 'None'}`;
+      } else if (cmd.type === 'sense') {
+        const hereMobs =
+          curMudRoom.mobs.map((m) => `• ${m.name} — PL ${m.pl.toLocaleString()}`).join('\n') ||
+          '• No notable Ki signatures in this room.';
+        const adjMobs = curMudRoom.exits
+          .filter((e) => !e.isShuttle)
+          .flatMap((e) => {
+            const adj = getMudRoom(e.toVnum);
+            return adj.mobs.slice(0, 2).map((m) => `• (${e.dir}) ${adj.name}: ${m.name} — PL ${m.pl.toLocaleString()}`);
+          })
+          .slice(0, 6);
+        mudText = `You extend your Ki Sense from ${curMudRoom.name} (#${curMudRoom.vnum}):\n\nIn this room:\n${hereMobs}${
+          adjMobs.length ? `\n\nNearby rooms:\n${adjMobs.join('\n')}` : ''
+        }`;
+      } else if (cmd.type === 'list') {
+        const itemsText =
+          cmd.shop.shopItems
+            .map((it) => `• ${it.name} — ${it.cost.toLocaleString()} Zeni (type "buy ${it.name}")`)
+            .join('\n') || 'Nothing currently in stock.';
+        mudText = `${cmd.shop.name} shows you the store's wares (Your Zeni: ${next.character.currency.toLocaleString()}):\n\n${itemsText}`;
+      } else if (cmd.type === 'buy') {
+        if (next.character.currency < cmd.item.cost) {
+          mudText = `${cmd.shop.name} shakes their head. "You need ${cmd.item.cost.toLocaleString()} Zeni for ${cmd.item.name} — you only have ${next.character.currency.toLocaleString()} Zeni."`;
+        } else {
+          next.character.currency -= cmd.item.cost;
+          addItemToInventory(
+            next.character,
+            {
+              name: cmd.item.name,
+              slot: 'accessory',
+              rarity: 'common',
+              description: `Purchased from ${cmd.shop.name} in ${curMudRoom.name} (#${curMudRoom.vnum}).`,
+              value: cmd.item.cost,
+              tags: ['mud', 'shop'],
+            },
+            1
+          );
+          mudBadges.push({ type: 'item', label: `Bought: ${cmd.item.name}` });
+          mudText = `You pay ${cmd.item.cost.toLocaleString()} Zeni and buy **${cmd.item.name}** from ${cmd.shop.name}. (Remaining Zeni: ${next.character.currency.toLocaleString()})`;
+        }
+      } else if (cmd.type === 'get') {
+        addItemToInventory(
+          next.character,
+          {
+            name: cmd.obj.name,
+            slot: 'accessory',
+            rarity: 'common',
+            description: `Picked up in ${curMudRoom.name} (#${curMudRoom.vnum}).`,
+            value: cmd.obj.cost || 50,
+            tags: ['mud'],
+          },
+          1
+        );
+        mudBadges.push({ type: 'item', label: `Picked up: ${cmd.obj.name}` });
+        mudText = `You pick up **${cmd.obj.name}** from ${curMudRoom.name}.`;
+      }
+
+      next.chronicle.push({
+        id: makeId('chr'),
+        turn: next.turn,
+        day: next.day,
+        role: 'gm',
+        text: mudText,
+        badges: mudBadges.length ? mudBadges : undefined,
+        suggestedActions: getMudRoomSuggestions(targetRoom),
+        timestamp: Date.now(),
+      });
+      if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
+      next.updatedAt = Date.now();
+      return { campaign: next };
+    }
+  }
 
   // Only roll dice when the action is genuinely risky, contested, or uncertain (true tabletop DM pacing)
   const needsRoll = actionRequiresDiceRoll(playerAction, currentLoc.danger);

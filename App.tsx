@@ -429,6 +429,10 @@ function WorldForgeRoot() {
                 campaign={activeCampaign}
                 genre={genre}
                 onTravel={handleTravel}
+                onMudCommand={(cmd) => {
+                  setTab('play');
+                  handleSendAction(cmd);
+                }}
               />
             )}
             {tab === 'hero' && (

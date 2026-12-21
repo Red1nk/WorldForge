@@ -15,6 +15,12 @@ import {
 import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getClassById, getRaceById, getSubraceById } from './characterCatalog';
 import { getXpToNextLevel } from './progression';
+import {
+  DBZ_MUD_START_VNUM,
+  formatExactMudRoom,
+  getMudRoom,
+  getMudRoomSuggestions,
+} from './dbzMudWorld';
 import { seedGenreModuleState } from './genreModules';
 import { STARTING_BLUEPRINTS } from './worldBlueprints';
 
@@ -278,11 +284,23 @@ export function seedInitialCampaign(params: {
     locations.push(nbLoc);
   }
 
-  // Pick a randomized safe starting location from the world so no two campaigns always begin in the same room
+  // Pick a randomized safe starting location from the world (except dbz_mud, which starts 1-for-1 at South City #9000)
   const safeStarts = locations.filter((l) => l.danger <= 2 && l.state !== 'rumored');
-  const chosenStart = safeStarts.length > 0 ? pickRandom(safeStarts) : startLoc;
+  const chosenStart =
+    genre.id === 'dbz_mud'
+      ? startLoc
+      : safeStarts.length > 0
+        ? pickRandom(safeStarts)
+        : startLoc;
   chosenStart.state = 'explored';
   chosenStart.visitCount = 1;
+
+  const startMudRoom = genre.id === 'dbz_mud' ? getMudRoom(DBZ_MUD_START_VNUM) : null;
+  if (startMudRoom) {
+    chosenStart.name = startMudRoom.name;
+    chosenStart.region = startMudRoom.area;
+    chosenStart.description = startMudRoom.desc;
+  }
 
   // Seed factions
   const factions: WorldFaction[] = genre.discovery.factionNames.slice(0, 3).map((f) => ({
@@ -340,8 +358,9 @@ export function seedInitialCampaign(params: {
 
   const startTime = pickRandom(['Dawn', 'Day', 'Dusk', 'Night'] as const);
   const localNpc = npcs.find((n) => n.locationId === chosenStart.id);
-  const introText =
-    chosenStart.id === startLoc.id
+  const introText = startMudRoom
+    ? formatExactMudRoom(startMudRoom, true)
+    : chosenStart.id === startLoc.id
       ? genre.id === 'custom' && customGenreConfig?.worldPremise
         ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
         : bp.openingNarrative
@@ -385,7 +404,7 @@ export function seedInitialCampaign(params: {
         badges: [
           { type: 'location', label: `Explored: ${chosenStart.name}` },
         ],
-        suggestedActions: [...bp.openingSuggestions],
+        suggestedActions: startMudRoom ? getMudRoomSuggestions(startMudRoom) : [...bp.openingSuggestions],
         timestamp: now,
       },
     ],

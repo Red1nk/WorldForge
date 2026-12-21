@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CampaignState, DiceRollResult, GenrePack } from '../types/game';
 import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
 import { getDndTierName, getEffectiveDbzPowerLevel } from '../engine/genreModules';
+import { DBZ_MUD_START_VNUM, DBZ_MUD_TOTAL_ROOMS, getMudRoom } from '../engine/dbzMudWorld';
 import { getCompassDirection } from '../engine/worldBlueprints';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
@@ -99,6 +100,10 @@ export function PlayScreen({
   const char = campaign.character;
   const currentLoc =
     campaign.locations.find((l) => l.id === campaign.currentLocationId) ?? campaign.locations[0];
+  const dbzMudRoom =
+    campaign.genreId === 'dbz_mud'
+      ? getMudRoom(campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM)
+      : null;
   const connectedExits = currentLoc.connectedIds
     .map((id) => campaign.locations.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l));
@@ -135,10 +140,12 @@ export function PlayScreen({
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={[styles.locTitle, { color: theme.text }]} numberOfLines={1}>
-              {currentLoc.name}
+              {dbzMudRoom ? dbzMudRoom.name : currentLoc.name}
             </Text>
-            <Text style={[styles.locMeta, { color: theme.textMuted }]}>
-              Day {campaign.day} · {campaign.timeOfDay} · Turn {campaign.turn} · {char.currency} {genre.currencyName}
+            <Text style={[styles.locMeta, { color: theme.textMuted }]} numberOfLines={1}>
+              {dbzMudRoom
+                ? `${dbzMudRoom.area} · #${dbzMudRoom.vnum} · ${campaign.dbzState?.visitedVnums?.length ?? 1}/${DBZ_MUD_TOTAL_ROOMS} rooms · ${char.currency} ${genre.currencyName}`
+                : `Day ${campaign.day} · ${campaign.timeOfDay} · Turn ${campaign.turn} · ${char.currency} ${genre.currencyName}`}
             </Text>
           </View>
           <Pressable
@@ -334,24 +341,41 @@ export function PlayScreen({
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Train in Gravity Chamber')}
+                onPress={() => submit('look')}
                 style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.text }]}>Train</Text>
+                <Text style={[styles.modBtnText, { color: theme.text }]}>Look</Text>
               </Pressable>
+              <Pressable
+                disabled={busy || !!campaign.activeCombat}
+                onPress={() => submit('sense')}
+                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+              >
+                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Sense</Text>
+              </Pressable>
+              {dbzMudRoom?.mobs.some((m) => m.isShopkeeper) ? (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('list')}
+                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Shop</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  disabled={busy || !!campaign.activeCombat}
+                  onPress={() => submit('Train in Gravity Chamber')}
+                  style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.text }]}>Train</Text>
+                </Pressable>
+              )}
               <Pressable
                 disabled={busy || !!campaign.activeCombat}
                 onPress={() => submit('Transform and power up')}
                 style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
               >
-                <Text style={[styles.modBtnText, { color: theme.accent }]}>Transform</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Scan room with Dragon Radar')}
-                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Radar</Text>
+                <Text style={[styles.modBtnText, { color: theme.accent }]}>Power Up</Text>
               </Pressable>
               {campaign.dbzState.dragonBallsFound.length >= 7 && (
                 <Pressable
@@ -544,7 +568,43 @@ export function PlayScreen({
 
       {/* Directional Exits & Free-Text Action Input */}
       <View style={[styles.inputArea, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        {!campaign.activeCombat && connectedExits.length > 0 && (
+        {!campaign.activeCombat && dbzMudRoom && dbzMudRoom.exits.length > 0 && (
+          <View style={{ gap: 4 }}>
+            <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
+              MUD EXITS · {dbzMudRoom.area.toUpperCase()} (#{dbzMudRoom.vnum})
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              {dbzMudRoom.exits.map((ex, idx) => (
+                <Pressable
+                  key={`${ex.dir}-${ex.toVnum}-${idx}`}
+                  disabled={busy}
+                  onPress={() => submit(`(${ex.dir}) ${ex.toName}`)}
+                  style={[
+                    styles.exitChip,
+                    {
+                      backgroundColor: ex.isShuttle ? theme.accentSoft : theme.bg,
+                      borderColor: ex.isShuttle ? theme.secondary : `${theme.accent}77`,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: ex.isShuttle ? theme.secondary : theme.accent, fontSize: 11, fontWeight: '900' }}>
+                    ({ex.dir})
+                  </Text>
+                  <Text style={{ color: theme.text, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+                    {ex.toName}
+                    {ex.keyword ? ` [${ex.keyword}]` : ''}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {!campaign.activeCombat && !dbzMudRoom && connectedExits.length > 0 && (
           <View style={{ gap: 4 }}>
             <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
               TRAVEL EXITS
