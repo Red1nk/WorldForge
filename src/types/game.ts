@@ -441,7 +441,7 @@ export interface ZoidsActiveBattle {
 }
 
 export interface ZoidsPlayerState {
-  act: 1 | 2 | 3;
+  act: 1 | 2 | 3 | 4;
   pilot_rank: ZoidsLegacyRank;
   rank_points: number;
   debt_remaining: number;
@@ -449,6 +449,8 @@ export interface ZoidsPlayerState {
   visited_rooms: string[];
   quest_flags: string[];
   active_zoid_id: string;
+  owned_zoids?: string[];
+  upgrades?: { armor: number; core: number; weapons: number };
   zoid_hp: number;
   zoid_max_hp: number;
   zoid_en: number;

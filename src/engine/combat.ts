@@ -10,6 +10,9 @@ import { clamp, makeId, pickRandom, randInt } from '../utils/id';
 import { getEffectiveStat, statToModifier } from './dice';
 import { addItemToInventory } from './crafting';
 import { applyDndXpAndLevelUp } from './progression';
+import { CYBERMUD_START_VNUM, getCyberMudRoom } from './cyberMudWorld';
+import { DBZ_MUD_START_VNUM, getMudRoom } from './dbzMudWorld';
+import { getLuminariRoom, LUMINARI_START_VNUM } from './luminariMudWorld';
 import {
   getCyberpunkCombatBonus,
   getDbzCombatBonus,
@@ -32,12 +35,139 @@ export function getArmorRating(character: PlayerCharacter): number {
   return armor;
 }
 
+function matchMobByQuery<T extends { name: string; roomLine: string }>(
+  mobs: T[],
+  query?: string
+): T | null {
+  if (mobs.length === 0) return null;
+  if (!query) return mobs[0];
+  const q = query.toLowerCase();
+  const syn = q
+    .replace(/\binstructor\b/g, 'teacher master')
+    .replace(/\bsensei\b/g, 'teacher master')
+    .replace(/\btrainer\b/g, 'teacher master');
+  const words = syn.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['fight', 'attack', 'spar', 'kill', 'challenge', 'the', 'with'].includes(w));
+  if (words.length > 0) {
+    const scored = mobs
+      .map((m) => {
+        const nameLow = m.name.toLowerCase();
+        const lineLow = m.roomLine.toLowerCase();
+        const score = words.reduce(
+          (s, w) => s + (nameLow.includes(w) ? 3 : lineLow.includes(w) ? 1 : 0),
+          0
+        );
+        return { m, score };
+      })
+      .sort((a, b) => b.score - a.score);
+    if (scored[0].score > 0) return scored[0].m;
+  }
+  return mobs[0];
+}
+
 export function spawnCombatEncounter(
   campaign: CampaignState,
   genre: GenrePack,
-  locationId: string
+  locationId: string,
+  preferredTargetText?: string
 ): ActiveCombat {
   const loc = campaign.locations.find((l) => l.id === locationId) ?? campaign.locations[0];
+
+  // 1-FOR-1 MUD EXACT-MOB ENCOUNTERS (NEVER pick a random Saibamen/mob when real MUD mobs are in the room!)
+  if (campaign.genreId === 'dbz_mud' && campaign.dbzState) {
+    const room = getMudRoom(campaign.dbzState.currentVnum ?? DBZ_MUD_START_VNUM);
+    const nonShop = room.mobs.filter((m) => !m.isShopkeeper);
+    const picked = matchMobByQuery(nonShop.length ? nonShop : room.mobs, preferredTargetText);
+    if (picked) {
+      const plFactor = Math.max(1, Math.log10(Math.max(10, picked.pl)));
+      const maxHp = Math.round(24 + plFactor * 16 + (campaign.character.level - 1) * 8);
+      const atk = Math.round(5 + plFactor * 2.5 + (campaign.character.level - 1) * 1.5);
+      const enemy: CombatEnemy = {
+        id: makeId('foe'),
+        templateId: `dbz_mob_${picked.vnum}`,
+        name: `${picked.name} (PL ${picked.pl.toLocaleString()})`,
+        hp: maxHp,
+        maxHp,
+        attack: atk,
+        defense: Math.round(2 + plFactor),
+        intent: 'Martial Arts Combo',
+        abilities: ['Martial Arts Combo', 'Ki Blast', 'Guard Break'],
+        xpReward: Math.round(35 + plFactor * 18),
+        currencyReward: Math.round(60 + plFactor * 45),
+        lootTable: ['Senzu Bean', 'Weighted Wristbands'],
+      };
+      return {
+        id: makeId('cmb'),
+        round: 1,
+        enemies: [enemy],
+        playerDefending: false,
+        log: [`Combat erupts in ${room.name} (#${room.vnum})! You square off against **${enemy.name}** (${enemy.hp} HP)!`],
+        locationId,
+      };
+    }
+  }
+
+  if (campaign.genreId === 'dark_fantasy' && campaign.fantasyState) {
+    const room = getLuminariRoom(campaign.fantasyState.currentVnum ?? LUMINARI_START_VNUM);
+    const nonShop = room.mobs.filter((m) => !m.isShopkeeper);
+    const picked = matchMobByQuery(nonShop.length ? nonShop : room.mobs, preferredTargetText);
+    if (picked) {
+      const maxHp = Math.round(18 + picked.level * 5);
+      const enemy: CombatEnemy = {
+        id: makeId('foe'),
+        templateId: `lum_mob_${picked.vnum}`,
+        name: `${picked.name} (Lv.${picked.level})`,
+        hp: maxHp,
+        maxHp,
+        attack: Math.round(4 + picked.level * 1.1),
+        defense: Math.round(1 + picked.level * 0.4),
+        intent: 'Weapon Strike',
+        abilities: ['Weapon Strike', 'Power Attack', 'Guard'],
+        xpReward: Math.round(25 + picked.level * 12),
+        currencyReward: Math.round(15 + picked.level * 8),
+        lootTable: ['Healing Potion'],
+      };
+      return {
+        id: makeId('cmb'),
+        round: 1,
+        enemies: [enemy],
+        playerDefending: false,
+        log: [`Combat erupts in ${room.name} (#${room.vnum})! **${enemy.name}** (${enemy.hp} HP) engages you!`],
+        locationId,
+      };
+    }
+  }
+
+  if (campaign.genreId === 'cyberpunk' && campaign.cyberpunkState) {
+    const room = getCyberMudRoom(campaign.cyberpunkState.currentVnum ?? CYBERMUD_START_VNUM);
+    const nonShop = room.mobs.filter((m) => !m.isShopkeeper);
+    const picked = matchMobByQuery(nonShop.length ? nonShop : room.mobs, preferredTargetText);
+    if (picked) {
+      const maxHp = Math.max(22, Math.round(picked.hp * 0.45));
+      const enemy: CombatEnemy = {
+        id: makeId('foe'),
+        templateId: `cyber_mob_${picked.vnum}`,
+        name: picked.name,
+        hp: maxHp,
+        maxHp,
+        attack: Math.round(6 + (campaign.character.level - 1) * 1.4),
+        defense: 3,
+        intent: 'Street Brawl',
+        abilities: ['Street Brawl', 'Pistol Shot', 'Suppressive Fire'],
+        xpReward: 40,
+        currencyReward: 85,
+        lootTable: ['Med-Gel Patch'],
+      };
+      return {
+        id: makeId('cmb'),
+        round: 1,
+        enemies: [enemy],
+        playerDefending: false,
+        log: [`Combat erupts in ${room.name} (#${room.vnum})! **${enemy.name}** (${enemy.hp} HP) squares up!`],
+        locationId,
+      };
+    }
+  }
+
   const eligible = genre.discovery.enemies.filter((e) => e.tier <= Math.max(1, loc.danger));
   const pool = eligible.length > 0 ? eligible : genre.discovery.enemies;
   const count = loc.danger >= 4 && Math.random() < 0.5 ? 2 : 1;

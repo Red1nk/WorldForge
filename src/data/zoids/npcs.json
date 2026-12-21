@@ -1,152 +1,114 @@
 {
   "npcs": {
     "jules_mechanic": {
-      "npc_id": "jules_mechanic",
-      "name": "Jules",
-      "role": "Scrapwater Chief Mechanic",
-      "room_id": "scrapwater_hangar",
+      "npc_id": "jules_mechanic", "name": "Jules", "role": "Scrapwater Chief Mechanic", "room_id": "scrapwater_hangar",
       "dialogue_nodes": [
         {
-          "id": "jules_intro",
-          "excludes_flags": ["met_mechanic"],
-          "text": "Jules wipes grease from her knuckles and taps the debt ledger on the pillar. \"Your Zoid's core is steady, rookie, but Scrapwater Hangar fronted 15,000 Credits to rebuild your frame. Win bouts in the Iron Pit to the northeast or clear Ash Flats bounties to the west, then pay down your tab here.\"",
+          "id": "jules_intro", "excludes_flags": ["met_mechanic"],
+          "text": "Jules wipes grease from her knuckles and taps the ledger. \"Scrapwater fronted 45,000 Credits to rebuild your Zoid, rookie. Win Iron Pit matches (NE), clear Ash Flats raiders (NW) and Elemia Scrapyard (S), and take down Warlord Vex at Red Fang Camp. Upgrade your frame at Voss's Market (E) as you go!\"",
           "set_flags": ["met_mechanic"]
         },
         {
-          "id": "jules_act3",
-          "requires_flags": ["defeated_bio_weapon"],
-          "text": "Jules grins and tosses you a fresh wrench. \"Rank S Champion and you dismantled Black Core's bio-weapon in front of the whole continent. Bay 4 is yours rent-free for life.\""
+          "id": "jules_legend", "requires_flags": ["defeated_omega_saurer"],
+          "text": "Jules whistles in awe. \"You brought down the Omega Death Saurer inside Zoid Eve itself. Every pilot on Planet Zi knows your callsign now.\""
         },
         {
-          "id": "jules_debt_paid",
-          "requires_flags": ["debt_paid"],
-          "text": "Jules checks your armor seals. \"Debt's cleared and you've got Class C clearance. The northern road to Sunken Canyon is open from Central Plaza—watch your Core readings up there.\""
+          "id": "jules_act4", "requires_flags": ["defeated_bio_weapon"],
+          "text": "Jules grins. \"Rank S Iron Circuit Champion! If you're still hungry for the ultimate fight, the sealed passage south of the Finals Ring leads down to the Ancient Zoid Eve Sanctum.\""
+        },
+        {
+          "id": "jules_debt_paid", "requires_flags": ["debt_paid"],
+          "text": "Jules checks your armor seals. \"45,000 Credit debt is cleared! Make sure you've taken down Warlord Vex in Ash Flats and hit Rank C to unlock Sunken Canyon north of Central Plaza.\""
         },
         {
           "id": "jules_default",
-          "text": "Jules pats the hydraulic lift. \"Use 'repair' anytime to top off HP and EN, 'swap zoid' to change chassis, or 'pay debt' once you've earned Credits in the Iron Pit or Ash Flats.\""
+          "text": "Jules pats the lift. \"Use 'repair' anytime, 'swap zoid' to switch unlocked chassis, or 'pay debt' to chip away at your 45,000 Cr hangar tab.\""
         }
       ]
     },
     "voss_broker": {
-      "npc_id": "voss_broker",
-      "name": "Voss",
-      "role": "Salvage Appraiser",
-      "room_id": "scrapwater_market",
+      "npc_id": "voss_broker", "name": "Voss", "role": "Salvage & Upgrade Broker", "room_id": "scrapwater_market",
       "dialogue_nodes": [
         {
           "id": "voss_default",
-          "text": "Voss adjusts his optical loupe. \"Bring me battlefield salvage—Armor Plates, Core Shards, Optical Arrays, or Charged Capacitors. Type 'sell salvage' and I'll pay fair Credits on the spot.\""
+          "text": "Voss adjusts his optical loupe. \"Type 'sell salvage' to cash in parts, 'upgrades' to reinforce your Armor, Core EN, or Weapons, or 'zoids' to buy a stronger Zoid chassis!\""
         }
       ]
     },
     "marcus_liaison": {
-      "npc_id": "marcus_liaison",
-      "name": "Marcus",
-      "role": "ZBC Circuit Liaison",
-      "room_id": "scrapwater_plaza",
+      "npc_id": "marcus_liaison", "name": "Marcus", "role": "ZBC Circuit Liaison", "room_id": "scrapwater_plaza",
       "dialogue_nodes": [
         {
-          "id": "marcus_act2_ready",
-          "requires_flags": ["debt_paid"],
-          "min_rank": "C",
-          "text": "Marcus hands over a canyon transit pass. \"Your Scrapwater debt is settled and your Rank C license is active. Dr. Kessler is waiting north at Sunken Canyon Rim—seismic readings just spiked.\"",
+          "id": "marcus_act2", "requires_flags": ["debt_paid", "defeated_raider_boss"], "min_rank": "C",
+          "text": "Marcus hands you a Class C canyon clearance badge. \"Debt cleared, Red Fang broken, and Rank C earned. Head north to Sunken Canyon Rim and report to Dr. Kessler.\"",
           "set_flags": ["unlocked_canyon"]
         },
         {
           "id": "marcus_default",
-          "text": "Marcus gestures toward the leaderboard. \"Climb from Rank F through D by winning Iron Pit matches (East) and Ash Flats bounties (West). Clear your 15,000 Credit hangar debt and reach Rank C to unlock the northern Sunken Canyon.\""
+          "text": "Marcus points north. \"Sunken Canyon stays sealed until you clear your 45,000 Cr hangar debt, defeat Warlord Vex at Red Fang Raider Camp (West), and earn Pilot Rank C.\""
         }
       ]
     },
     "arena_marshal": {
-      "npc_id": "arena_marshal",
-      "name": "Marshal Ren",
-      "role": "Iron Pit Gate Marshal",
-      "room_id": "iron_pit_gate",
+      "npc_id": "arena_marshal", "name": "Marshal Ren", "role": "Iron Pit Gate Marshal", "room_id": "iron_pit_gate",
       "dialogue_nodes": [
-        {
-          "id": "marshal_default",
-          "text": "Marshal Ren checks your hardpoint locks. \"Step 'enter' onto the Iron Pit floor and type 'fight' to face a ranked opponent. Watch your range—Close, Mid, and Long weapons each hit hardest in their sweet spot.\""
-        }
+        { "id": "marshal_default", "text": "Marshal Ren checks your hardpoints. \"Step 'enter' onto the Iron Pit floor and type 'fight <opponent>' (Molga, Rev Raptor, Gun Sniper, Command Wolf, or Shield Liger). Higher-tier foes pay bigger Credits and Rank Points.\"" }
       ]
     },
     "bounty_officer": {
-      "npc_id": "bounty_officer",
-      "name": "Warden Hale",
-      "role": "Ash Flats Bounty Officer",
-      "room_id": "ash_flats_gate",
+      "npc_id": "bounty_officer", "name": "Warden Hale", "role": "Ash Flats Bounty Officer", "room_id": "ash_flats_gate",
       "dialogue_nodes": [
-        {
-          "id": "hale_cleared",
-          "requires_flags": ["cleared_ash_bounty"],
-          "text": "Warden Hale salutes. \"Convoy lanes are breathing easier thanks to you, pilot. Raider packs still prowl the Badlands to the west if you want extra Credits and salvage.\""
-        },
-        {
-          "id": "hale_default",
-          "text": "Warden Hale points west into the red dust. \"Rogue Rev Raptors and Saber Tigers are hitting fuel haulers in the Ash Flats Badlands. Take one down and the bounty payout is yours.\""
-        }
+        { "id": "hale_done", "requires_flags": ["defeated_raider_boss"], "text": "Warden Hale salutes. \"With Warlord Vex's Saber Tiger Fang wrecked, the Ash Flats convoy lanes are safe again!\"" },
+        { "id": "hale_default", "text": "Warden Hale points west. \"Push through Ash Flats Badlands and Convoy Wreckage all the way to Red Fang Raider Camp. Defeat Warlord Vex's Saber Tiger Fang to clear the frontier bounty!\"" }
       ]
     },
     "dr_kessler": {
-      "npc_id": "dr_kessler",
-      "name": "Dr. Kessler",
-      "role": "Seismic Researcher",
-      "room_id": "sunken_canyon_rim",
+      "npc_id": "dr_kessler", "name": "Dr. Kessler", "role": "Seismic Researcher", "room_id": "sunken_canyon_rim",
       "dialogue_nodes": [
-        {
-          "id": "kessler_after_boss",
-          "requires_flags": ["defeated_canyon_boss"],
-          "text": "Dr. Kessler points east. \"You broke Black Core's canyon relay! They've retreated straight into the Iron Circuit Stadium Concourse to the east with their bio-weapon prototype. Reach Rank A and stop them!\""
-        },
-        {
-          "id": "kessler_after_vault",
-          "requires_flags": ["vault_anomaly_scanned"],
-          "text": "Dr. Kessler studies your scan log. \"Black Core is siphoning Ancient Zoidian Core resonance at their Forward Relay east of the canyon floor! Take out their Geno Saurer commander.\"",
-          "set_flags": ["black_core_exposed"]
-        },
-        {
-          "id": "kessler_default",
-          "text": "Dr. Kessler taps a trembling seismograph. \"Head north down to the Sunken Canyon Floor, then west into the Ancient Zoidian Vault to scan the anomaly at the vault terminal.\""
-        }
+        { "id": "kessler_done", "requires_flags": ["defeated_canyon_boss"], "text": "Dr. Kessler points east. \"You crushed Black Core's canyon relay! Once you hit Rank B, head east to New Helic City — ZBC Plaza to join the Nyx expedition.\"" },
+        { "id": "kessler_ready", "requires_flags": ["vault_anomaly_scanned", "imperial_logs_recovered"], "text": "Dr. Kessler checks both encrypted keys. \"Both canyon codes verified! Black Core's Forward Relay north of the Canyon Floor is now breached—take down their Geno Saurer Commander!\"" },
+        { "id": "kessler_default", "text": "Dr. Kessler taps the seismograph. \"To breach Black Core's northern relay, we need TWO data keys: scan the Ancient Zoidian Vault (West of Canyon Floor) AND recover the Imperial Archive logs (East through Europa Border Outpost).\"" }
       ]
     },
     "vault_terminal": {
-      "npc_id": "vault_terminal",
-      "name": "Ancient Vault Terminal",
-      "role": "Zoidian Sensor Console",
-      "room_id": "ancient_vault_entry",
+      "npc_id": "vault_terminal", "name": "Ancient Vault Terminal", "role": "Zoidian Sensor Console", "room_id": "ancient_vault_entry",
       "dialogue_nodes": [
-        {
-          "id": "vault_scan_done",
-          "requires_flags": ["vault_anomaly_scanned"],
-          "text": "The ancient console glows softly: [RESONANCE LOGGED — SIPHON SIGNAL TRACED EAST TO BLACK CORE FORWARD RELAY.]"
-        },
-        {
-          "id": "vault_scan_first",
-          "excludes_flags": ["vault_anomaly_scanned"],
-          "text": "Your Zoid Core synchronizes with the ancient console! Decrypted telemetry reveals the Black Core syndicate siphoning wild Zoid energy at their Forward Relay east of the canyon floor. (+1,500 Credits research bonus!)",
-          "set_flags": ["vault_anomaly_scanned", "black_core_exposed"],
-          "give_credits": 1500
-        }
+        { "id": "vault_done", "requires_flags": ["vault_anomaly_scanned"], "text": "[VAULT KEY #1 LOGGED — PROCEED EAST TO IMPERIAL ARCHIVE OR NORTH TO BLACK CORE RELAY.]" },
+        { "id": "vault_first", "excludes_flags": ["vault_anomaly_scanned"], "text": "Your Zoid Core syncs with the Ancient Zoidian console! Decrypted Vault Key #1 recovered (+2,500 Credits bonus). Step 'enter' if you dare face the Sub-Vault Guardian!", "set_flags": ["vault_anomaly_scanned"], "give_credits": 2500 }
+      ]
+    },
+    "europa_scout": {
+      "npc_id": "europa_scout", "name": "Scout Rina", "role": "Europa Outpost Recon", "room_id": "europa_border_post",
+      "dialogue_nodes": [
+        { "id": "rina_default", "text": "Scout Rina hands you a coolant canister. \"Black Core Iron Kongs and Lightning Saix units are guarding the Abandoned Imperial Base to the east. Repair here before pushing in!\"" }
+      ]
+    },
+    "imperial_archive": {
+      "npc_id": "imperial_archive", "name": "Imperial Core Archive", "role": "Encrypted Data Terminal", "room_id": "abandoned_imperial_base",
+      "dialogue_nodes": [
+        { "id": "imp_done", "requires_flags": ["imperial_logs_recovered"], "text": "[IMPERIAL KEY #2 LOGGED — BLACK CORE RELAY SECURITY BYPASSED.]" },
+        { "id": "imp_first", "excludes_flags": ["imperial_logs_recovered"], "text": "You crack Black Core's Imperial relay encryption! Vault Key #2 secured (+2,500 Credits). Return to Sunken Canyon Floor and push North into Black Core Forward Relay!", "set_flags": ["imperial_logs_recovered"], "give_credits": 2500 }
+      ]
+    },
+    "commander_herman": {
+      "npc_id": "commander_herman", "name": "Commander Herman", "role": "Helic Republic ZBC Commander", "room_id": "new_helic_plaza",
+      "dialogue_nodes": [
+        { "id": "herman_done", "requires_flags": ["defeated_foundry_boss"], "text": "Commander Herman salutes. \"You destroyed Black Core's Nyx Foundry! Reach Rank A and head south to the Iron Circuit Stadium Concourse for the Finals!\"" },
+        { "id": "herman_default", "text": "Commander Herman points east. \"Upgrade your Zoid at the Republic Outfitter (North) or train at Ultrasaurus HQ (NE), then take the Daras Sea Ferry (East) to Nyx and destroy Black Core's Weapons Foundry!\"" }
+      ]
+    },
+    "chief_outfitter": {
+      "npc_id": "chief_outfitter", "name": "Chief Outfitter", "role": "Republic Heavy Chassis Dealer", "room_id": "republic_outfitter",
+      "dialogue_nodes": [
+        { "id": "outfitter_default", "text": "The Chief Outfitter gestures at the gantry bays. \"Type 'zoids' to inspect heavy Rank C–A chassis (Liger Zero, Blade Liger, Iron Kong, Geno Saurer, Berserk Fury) or 'upgrades' to push your armor and weapons to max tier.\"" }
       ]
     },
     "finals_director": {
-      "npc_id": "finals_director",
-      "name": "Director Vance",
-      "role": "Iron Circuit Finals Director",
-      "room_id": "iron_circuit_concourse",
+      "npc_id": "finals_director", "name": "Director Vance", "role": "Iron Circuit Finals Director", "room_id": "iron_circuit_concourse",
       "dialogue_nodes": [
-        {
-          "id": "director_won",
-          "requires_flags": ["defeated_bio_weapon"],
-          "text": "Director Vance raises your hand toward the roaring crowd. \"The Iron Circuit trophy and Rank S license are officially yours—Planet Zi owes you a debt!\""
-        },
-        {
-          "id": "director_default",
-          "text": "Director Vance grips the railing. \"Black Core's bio-weapon Zoid is tearing up the Finals Ring. Repair here if you need to, then type 'enter' and bring that monster down!\"",
-          "set_flags": ["entered_iron_finals"]
-        }
+        { "id": "director_won", "requires_flags": ["defeated_bio_weapon"], "text": "Director Vance raises the trophy. \"Rank S Champion! Only the ancient Omega Death Saurer deep in Zoid Eve Sanctum remains if you seek true immortality!\"" },
+        { "id": "director_semi", "requires_flags": ["won_semifinals"], "text": "Director Vance points to the main blast doors. \"Semifinals cleared! Repair here, then type 'enter' to face Black Core's Death Stinger Prototype in the Finals Ring!\"" },
+        { "id": "director_default", "text": "Director Vance grips the rail. \"Win the Semifinal Ring to the east first, then 'enter' the Finals Ring to stop Black Core's bio-weapon!\"" }
       ]
     }
   }

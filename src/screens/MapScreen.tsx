@@ -195,9 +195,13 @@ export function MapScreen({
     const curExits = getResolvedZoidsExits(zState);
     const directExit = curExits.find((e) => e.toRoomId === inspected.room_id);
 
+    const minX = Math.min(...allRooms.map((r) => r.gx));
+    const maxX = Math.max(...allRooms.map((r) => r.gx));
+    const minY = Math.min(...allRooms.map((r) => r.gy));
+    const maxY = Math.max(...allRooms.map((r) => r.gy));
     const toSvg = (gx: number, gy: number) => ({
-      x: 170 + gx * 64,
-      y: 235 + gy * 62,
+      x: 34 + ((gx - minX) / Math.max(1, maxX - minX)) * 272,
+      y: 26 + ((gy - minY) / Math.max(1, maxY - minY)) * 240,
     });
 
     const drawn = new Set<string>();

@@ -281,7 +281,8 @@ export type MudDirectCommand =
   | { type: 'list'; shop: ResolvedMudMob }
   | { type: 'buy'; shop: ResolvedMudMob; item: ResolvedMudShopItem }
   | { type: 'sense' }
-  | { type: 'get'; obj: ResolvedMudObj };
+  | { type: 'get'; obj: ResolvedMudObj }
+  | { type: 'fight'; mob: ResolvedMudMob };
 
 export function parseMudDirectCommand(input: string, room: ResolvedMudRoom): MudDirectCommand | null {
   const raw = input.trim();
@@ -339,6 +340,23 @@ export function parseMudDirectCommand(input: string, room: ResolvedMudRoom): Mud
     const q = lower.replace(/^(get|take|pick up)\s+/, '').trim();
     const obj = room.objs.find((o) => o.name.toLowerCase().includes(q));
     if (obj) return { type: 'get', obj };
+  }
+
+  // 6. Direct combat / spar with exact mob in this room (e.g. "fight teacher", "spar instructor", "attack master")
+  if (/\b(fight|attack|spar|kill|challenge|engage)\b/.test(lower) && room.mobs.length > 0) {
+    const syn = lower
+      .replace(/\binstructor\b/g, 'teacher master')
+      .replace(/\bsensei\b/g, 'teacher master')
+      .replace(/\btrainer\b/g, 'teacher master');
+    const words = syn.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !['fight', 'attack', 'spar', 'kill', 'challenge', 'engage', 'the', 'with'].includes(w));
+    const nonShop = room.mobs.filter((m) => !m.isShopkeeper);
+    const pool = nonShop.length > 0 ? nonShop : room.mobs;
+    const matched =
+      (words.length > 0
+        ? pool.find((m) => words.some((w) => m.name.toLowerCase().includes(w))) ??
+          pool.find((m) => words.some((w) => m.roomLine.toLowerCase().includes(w)))
+        : undefined) ?? pool[0];
+    if (matched) return { type: 'fight', mob: matched };
   }
 
   return null;

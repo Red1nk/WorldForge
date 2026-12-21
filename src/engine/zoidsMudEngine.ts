@@ -20,7 +20,7 @@ export interface ZoidsRoomSpec {
   room_id: string;
   name: string;
   zone: string;
-  act: 1 | 2 | 3;
+  act: 1 | 2 | 3 | 4;
   gx: number;
   gy: number;
   description: string;
@@ -62,6 +62,7 @@ export interface ZoidsChassisSpec {
   name: string;
   role: string;
   min_rank: ZoidsLegacyRank;
+  cost?: number;
   hp: number;
   armor: number;
   speed: number;
@@ -99,11 +100,11 @@ export const ZOIDS_TOTAL_ROOMS = Object.keys(ROOMS).length;
 const RANK_ORDER: ZoidsLegacyRank[] = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 const RANK_THRESHOLDS: { rank: ZoidsLegacyRank; pts: number }[] = [
   { rank: 'F', pts: 0 },
-  { rank: 'E', pts: 25 },
-  { rank: 'D', pts: 65 },
-  { rank: 'C', pts: 115 },
-  { rank: 'B', pts: 185 },
-  { rank: 'A', pts: 280 },
+  { rank: 'E', pts: 60 },
+  { rank: 'D', pts: 160 },
+  { rank: 'C', pts: 320 },
+  { rank: 'B', pts: 560 },
+  { rank: 'A', pts: 900 },
 ];
 
 export function rankAtLeast(current: ZoidsLegacyRank, required: ZoidsLegacyRank): boolean {
@@ -140,11 +141,13 @@ export function createInitialZoidsPlayerState(archetypeId: string): ZoidsPlayerS
     act: 1,
     pilot_rank: 'F',
     rank_points: 0,
-    debt_remaining: 15000,
+    debt_remaining: 45000,
     current_room_id: ZOIDS_START_ROOM_ID,
     visited_rooms: [ZOIDS_START_ROOM_ID],
     quest_flags: [],
     active_zoid_id: z.id,
+    owned_zoids: ['command_wolf', 'gun_sniper', 'shadow_fox'],
+    upgrades: { armor: 0, core: 0, weapons: 0 },
     zoid_hp: z.hp,
     zoid_max_hp: z.hp,
     zoid_en: z.en,
@@ -182,10 +185,20 @@ function checkExitUnlock(
       if (!state.quest_flags.includes(fl)) {
         const pretty =
           fl === 'debt_paid'
-            ? 'Pay off the 15,000 Cr Scrapwater Hangar debt first'
-            : fl === 'defeated_canyon_boss'
-              ? 'Defeat the Black Core Geno Saurer Commander in Sunken Canyon first'
-              : `Missing prerequisite: ${fl}`;
+            ? 'Pay off the 45,000 Cr Scrapwater Hangar debt first'
+            : fl === 'defeated_raider_boss'
+              ? 'Defeat Warlord Vex at Red Fang Raider Camp first'
+              : fl === 'defeated_canyon_boss'
+                ? 'Defeat the Black Core Geno Saurer Commander in Sunken Canyon first'
+                : fl === 'defeated_foundry_boss'
+                  ? 'Destroy Black Core’s Geno Breaker at the Nyx Weapons Foundry first'
+                  : fl === 'won_semifinals'
+                    ? 'Win the Iron Circuit Semifinal Ring (East) first'
+                    : fl === 'vault_anomaly_scanned'
+                      ? 'Scan the Ancient Zoidian Vault (Key #1) first'
+                      : fl === 'imperial_logs_recovered'
+                        ? 'Crack the Abandoned Imperial Base Archive (Key #2) first'
+                        : `Missing prerequisite: ${fl}`;
         return { ok: false, reason: pretty };
       }
     }
@@ -304,16 +317,21 @@ function recalcRankAndAct(state: ZoidsPlayerState, badges: DiscoveryEventBadge[]
     }
   }
 
-  if (state.act === 1 && state.quest_flags.includes('debt_paid') && rankAtLeast(state.pilot_rank, 'C')) {
+  if (state.act === 1 && state.quest_flags.includes('debt_paid') && state.quest_flags.includes('defeated_raider_boss') && rankAtLeast(state.pilot_rank, 'C')) {
     state.act = 2;
     if (!state.quest_flags.includes('unlocked_canyon')) state.quest_flags.push('unlocked_canyon');
-    notes.push('ACT II UNLOCKED: Sunken Canyon & Ancient Vaults are now open north of Scrapwater Central Plaza!');
+    notes.push('ACT II UNLOCKED: Sunken Canyon & Europa Ruins are now open north of Scrapwater Central Plaza!');
     badges.push({ type: 'quest', label: 'Act II Unlocked!' });
   }
-  if (state.act === 2 && state.quest_flags.includes('defeated_canyon_boss') && rankAtLeast(state.pilot_rank, 'A')) {
+  if (state.act === 2 && state.quest_flags.includes('defeated_canyon_boss') && rankAtLeast(state.pilot_rank, 'B')) {
     state.act = 3;
-    notes.push('ACT III UNLOCKED: Iron Circuit Stadium Concourse is now open east of Sunken Canyon Rim!');
+    notes.push('ACT III UNLOCKED: New Helic City & Dark Continent Nyx are now open east of Sunken Canyon Rim!');
     badges.push({ type: 'quest', label: 'Act III Unlocked!' });
+  }
+  if (state.act === 3 && state.quest_flags.includes('defeated_foundry_boss') && rankAtLeast(state.pilot_rank, 'A')) {
+    state.act = 4;
+    notes.push('ACT IV UNLOCKED: Iron Circuit Stadium Concourse is now open south of New Helic Plaza!');
+    badges.push({ type: 'quest', label: 'Act IV Unlocked!' });
   }
   return notes;
 }
@@ -436,7 +454,8 @@ export function executeZoidsDeterministicCommand(
       const hit = rollPct < hitChance;
 
       if (hit) {
-        damageDealt = Math.max(6, Math.round(weapon.damage * rangeMult - b.enemyArmor * 0.55));
+        const upgWep = (state.upgrades?.weapons ?? 0) * 6;
+        damageDealt = Math.max(6, Math.round((weapon.damage + upgWep) * rangeMult - b.enemyArmor * 0.55));
         b.enemyHp = Math.max(0, b.enemyHp - damageDealt);
         outcome = b.enemyHp === 0 ? 'victory' : 'hit';
         combatLines.push(
@@ -503,7 +522,8 @@ export function executeZoidsDeterministicCommand(
     // Enemy deterministic counter-turn
     const enemyDist = rangeStepDistance(b.enemyPreferredRange, b.range);
     const enemyMult = enemyDist === 0 ? 1.1 : enemyDist === 1 ? 0.9 : 0.7;
-    let enemyDmg = Math.max(4, Math.round(b.enemyWeaponDamage * enemyMult - zoid.armor * 0.55));
+    const upgArm = (state.upgrades?.armor ?? 0) * 3;
+    let enemyDmg = Math.max(4, Math.round(b.enemyWeaponDamage * enemyMult - (zoid.armor + upgArm) * 0.55));
     if (defending) enemyDmg = Math.max(2, Math.round(enemyDmg * 0.5));
     state.zoid_hp = Math.max(0, state.zoid_hp - enemyDmg);
     b.round += 1;
@@ -791,33 +811,128 @@ export function executeZoidsDeterministicCommand(
     };
   }
 
-  // 8. Swap Zoid Chassis (Scrapwater Hangar)
-  if (/^swap(\s+zoid)?/.test(lower)) {
-    if (!room.services.includes('swap_zoid')) {
+  // 8. Upgrade Shop & Zoid Chassis Dealer (Scrapwater Market / Republic Outfitter)
+  if (/^(upgrades|upgrade)/.test(lower)) {
+    if (!room.services.includes('upgrade_shop')) {
       return {
-        narrative: `Return to **Scrapwater Hangar — Bay 4** to swap your active Zoid chassis.`,
+        narrative: `Visit **Scrapwater Salvage Market** or **Republic Elite Outfitter** to install Zoid upgrades.`,
         badges,
         suggestedActions: getZoidsSuggestions(state),
       };
     }
-    const unlocked = getAllPlayableZoids().filter((z) => rankAtLeast(state.pilot_rank, z.min_rank));
+    if (!state.upgrades) state.upgrades = { armor: 0, core: 0, weapons: 0 };
+    const armCost = (state.upgrades.armor + 1) * 4500;
+    const coreCost = (state.upgrades.core + 1) * 4000;
+    const wepCost = (state.upgrades.weapons + 1) * 5000;
+
+    if (lower === 'upgrades' || lower === 'upgrade') {
+      return {
+        narrative:
+          `**Zoid Upgrade Bay** (Wallet: ${campaign.character.currency.toLocaleString()} Cr)\n\n` +
+          `• **Armor Plating** (Lv.${state.upgrades.armor}/5 -> +3 Armor, +20 Max HP) — ${state.upgrades.armor >= 5 ? 'MAXED' : `${armCost.toLocaleString()} Cr (type "upgrade armor")`}\n` +
+          `• **Core Capacitor** (Lv.${state.upgrades.core}/5 -> +15 Max EN) — ${state.upgrades.core >= 5 ? 'MAXED' : `${coreCost.toLocaleString()} Cr (type "upgrade core")`}\n` +
+          `• **Weapon Calibration** (Lv.${state.upgrades.weapons}/5 -> +6 DMG all hardpoints) — ${state.upgrades.weapons >= 5 ? 'MAXED' : `${wepCost.toLocaleString()} Cr (type "upgrade weapons")`}`,
+        badges,
+        suggestedActions: ['upgrade armor', 'upgrade core', 'upgrade weapons', 'zoids'],
+      };
+    }
+    const target = lower.includes('arm') ? 'armor' : lower.includes('core') ? 'core' : lower.includes('wep') || lower.includes('weapon') ? 'weapons' : null;
+    if (target) {
+      if (state.upgrades[target] >= 5) {
+        return { narrative: `Your **${target}** upgrade is already at maximum tier (Lv.5/5).`, badges, suggestedActions: getZoidsSuggestions(state) };
+      }
+      const cost = target === 'armor' ? armCost : target === 'core' ? coreCost : wepCost;
+      if (campaign.character.currency < cost) {
+        return { narrative: `You need **${cost.toLocaleString()} Cr** for this upgrade (Wallet: ${campaign.character.currency.toLocaleString()} Cr).`, badges, suggestedActions: getZoidsSuggestions(state) };
+      }
+      campaign.character.currency -= cost;
+      state.upgrades[target] += 1;
+      state.zoid_max_hp = zoid.hp + state.upgrades.armor * 20;
+      state.zoid_hp = state.zoid_max_hp;
+      state.zoid_max_en = zoid.en + state.upgrades.core * 15;
+      state.zoid_en = state.zoid_max_en;
+      syncLegacyZoidsHud(campaign, state);
+      badges.push({ type: 'item', label: `Upgraded ${target} Lv.${state.upgrades[target]}` });
+      return {
+        narrative: `Installed **${target.toUpperCase()} Upgrade Lv.${state.upgrades[target]}/5** for ${cost.toLocaleString()} Cr! (HP ${state.zoid_max_hp}, EN ${state.zoid_max_en}, Wallet: ${campaign.character.currency.toLocaleString()} Cr)`,
+        badges,
+        suggestedActions: getZoidsSuggestions(state),
+      };
+    }
+  }
+
+  if (/^(zoids|buy zoid)/.test(lower)) {
+    if (!room.services.includes('zoid_shop')) {
+      return { narrative: `Visit **Scrapwater Salvage Market** or **Republic Elite Outfitter** to browse and buy Zoid chassis.`, badges, suggestedActions: getZoidsSuggestions(state) };
+    }
+    if (!state.owned_zoids) state.owned_zoids = ['command_wolf', 'gun_sniper', 'shadow_fox'];
+    if (lower === 'zoids') {
+      const lines = getAllPlayableZoids().map((z) => {
+        const owned = state.owned_zoids!.includes(z.id);
+        const cost = z.cost ?? 0;
+        return `• **${z.name}** [Rank ${z.min_rank}] — HP ${z.hp}, ARM ${z.armor}, SPD ${z.speed}, EN ${z.en} — ${owned ? 'OWNED' : `${cost.toLocaleString()} Cr (type "buy zoid ${z.name}")`}`;
+      });
+      return {
+        narrative: `**Zoid Chassis Dealer** (Rank ${state.pilot_rank} · Wallet: ${campaign.character.currency.toLocaleString()} Cr)\n\n${lines.join('\n')}`,
+        badges,
+        suggestedActions: ['upgrades', 'sell salvage', 'look'],
+      };
+    }
+    const q = lower.replace(/^buy zoid\s*/, '').trim();
+    const match = getAllPlayableZoids().find((z) => z.name.toLowerCase().includes(q) || z.id.includes(q));
+    if (!match) return { narrative: `Type "zoids" to see available Zoid chassis.`, badges, suggestedActions: ['zoids'] };
+    if (state.owned_zoids.includes(match.id)) return { narrative: `You already own **${match.name}**! Use "swap zoid ${match.name}" in the hangar.`, badges, suggestedActions: ['zoids'] };
+    if (!rankAtLeast(state.pilot_rank, match.min_rank)) {
+      return { narrative: `**${match.name}** requires **Pilot Rank ${match.min_rank}** (your rank: ${state.pilot_rank}).`, badges, suggestedActions: ['zoids'] };
+    }
+    const cost = match.cost ?? 0;
+    if (campaign.character.currency < cost) {
+      return { narrative: `**${match.name}** costs **${cost.toLocaleString()} Cr** (Wallet: ${campaign.character.currency.toLocaleString()} Cr).`, badges, suggestedActions: ['zoids'] };
+    }
+    campaign.character.currency -= cost;
+    state.owned_zoids.push(match.id);
+    state.active_zoid_id = match.id;
+    state.zoid_max_hp = match.hp + (state.upgrades?.armor ?? 0) * 20;
+    state.zoid_hp = state.zoid_max_hp;
+    state.zoid_max_en = match.en + (state.upgrades?.core ?? 0) * 15;
+    state.zoid_en = state.zoid_max_en;
+    syncLegacyZoidsHud(campaign, state);
+    badges.push({ type: 'item', label: `Purchased: ${match.name}!` });
+    return {
+      narrative: `Purchased and deployed **${match.name}** for ${cost.toLocaleString()} Cr! (HP ${state.zoid_max_hp}, ARM ${match.armor + (state.upgrades?.armor ?? 0) * 3}, EN ${state.zoid_max_en})`,
+      badges,
+      suggestedActions: getZoidsSuggestions(state),
+    };
+  }
+
+  // 9. Swap Zoid Chassis (Scrapwater Hangar / New Helic / Concourse)
+  if (/^swap(\s+zoid)?/.test(lower)) {
+    if (!room.services.includes('swap_zoid')) {
+      return {
+        narrative: `Return to **Scrapwater Hangar — Bay 4**, **New Helic ZBC Plaza**, or **Iron Circuit Concourse** to swap your active Zoid chassis.`,
+        badges,
+        suggestedActions: getZoidsSuggestions(state),
+      };
+    }
+    const ownedIds = state.owned_zoids ?? ['command_wolf', 'gun_sniper', 'shadow_fox'];
+    const owned = getAllPlayableZoids().filter((z) => ownedIds.includes(z.id));
     const q = lower.replace(/^swap(\s+zoid)?\s*/, '').trim();
     const target =
-      (q ? unlocked.find((z) => z.name.toLowerCase().includes(q) || z.id.includes(q)) : undefined) ??
-      unlocked[(unlocked.findIndex((z) => z.id === state.active_zoid_id) + 1) % unlocked.length];
+      (q ? owned.find((z) => z.name.toLowerCase().includes(q) || z.id.includes(q)) : undefined) ??
+      owned[(owned.findIndex((z) => z.id === state.active_zoid_id) + 1) % owned.length];
 
     state.active_zoid_id = target.id;
-    state.zoid_max_hp = target.hp;
-    state.zoid_hp = target.hp;
-    state.zoid_max_en = target.en;
-    state.zoid_en = target.en;
+    state.zoid_max_hp = target.hp + (state.upgrades?.armor ?? 0) * 20;
+    state.zoid_hp = state.zoid_max_hp;
+    state.zoid_max_en = target.en + (state.upgrades?.core ?? 0) * 15;
+    state.zoid_en = state.zoid_max_en;
     syncLegacyZoidsHud(campaign, state);
     return {
       narrative:
-        `Bay 4 gantry swaps your active unit to **${target.name}** (${target.role})!\n` +
-        `• Stats: HP ${target.hp} | Armor ${target.armor} | Speed ${target.speed} | EN ${target.en} | Weight Limit ${target.weight_limit}t\n` +
-        `• Hardpoints: ${target.weapons.map((w) => `${w.name} [${w.range}, ${w.damage} DMG]`).join(' · ')}\n` +
-        `• Available at Rank ${state.pilot_rank}: ${unlocked.map((u) => u.name).join(', ')}`,
+        `Gantry swaps your active unit to **${target.name}** (${target.role})!\n` +
+        `• Stats: HP ${state.zoid_max_hp} | Armor ${target.armor + (state.upgrades?.armor ?? 0) * 3} | Speed ${target.speed} | EN ${state.zoid_max_en} | Weight Limit ${target.weight_limit}t\n` +
+        `• Hardpoints: ${target.weapons.map((w) => `${w.name} [${w.range}, ${w.damage + (state.upgrades?.weapons ?? 0) * 6} DMG]`).join(' · ')}\n` +
+        `• Owned Chassis: ${owned.map((u) => u.name).join(', ')}`,
       badges,
       suggestedActions: getZoidsSuggestions(state),
     };

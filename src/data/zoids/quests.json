@@ -2,32 +2,41 @@
   "acts": [
     {
       "act": 1,
-      "title": "Act I: Scrapwater Debt (Ranks F–D)",
-      "summary": "Pay off your 15,000 Credit Scrapwater Hangar debt via Iron Pit arena bouts and Ash Flats bounties, and climb to Rank C.",
+      "title": "Act I: Scrapwater Debt & Red Fang Frontier (Ranks F–D)",
+      "summary": "Pay off your 45,000 Credit Scrapwater Hangar debt via Iron Pit matches, Elemia Scrapyard, and Ash Flats bounties, defeat Warlord Vex at Red Fang Camp, and reach Pilot Rank C.",
       "milestones": [
         { "flag": "met_mechanic", "label": "Speak with Jules in Scrapwater Hangar" },
-        { "flag": "won_first_pit_fight", "label": "Win your first bout in the Iron Pit Arena" },
-        { "flag": "cleared_ash_bounty", "label": "Clear a raider bounty in the Ash Flats Badlands" },
-        { "flag": "debt_paid", "label": "Pay off the 15,000 Credit hangar debt & reach Rank C" }
+        { "flag": "won_first_pit_fight", "label": "Win a sanctioned bout in the Iron Pit Arena" },
+        { "flag": "defeated_raider_boss", "label": "Defeat Warlord Vex's Saber Tiger Fang at Red Fang Camp" },
+        { "flag": "debt_paid", "label": "Pay off the 45,000 Cr hangar debt & reach Rank C" }
       ]
     },
     {
       "act": 2,
-      "title": "Act II: Sunken Canyon & Black Core (Ranks C–B)",
-      "summary": "Enter the Sunken Canyon north of Central Plaza, scan the Ancient Zoidian Vault anomaly, and defeat Black Core's Geno Saurer at the Forward Relay.",
+      "title": "Act II: Sunken Canyon & Europa Ruins (Ranks C–B)",
+      "summary": "Recover both decryption keys from the Ancient Zoidian Vault and Abandoned Imperial Base, then breach Black Core's Forward Relay and defeat their Geno Saurer Commander.",
       "milestones": [
-        { "flag": "vault_anomaly_scanned", "label": "Scan the seismic anomaly at the Ancient Zoidian Vault" },
-        { "flag": "black_core_exposed", "label": "Trace the energy siphon to Black Core's Forward Relay" },
-        { "flag": "defeated_canyon_boss", "label": "Defeat Black Core's Geno Saurer Commander & reach Rank A" }
+        { "flag": "vault_anomaly_scanned", "label": "Scan the Ancient Zoidian Vault (Key #1)" },
+        { "flag": "imperial_logs_recovered", "label": "Crack the Abandoned Imperial Base Archive (Key #2)" },
+        { "flag": "defeated_canyon_boss", "label": "Defeat Black Core's Geno Saurer Commander & reach Rank B" }
       ]
     },
     {
       "act": 3,
-      "title": "Act III: Iron Circuit Finals (Ranks A–S)",
-      "summary": "Enter the Iron Circuit Stadium east of Sunken Canyon Rim and destroy Black Core's bio-weapon Zoid in the Finals Ring.",
+      "title": "Act III: New Helic Republic & Dark Continent Nyx (Ranks B–A)",
+      "summary": "Cross the Daras Sea to the Dark Continent of Nyx, fight through Obsidian Ridge, and destroy Black Core's Geno Breaker at their Weapons Foundry while climbing to Rank A.",
       "milestones": [
-        { "flag": "entered_iron_finals", "label": "Report to Director Vance at Iron Circuit Concourse" },
-        { "flag": "defeated_bio_weapon", "label": "Defeat the Black Core Bio-Weapon Zoid to claim Rank S" }
+        { "flag": "defeated_foundry_boss", "label": "Destroy Black Core's Geno Breaker at Nyx Weapons Foundry" }
+      ]
+    },
+    {
+      "act": 4,
+      "title": "Act IV: Iron Circuit Finals & Zoid Eve (Ranks A–S)",
+      "summary": "Win the Iron Circuit Semifinals, destroy Black Core's Death Stinger Prototype in the Finals Ring for Rank S, and challenge the Omega Death Saurer inside Zoid Eve Sanctum.",
+      "milestones": [
+        { "flag": "won_semifinals", "label": "Win the Iron Circuit Semifinal Ring" },
+        { "flag": "defeated_bio_weapon", "label": "Destroy the Black Core Death Stinger Prototype (Rank S)" },
+        { "flag": "defeated_omega_saurer", "label": "Defeat the Omega Death Saurer in Zoid Eve Sanctum" }
       ]
     }
   ]

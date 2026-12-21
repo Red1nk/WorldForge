@@ -245,7 +245,7 @@ async function main() {
   });
   check(!!zoidsCamp.zoidsState?.mudState, 'Zoids campaign should initialize deterministic mudState');
   check(zoidsCamp.zoidsState!.mudState!.current_room_id === 'scrapwater_hangar', 'Zoids should start at Scrapwater Hangar');
-  check(zoidsCamp.zoidsState!.mudState!.debt_remaining === 15000, 'Zoids should start with 15,000 Cr hangar debt');
+  check(zoidsCamp.zoidsState!.mudState!.debt_remaining === 45000, 'Zoids should start with 45,000 Cr hangar debt');
   zoidsCamp = (
     await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'talk jules', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;

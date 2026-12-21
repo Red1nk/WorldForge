@@ -53,7 +53,8 @@ function advanceTime(campaign: CampaignState, steps = 1): void {
 function applyTurnMutation(
   campaign: CampaignState,
   mutation: TurnMutation,
-  genre: GenrePack
+  genre: GenrePack,
+  playerAction?: string
 ): DiscoveryEventBadge[] {
   const badges: DiscoveryEventBadge[] = [];
   const char = campaign.character;
@@ -278,8 +279,8 @@ function applyTurnMutation(
 
   // Combat Trigger
   if (mutation.triggerCombat && !campaign.activeCombat) {
-    campaign.activeCombat = spawnCombatEncounter(campaign, genre, currentLoc.id);
-    badges.push({ type: 'combat', label: 'Combat Started!' });
+    campaign.activeCombat = spawnCombatEncounter(campaign, genre, currentLoc.id, playerAction);
+    badges.push({ type: 'combat', label: `Combat: ${campaign.activeCombat.enemies[0]?.name ?? 'Started!'}` });
   }
 
   return badges;
@@ -408,6 +409,10 @@ export async function processPlayerTurn(params: {
         );
         mudBadges.push({ type: 'item', label: `Picked up: ${cmd.obj.name}` });
         mudText = `You pick up **${cmd.obj.name}** from ${curMudRoom.name}.`;
+      } else if (cmd.type === 'fight') {
+        next.activeCombat = spawnCombatEncounter(next, genre, currentLoc.id, cmd.mob.name);
+        mudBadges.push({ type: 'combat', label: `Combat: ${cmd.mob.name}` });
+        mudText = `You drop into a fighting stance in **${curMudRoom.name} (#${curMudRoom.vnum})** and challenge **${cmd.mob.name}** (PL ${cmd.mob.pl.toLocaleString()})!\n\nTap the **COMBAT ACTIVE** banner above to fight.`;
       }
 
       next.chronicle.push({
@@ -707,7 +712,7 @@ export async function processPlayerTurn(params: {
   });
 
   // Apply structured world mutations
-  const badges = applyTurnMutation(next, mutation, genre);
+  const badges = applyTurnMutation(next, mutation, genre, playerAction);
 
   next.chronicle.push({
     id: makeId('chr'),
