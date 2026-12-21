@@ -15,6 +15,13 @@ import {
   LUMINARI_START_VNUM,
   LUMINARI_TOTAL_ROOMS,
 } from '../engine/luminariMudWorld';
+import {
+  createInitialZoidsPlayerState,
+  getAllZoidsRooms,
+  getResolvedZoidsExits,
+  getZoidsRoom,
+  ZOIDS_TOTAL_ROOMS,
+} from '../engine/zoidsMudEngine';
 
 export function MapScreen({
   campaign,
@@ -33,7 +40,139 @@ export function MapScreen({
       ? campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM
       : campaign.dbzState?.currentVnum ?? DBZ_MUD_START_VNUM
   );
+  const [selectedZoidsRoomId, setSelectedZoidsRoomId] = useState<string>(
+    campaign.zoidsState?.mudState?.current_room_id ?? 'scrapwater_hangar'
+  );
   const theme = genre.theme;
+
+  // 1-FOR-1 DETERMINISTIC ZOIDS MUD MAP (Evennia/Ranvier Room Graph)
+  if (campaign.genreId === 'zoids') {
+    const zState =
+      campaign.zoidsState?.mudState ?? createInitialZoidsPlayerState(campaign.character.archetypeId);
+    const allRooms = getAllZoidsRooms();
+    const curRoom = getZoidsRoom(zState.current_room_id);
+    const inspected = getZoidsRoom(selectedZoidsRoomId);
+    const curExits = getResolvedZoidsExits(zState);
+    const directExit = curExits.find((e) => e.toRoomId === inspected.room_id);
+
+    const toSvg = (gx: number, gy: number) => ({
+      x: 170 + gx * 64,
+      y: 235 + gy * 62,
+    });
+
+    const drawn = new Set<string>();
+    const edges: { x1: number; y1: number; x2: number; y2: number; key: string }[] = [];
+    for (const r of allRooms) {
+      for (const ex of Object.values(r.exits)) {
+        const other = getZoidsRoom(ex.to);
+        const key = [r.room_id, other.room_id].sort().join(':');
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        const p1 = toSvg(r.gx, r.gy);
+        const p2 = toSvg(other.gx, other.gy);
+        edges.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, key });
+      }
+    }
+
+    return (
+      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: theme.text }]}>
+              Planet Zi — Deterministic MUD Map
+            </Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              Act {zState.act} · Rank {zState.pilot_rank} · {zState.visited_rooms.length}/{ZOIDS_TOTAL_ROOMS} rooms explored
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.mapFrame, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Svg width="100%" height={290} viewBox="0 0 340 290">
+            {edges.map((e) => (
+              <Line key={e.key} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke={theme.border} strokeWidth={2} />
+            ))}
+            {allRooms.map((r) => {
+              const p = toSvg(r.gx, r.gy);
+              const isCur = r.room_id === curRoom.room_id;
+              const isSel = r.room_id === inspected.room_id;
+              const visited = zState.visited_rooms.includes(r.room_id);
+              return (
+                <React.Fragment key={r.room_id}>
+                  <Rect
+                    x={p.x - 27}
+                    y={p.y - 14}
+                    width={54}
+                    height={28}
+                    rx={6}
+                    fill={isCur ? theme.accent : visited ? theme.surfaceElevated : theme.bg}
+                    stroke={isCur ? '#FFFFFF' : isSel ? theme.accent : r.act > zState.act ? theme.danger : theme.border}
+                    strokeWidth={isCur || isSel ? 2.2 : 1.2}
+                    onPress={() => setSelectedZoidsRoomId(r.room_id)}
+                  />
+                  <SvgText
+                    x={p.x}
+                    y={p.y - 1}
+                    fill={isCur ? '#090B10' : theme.text}
+                    fontSize="7"
+                    fontWeight="700"
+                    textAnchor="middle"
+                  >
+                    {r.name.length > 11 ? `${r.name.slice(0, 10)}…` : r.name}
+                  </SvgText>
+                  <SvgText
+                    x={p.x}
+                    y={p.y + 9}
+                    fill={isCur ? '#090B10' : theme.textMuted}
+                    fontSize="6.5"
+                    textAnchor="middle"
+                  >
+                    Act {r.act}
+                    {r.entities.enemies.length ? ' ⚔' : ''}
+                  </SvgText>
+                </React.Fragment>
+              );
+            })}
+          </Svg>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.inspector}>
+          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.cardHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{inspected.name}</Text>
+                <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '700' }}>
+                  {inspected.zone} · Act {inspected.act}
+                </Text>
+              </View>
+              {inspected.room_id === curRoom.room_id && (
+                <Text style={{ color: theme.success, fontSize: 11, fontWeight: '900' }}>YOU ARE HERE</Text>
+              )}
+            </View>
+            <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>{inspected.description}</Text>
+            {directExit && onMudCommand && (
+              <Pressable
+                onPress={() => onMudCommand(`(${directExit.dir}) ${directExit.label}`)}
+                style={{
+                  marginTop: 12,
+                  backgroundColor: directExit.locked ? theme.surfaceElevated : theme.accent,
+                  borderRadius: 10,
+                  paddingVertical: 11,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: directExit.locked ? theme.danger : '#090B10', fontWeight: '900', fontSize: 13 }}>
+                  {directExit.locked
+                    ? `LOCKED: ${directExit.lockReason}`
+                    : `Move (${directExit.dir}) to ${directExit.label}`}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   // 1-FOR-1 MUD ROOM MAP (Dragon Ball Saga MUD & LuminariMUD Fantasy)
   if (campaign.genreId === 'dbz_mud' || campaign.genreId === 'dark_fantasy') {

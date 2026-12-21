@@ -1,0 +1,153 @@
+{
+  "npcs": {
+    "jules_mechanic": {
+      "npc_id": "jules_mechanic",
+      "name": "Jules",
+      "role": "Scrapwater Chief Mechanic",
+      "room_id": "scrapwater_hangar",
+      "dialogue_nodes": [
+        {
+          "id": "jules_intro",
+          "excludes_flags": ["met_mechanic"],
+          "text": "Jules wipes grease from her knuckles and taps the debt ledger on the pillar. \"Your Zoid's core is steady, rookie, but Scrapwater Hangar fronted 15,000 Credits to rebuild your frame. Win bouts in the Iron Pit to the northeast or clear Ash Flats bounties to the west, then pay down your tab here.\"",
+          "set_flags": ["met_mechanic"]
+        },
+        {
+          "id": "jules_act3",
+          "requires_flags": ["defeated_bio_weapon"],
+          "text": "Jules grins and tosses you a fresh wrench. \"Rank S Champion and you dismantled Black Core's bio-weapon in front of the whole continent. Bay 4 is yours rent-free for life.\""
+        },
+        {
+          "id": "jules_debt_paid",
+          "requires_flags": ["debt_paid"],
+          "text": "Jules checks your armor seals. \"Debt's cleared and you've got Class C clearance. The northern road to Sunken Canyon is open from Central Plaza—watch your Core readings up there.\""
+        },
+        {
+          "id": "jules_default",
+          "text": "Jules pats the hydraulic lift. \"Use 'repair' anytime to top off HP and EN, 'swap zoid' to change chassis, or 'pay debt' once you've earned Credits in the Iron Pit or Ash Flats.\""
+        }
+      ]
+    },
+    "voss_broker": {
+      "npc_id": "voss_broker",
+      "name": "Voss",
+      "role": "Salvage Appraiser",
+      "room_id": "scrapwater_market",
+      "dialogue_nodes": [
+        {
+          "id": "voss_default",
+          "text": "Voss adjusts his optical loupe. \"Bring me battlefield salvage—Armor Plates, Core Shards, Optical Arrays, or Charged Capacitors. Type 'sell salvage' and I'll pay fair Credits on the spot.\""
+        }
+      ]
+    },
+    "marcus_liaison": {
+      "npc_id": "marcus_liaison",
+      "name": "Marcus",
+      "role": "ZBC Circuit Liaison",
+      "room_id": "scrapwater_plaza",
+      "dialogue_nodes": [
+        {
+          "id": "marcus_act2_ready",
+          "requires_flags": ["debt_paid"],
+          "min_rank": "C",
+          "text": "Marcus hands over a canyon transit pass. \"Your Scrapwater debt is settled and your Rank C license is active. Dr. Kessler is waiting north at Sunken Canyon Rim—seismic readings just spiked.\"",
+          "set_flags": ["unlocked_canyon"]
+        },
+        {
+          "id": "marcus_default",
+          "text": "Marcus gestures toward the leaderboard. \"Climb from Rank F through D by winning Iron Pit matches (East) and Ash Flats bounties (West). Clear your 15,000 Credit hangar debt and reach Rank C to unlock the northern Sunken Canyon.\""
+        }
+      ]
+    },
+    "arena_marshal": {
+      "npc_id": "arena_marshal",
+      "name": "Marshal Ren",
+      "role": "Iron Pit Gate Marshal",
+      "room_id": "iron_pit_gate",
+      "dialogue_nodes": [
+        {
+          "id": "marshal_default",
+          "text": "Marshal Ren checks your hardpoint locks. \"Step 'enter' onto the Iron Pit floor and type 'fight' to face a ranked opponent. Watch your range—Close, Mid, and Long weapons each hit hardest in their sweet spot.\""
+        }
+      ]
+    },
+    "bounty_officer": {
+      "npc_id": "bounty_officer",
+      "name": "Warden Hale",
+      "role": "Ash Flats Bounty Officer",
+      "room_id": "ash_flats_gate",
+      "dialogue_nodes": [
+        {
+          "id": "hale_cleared",
+          "requires_flags": ["cleared_ash_bounty"],
+          "text": "Warden Hale salutes. \"Convoy lanes are breathing easier thanks to you, pilot. Raider packs still prowl the Badlands to the west if you want extra Credits and salvage.\""
+        },
+        {
+          "id": "hale_default",
+          "text": "Warden Hale points west into the red dust. \"Rogue Rev Raptors and Saber Tigers are hitting fuel haulers in the Ash Flats Badlands. Take one down and the bounty payout is yours.\""
+        }
+      ]
+    },
+    "dr_kessler": {
+      "npc_id": "dr_kessler",
+      "name": "Dr. Kessler",
+      "role": "Seismic Researcher",
+      "room_id": "sunken_canyon_rim",
+      "dialogue_nodes": [
+        {
+          "id": "kessler_after_boss",
+          "requires_flags": ["defeated_canyon_boss"],
+          "text": "Dr. Kessler points east. \"You broke Black Core's canyon relay! They've retreated straight into the Iron Circuit Stadium Concourse to the east with their bio-weapon prototype. Reach Rank A and stop them!\""
+        },
+        {
+          "id": "kessler_after_vault",
+          "requires_flags": ["vault_anomaly_scanned"],
+          "text": "Dr. Kessler studies your scan log. \"Black Core is siphoning Ancient Zoidian Core resonance at their Forward Relay east of the canyon floor! Take out their Geno Saurer commander.\"",
+          "set_flags": ["black_core_exposed"]
+        },
+        {
+          "id": "kessler_default",
+          "text": "Dr. Kessler taps a trembling seismograph. \"Head north down to the Sunken Canyon Floor, then west into the Ancient Zoidian Vault to scan the anomaly at the vault terminal.\""
+        }
+      ]
+    },
+    "vault_terminal": {
+      "npc_id": "vault_terminal",
+      "name": "Ancient Vault Terminal",
+      "role": "Zoidian Sensor Console",
+      "room_id": "ancient_vault_entry",
+      "dialogue_nodes": [
+        {
+          "id": "vault_scan_done",
+          "requires_flags": ["vault_anomaly_scanned"],
+          "text": "The ancient console glows softly: [RESONANCE LOGGED — SIPHON SIGNAL TRACED EAST TO BLACK CORE FORWARD RELAY.]"
+        },
+        {
+          "id": "vault_scan_first",
+          "excludes_flags": ["vault_anomaly_scanned"],
+          "text": "Your Zoid Core synchronizes with the ancient console! Decrypted telemetry reveals the Black Core syndicate siphoning wild Zoid energy at their Forward Relay east of the canyon floor. (+1,500 Credits research bonus!)",
+          "set_flags": ["vault_anomaly_scanned", "black_core_exposed"],
+          "give_credits": 1500
+        }
+      ]
+    },
+    "finals_director": {
+      "npc_id": "finals_director",
+      "name": "Director Vance",
+      "role": "Iron Circuit Finals Director",
+      "room_id": "iron_circuit_concourse",
+      "dialogue_nodes": [
+        {
+          "id": "director_won",
+          "requires_flags": ["defeated_bio_weapon"],
+          "text": "Director Vance raises your hand toward the roaring crowd. \"The Iron Circuit trophy and Rank S license are officially yours—Planet Zi owes you a debt!\""
+        },
+        {
+          "id": "director_default",
+          "text": "Director Vance grips the railing. \"Black Core's bio-weapon Zoid is tearing up the Finals Ring. Repair here if you need to, then type 'enter' and bring that monster down!\"",
+          "set_flags": ["entered_iron_finals"]
+        }
+      ]
+    }
+  }
+}

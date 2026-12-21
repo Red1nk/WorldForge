@@ -27,6 +27,12 @@ import {
   getLuminariSuggestions,
   LUMINARI_START_VNUM,
 } from './luminariMudWorld';
+import {
+  createInitialZoidsPlayerState,
+  formatZoidsRoom,
+  getZoidsRoom,
+  getZoidsSuggestions,
+} from './zoidsMudEngine';
 import { seedGenreModuleState } from './genreModules';
 import { STARTING_BLUEPRINTS } from './worldBlueprints';
 
@@ -290,10 +296,10 @@ export function seedInitialCampaign(params: {
     locations.push(nbLoc);
   }
 
-  // Pick a randomized safe starting location from the world (except dbz_mud & dark_fantasy, which start 1-for-1 at their exact MUD start VNUMs)
+  // Pick a randomized safe starting location from the world (except dbz_mud, dark_fantasy & zoids, which start 1-for-1 at their exact MUD start rooms)
   const safeStarts = locations.filter((l) => l.danger <= 2 && l.state !== 'rumored');
   const chosenStart =
-    genre.id === 'dbz_mud' || genre.id === 'dark_fantasy'
+    genre.id === 'dbz_mud' || genre.id === 'dark_fantasy' || genre.id === 'zoids'
       ? startLoc
       : safeStarts.length > 0
         ? pickRandom(safeStarts)
@@ -303,6 +309,8 @@ export function seedInitialCampaign(params: {
 
   const startMudRoom = genre.id === 'dbz_mud' ? getMudRoom(DBZ_MUD_START_VNUM) : null;
   const startLumRoom = genre.id === 'dark_fantasy' ? getLuminariRoom(LUMINARI_START_VNUM) : null;
+  const startZoidsState = genre.id === 'zoids' ? createInitialZoidsPlayerState(character.archetypeId) : null;
+  const startZoidsRoom = startZoidsState ? getZoidsRoom(startZoidsState.current_room_id) : null;
   if (startMudRoom) {
     chosenStart.name = startMudRoom.name;
     chosenStart.region = startMudRoom.area;
@@ -311,6 +319,10 @@ export function seedInitialCampaign(params: {
     chosenStart.name = startLumRoom.name;
     chosenStart.region = startLumRoom.area;
     chosenStart.description = startLumRoom.desc;
+  } else if (startZoidsRoom) {
+    chosenStart.name = startZoidsRoom.name;
+    chosenStart.region = startZoidsRoom.zone;
+    chosenStart.description = startZoidsRoom.description;
   }
 
   // Seed factions
@@ -373,7 +385,9 @@ export function seedInitialCampaign(params: {
     ? formatExactMudRoom(startMudRoom, true)
     : startLumRoom
       ? formatExactLuminariRoom(startLumRoom)
-      : chosenStart.id === startLoc.id
+      : startZoidsState
+        ? formatZoidsRoom(startZoidsState)
+        : chosenStart.id === startLoc.id
       ? genre.id === 'custom' && customGenreConfig?.worldPremise
         ? `${customGenreConfig.worldPremise}\n\n${bp.openingNarrative}`
         : bp.openingNarrative
@@ -421,7 +435,9 @@ export function seedInitialCampaign(params: {
           ? getMudRoomSuggestions(startMudRoom)
           : startLumRoom
             ? getLuminariSuggestions(startLumRoom)
-            : [...bp.openingSuggestions],
+            : startZoidsState
+              ? getZoidsSuggestions(startZoidsState)
+              : [...bp.openingSuggestions],
         timestamp: now,
       },
     ],

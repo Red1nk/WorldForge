@@ -423,6 +423,42 @@ export type ZoidsRank = 'C' | 'B' | 'A' | 'S';
 export type ZoidsArmorTier = 'None' | 'Light' | 'Standard' | 'Enhanced' | 'Heavy' | 'Maxis' | 'Polarity';
 export type ZoidsOrganoidType = 'none' | 'standard' | 'integrated';
 
+export type ZoidsLegacyRank = 'F' | 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
+export type ZoidsRangeState = 'Close' | 'Mid' | 'Long';
+
+export interface ZoidsActiveBattle {
+  enemyId: string;
+  enemyName: string;
+  enemyHp: number;
+  enemyMaxHp: number;
+  enemyArmor: number;
+  enemySpeed: number;
+  enemyPreferredRange: ZoidsRangeState;
+  enemyWeaponName: string;
+  enemyWeaponDamage: number;
+  range: ZoidsRangeState;
+  round: number;
+}
+
+export interface ZoidsPlayerState {
+  act: 1 | 2 | 3;
+  pilot_rank: ZoidsLegacyRank;
+  rank_points: number;
+  debt_remaining: number;
+  current_room_id: string;
+  visited_rooms: string[];
+  quest_flags: string[];
+  active_zoid_id: string;
+  zoid_hp: number;
+  zoid_max_hp: number;
+  zoid_en: number;
+  zoid_max_en: number;
+  salvage_inventory: Record<string, { count: number; unit_value: number }>;
+  arena_wins: number;
+  bounties_cleared: number;
+  active_battle: ZoidsActiveBattle | null;
+}
+
 export interface ZoidsZiState {
   commissionRank: ZoidsRank;
   arenaWins: number; // Wins in current ZBC class (20W C->B, 30W B->A, Royal Cup A->S)
@@ -441,6 +477,7 @@ export interface ZoidsZiState {
   organoidName: string;
   organoidMerged: boolean;
   cpcCharge: number; // 0..3
+  mudState?: ZoidsPlayerState; // Deterministic Evennia/Ranvier state machine
 }
 
 export interface StoryArc {

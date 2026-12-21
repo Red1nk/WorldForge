@@ -16,6 +16,7 @@ import {
 import { clamp, pickRandom, randInt } from '../utils/id';
 import { DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { LUMINARI_START_VNUM } from './luminariMudWorld';
+import { createInitialZoidsPlayerState } from './zoidsMudEngine';
 import { getCompassDirection } from './worldBlueprints';
 
 const FORM_MULTIPLIERS: Record<string, number> = {
@@ -300,6 +301,7 @@ export function seedGenreModuleState(campaign: CampaignState): void {
         : pickRandom(['Zeke', 'Shadow', 'Ambient', 'Pulse', 'Specular']),
       organoidMerged: false,
       cpcCharge: 0,
+      mudState: createInitialZoidsPlayerState(campaign.character.archetypeId),
     };
     campaign.zoidsState = zoids;
   }

@@ -243,33 +243,32 @@ async function main() {
       raceId: ancientZoidian.id,
     }),
   });
-  check(!!zoidsCamp.zoidsState && zoidsCamp.zoidsState.organoidBonded, 'Ancient Zoidian should start Organoid-bonded');
-  check(zoidsCamp.zoidsState!.commissionRank === 'C', 'New pilot should start in ZBC Class C');
-  check(zoidsCamp.zoidsState!.zoidName === 'Liger Zero' && zoidsCamp.zoidsState!.zoidPotential === 20, 'Liger Zero should seed with Potential 20');
-  check(zoidsCamp.locations.length === 10, 'Planet Zi Delpoi map should have 10 interconnected rooms');
+  check(!!zoidsCamp.zoidsState?.mudState, 'Zoids campaign should initialize deterministic mudState');
+  check(zoidsCamp.zoidsState!.mudState!.current_room_id === 'scrapwater_hangar', 'Zoids should start at Scrapwater Hangar');
+  check(zoidsCamp.zoidsState!.mudState!.debt_remaining === 15000, 'Zoids should start with 15,000 Cr hangar debt');
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Swap CAS armor to Schneider', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'talk jules', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(zoidsCamp.zoidsState!.activeCas === 'Schneider', 'Should swap to CAS: Schneider');
+  check(zoidsCamp.zoidsState!.mudState!.quest_flags.includes('met_mechanic'), 'Talking to Jules should set met_mechanic flag');
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Activate Organoid Merge', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'n', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(zoidsCamp.zoidsState!.organoidMerged === true, 'Organoid should merge');
-  zoidsCamp.zoidsState!.systemFrozen = true;
+  check(zoidsCamp.zoidsState!.mudState!.current_room_id === 'scrapwater_plaza', 'Moving N from Hangar must deterministically reach Central Plaza');
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Use Zoid Tool Kit for field repair', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'n', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(!zoidsCamp.zoidsState!.systemFrozen, 'Zoid Tool Kit repair should clear System Freeze');
-  zoidsCamp.character.level = 3;
+  check(zoidsCamp.zoidsState!.mudState!.current_room_id === 'scrapwater_plaza', 'Sunken Canyon must remain locked until Rank C + debt_paid');
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Trigger Zoid Evolution Energy Cocoon', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'e', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(zoidsCamp.zoidsState!.zoidEvolutionStage === 2 && zoidsCamp.zoidsState!.zoidPotential === 23, 'Energy Cocoon should evolve Zoid to Stage 2 (+3 Potential)');
   zoidsCamp = (
-    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'Enter ZBC Class C Sanctioned Match', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'enter', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
   ).campaign;
-  check(zoidsCamp.activeCombat !== null, 'ZBC match should trigger sanctioned Judge Android combat');
-  console.log(`✓ Zoids Planet Zi RPG module verified (${zoidsCamp.zoidsState!.zoidName} Stg ${zoidsCamp.zoidsState!.zoidEvolutionStage}, ZBC Class ${zoidsCamp.zoidsState!.commissionRank}, 10 Planet Zi rooms)`);
+  zoidsCamp = (
+    await processPlayerTurn({ campaign: zoidsCamp, playerAction: 'fight', genre: zoidsPack, settings: DEFAULT_AI_SETTINGS })
+  ).campaign;
+  check(zoidsCamp.zoidsState!.mudState!.active_battle !== null, 'Fight command in Iron Pit must start deterministic Zoids Legacy battle');
+  console.log(`✓ Zoids Deterministic MUD engine verified (Act ${zoidsCamp.zoidsState!.mudState!.act}, Rank ${zoidsCamp.zoidsState!.mudState!.pilot_rank}, Debt ${zoidsCamp.zoidsState!.mudState!.debt_remaining} Cr, 13 static rooms)`);
 
   // 11. Cyberpunk RED Module (2045 Night City, Role Ability, SP Ablation Repair, Luck, Humanity)
   const cpPack = GENRE_PACKS.find((g) => g.id === 'cyberpunk')!;

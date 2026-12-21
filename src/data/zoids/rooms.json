@@ -1,0 +1,247 @@
+{
+  "start_room_id": "scrapwater_hangar",
+  "rooms": {
+    "scrapwater_hangar": {
+      "room_id": "scrapwater_hangar",
+      "name": "Scrapwater Hangar — Bay 4",
+      "zone": "Scrapwater Outpost",
+      "act": 1,
+      "gx": 0,
+      "gy": 0,
+      "description": "Corrugated blast doors groan against the desert wind. Overhead cranes hold hydraulic slings above Bay 4, where your Zoid rests on oil-stained concrete. A glowing debt ledger bolted beside the catwalk tracks what you still owe the hangar.",
+      "exits": {
+        "n": { "to": "scrapwater_plaza", "label": "Scrapwater Central Plaza" },
+        "e": { "to": "scrapwater_market", "label": "Scrapwater Salvage Market" }
+      },
+      "entities": {
+        "npcs": ["jules_mechanic"],
+        "enemies": []
+      },
+      "services": ["repair", "pay_debt", "swap_zoid"]
+    },
+    "scrapwater_market": {
+      "room_id": "scrapwater_market",
+      "name": "Scrapwater Salvage Market",
+      "zone": "Scrapwater Outpost",
+      "act": 1,
+      "gx": 1,
+      "gy": 0,
+      "description": "Canvas awnings flap over crates of stripped Zoid armor plates, optical sensors, and spare energy capacitors. Scavengers haggle loudly over salvage weights while parts dealers appraise fresh battle scrap.",
+      "exits": {
+        "w": { "to": "scrapwater_hangar", "label": "Scrapwater Hangar — Bay 4" },
+        "n": { "to": "iron_pit_gate", "label": "Iron Pit Registration Gate" }
+      },
+      "entities": {
+        "npcs": ["voss_broker"],
+        "enemies": []
+      },
+      "services": ["sell_salvage"]
+    },
+    "scrapwater_plaza": {
+      "room_id": "scrapwater_plaza",
+      "name": "Scrapwater Central Plaza",
+      "zone": "Scrapwater Outpost",
+      "act": 1,
+      "gx": 0,
+      "gy": -1,
+      "description": "Wide sun-baked tarmac links the hangar district to the Iron Pit arena in the east and the Ash Flats frontier gate to the west. A holographic Iron Circuit leaderboard flickers above the central pylon.",
+      "exits": {
+        "s": { "to": "scrapwater_hangar", "label": "Scrapwater Hangar — Bay 4" },
+        "e": { "to": "iron_pit_gate", "label": "Iron Pit Registration Gate" },
+        "w": { "to": "ash_flats_gate", "label": "Ash Flats Frontier Gate" },
+        "n": {
+          "to": "sunken_canyon_rim",
+          "label": "Sunken Canyon Rim",
+          "requires": { "min_rank": "C", "flags": ["debt_paid"] }
+        }
+      },
+      "entities": {
+        "npcs": ["marcus_liaison"],
+        "enemies": []
+      },
+      "services": []
+    },
+    "iron_pit_gate": {
+      "room_id": "iron_pit_gate",
+      "name": "Iron Pit Registration Gate",
+      "zone": "Iron Pit Arena",
+      "act": 1,
+      "gx": 1,
+      "gy": -1,
+      "description": "Floodlights illuminate the steel tunnel leading down into the Iron Pit. Arena marshals inspect cockpit transponders and check weapon hardpoint weight limits before clearing pilots for sanctioned bouts.",
+      "exits": {
+        "w": { "to": "scrapwater_plaza", "label": "Scrapwater Central Plaza" },
+        "s": { "to": "scrapwater_market", "label": "Scrapwater Salvage Market" },
+        "enter": { "to": "iron_pit_floor", "label": "Iron Pit Arena Floor" }
+      },
+      "entities": {
+        "npcs": ["arena_marshal"],
+        "enemies": []
+      },
+      "services": []
+    },
+    "iron_pit_floor": {
+      "room_id": "iron_pit_floor",
+      "name": "Iron Pit Arena Floor",
+      "zone": "Iron Pit Arena",
+      "act": 1,
+      "gx": 2,
+      "gy": -1,
+      "description": "A scarred circular dust bowl ringed by reinforced blast walls and tiered bleachers. Boundary pylons hum with yellow Judge energy—every sanctioned bout here pays hard Credits and Rank standing.",
+      "exits": {
+        "out": { "to": "iron_pit_gate", "label": "Iron Pit Registration Gate" }
+      },
+      "entities": {
+        "npcs": [],
+        "enemies": ["pit_molga", "pit_rev_raptor", "pit_gun_sniper"]
+      },
+      "services": ["arena"]
+    },
+    "ash_flats_gate": {
+      "room_id": "ash_flats_gate",
+      "name": "Ash Flats Frontier Gate",
+      "zone": "Ash Flats",
+      "act": 1,
+      "gx": -1,
+      "gy": -1,
+      "description": "The perimeter checkpoint west of Scrapwater. Red dust whips across the concrete apron as freight convoys wait for escort pilots to clear rogue raiders from the flats.",
+      "exits": {
+        "e": { "to": "scrapwater_plaza", "label": "Scrapwater Central Plaza" },
+        "w": { "to": "ash_flats_badlands", "label": "Ash Flats Badlands" }
+      },
+      "entities": {
+        "npcs": ["bounty_officer"],
+        "enemies": []
+      },
+      "services": []
+    },
+    "ash_flats_badlands": {
+      "room_id": "ash_flats_badlands",
+      "name": "Ash Flats Badlands",
+      "zone": "Ash Flats",
+      "act": 1,
+      "gx": -2,
+      "gy": -1,
+      "description": "Jagged basalt ridges and rusted transport hulks cut across the crimson dunes. Unregistered raider Zoids stalk the convoy lanes, waiting to ambush freighters carrying core fuel.",
+      "exits": {
+        "e": { "to": "ash_flats_gate", "label": "Ash Flats Frontier Gate" }
+      },
+      "entities": {
+        "npcs": [],
+        "enemies": ["raider_rev_raptor", "raider_saber_tiger"]
+      },
+      "services": ["bounty"]
+    },
+    "sunken_canyon_rim": {
+      "room_id": "sunken_canyon_rim",
+      "name": "Sunken Canyon Rim",
+      "zone": "Sunken Canyon",
+      "act": 2,
+      "gx": 0,
+      "gy": -2,
+      "description": "Sheer red sandstone cliffs drop into a mist-choked gorge north of Scrapwater. Seismic sensors bolted to the overlook flash amber—deep low-frequency tremors pulse from beneath the canyon floor.",
+      "exits": {
+        "s": { "to": "scrapwater_plaza", "label": "Scrapwater Central Plaza" },
+        "n": { "to": "sunken_canyon_floor", "label": "Sunken Canyon Floor" },
+        "e": {
+          "to": "iron_circuit_concourse",
+          "label": "Iron Circuit Stadium Concourse",
+          "requires": { "min_rank": "A", "flags": ["defeated_canyon_boss"] }
+        }
+      },
+      "entities": {
+        "npcs": ["dr_kessler"],
+        "enemies": []
+      },
+      "services": []
+    },
+    "sunken_canyon_floor": {
+      "room_id": "sunken_canyon_floor",
+      "name": "Sunken Canyon Floor",
+      "zone": "Sunken Canyon",
+      "act": 2,
+      "gx": 0,
+      "gy": -3,
+      "description": "Towering canyon walls block half the sky. Fresh heavy-claw tracks score the shale floor, and encrypted Black Core signal relays blink from narrow rock ledges.",
+      "exits": {
+        "s": { "to": "sunken_canyon_rim", "label": "Sunken Canyon Rim" },
+        "w": { "to": "ancient_vault_entry", "label": "Ancient Zoidian Vault" },
+        "e": { "to": "black_core_relay", "label": "Black Core Forward Relay" }
+      },
+      "entities": {
+        "npcs": [],
+        "enemies": ["bc_red_horn", "bc_iron_kong"]
+      },
+      "services": []
+    },
+    "ancient_vault_entry": {
+      "room_id": "ancient_vault_entry",
+      "name": "Ancient Zoidian Vault",
+      "zone": "Sunken Canyon",
+      "act": 2,
+      "gx": -1,
+      "gy": -3,
+      "description": "Weathered metallic arches from the Ancient Zoidian era frame a cracked blast bulkhead. Your Zoid Core hums in resonant harmony with the seismic beacon buried inside the chamber.",
+      "exits": {
+        "e": { "to": "sunken_canyon_floor", "label": "Sunken Canyon Floor" }
+      },
+      "entities": {
+        "npcs": ["vault_terminal"],
+        "enemies": []
+      },
+      "services": []
+    },
+    "black_core_relay": {
+      "room_id": "black_core_relay",
+      "name": "Black Core Forward Relay",
+      "zone": "Sunken Canyon",
+      "act": 2,
+      "gx": 1,
+      "gy": -3,
+      "description": "A camouflaged syndicate bunker jammed between two canyon spires. High-voltage cables feed a blackened mobile command rig guarded by an elite Black Core Geno Saurer.",
+      "exits": {
+        "w": { "to": "sunken_canyon_floor", "label": "Sunken Canyon Floor" }
+      },
+      "entities": {
+        "npcs": [],
+        "enemies": ["bc_geno_saurer"]
+      },
+      "services": []
+    },
+    "iron_circuit_concourse": {
+      "room_id": "iron_circuit_concourse",
+      "name": "Iron Circuit Stadium Concourse",
+      "zone": "Iron Circuit Finals",
+      "act": 3,
+      "gx": 1,
+      "gy": -2,
+      "description": "Banner-draped steel gantries tower above the grand Iron Circuit staging bay. Cameras and ZBC officials swarm the deck, but emergency klaxons warn that Black Core has hijacked the Finals Arena.",
+      "exits": {
+        "w": { "to": "sunken_canyon_rim", "label": "Sunken Canyon Rim" },
+        "enter": { "to": "iron_circuit_finals_ring", "label": "Iron Circuit Finals Ring" }
+      },
+      "entities": {
+        "npcs": ["finals_director"],
+        "enemies": []
+      },
+      "services": ["repair"]
+    },
+    "iron_circuit_finals_ring": {
+      "room_id": "iron_circuit_finals_ring",
+      "name": "Iron Circuit Finals Ring",
+      "zone": "Iron Circuit Finals",
+      "act": 3,
+      "gx": 2,
+      "gy": -2,
+      "description": "The massive championship dome crackles with crimson static. Standing at center ring—its jagged carapace venting violet bio-energy—is the Black Core syndicate's illegal bio-weapon Zoid.",
+      "exits": {
+        "out": { "to": "iron_circuit_concourse", "label": "Iron Circuit Stadium Concourse" }
+      },
+      "entities": {
+        "npcs": [],
+        "enemies": ["bc_bio_weapon"]
+      },
+      "services": ["finals"]
+    }
+  }
+}

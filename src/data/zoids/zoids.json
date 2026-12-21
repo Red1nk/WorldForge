@@ -1,0 +1,254 @@
+{
+  "playable_zoids": {
+    "command_wolf": {
+      "id": "command_wolf",
+      "name": "Command Wolf",
+      "role": "Balanced Reconnaissance Striker",
+      "min_rank": "F",
+      "hp": 140,
+      "armor": 14,
+      "speed": 18,
+      "en": 80,
+      "weight_limit": 45,
+      "weapons": [
+        { "id": "strike_claws", "name": "Electron Bite Fangs", "range": "Close", "damage": 34, "en_cost": 6, "accuracy": 92, "weight": 8 },
+        { "id": "twin_beam", "name": "Twin 50mm Beam Cannon", "range": "Mid", "damage": 42, "en_cost": 14, "accuracy": 86, "weight": 16 },
+        { "id": "long_rifle", "name": "Long-Range Sniper Rifle", "range": "Long", "damage": 38, "en_cost": 16, "accuracy": 84, "weight": 14 }
+      ]
+    },
+    "shadow_fox": {
+      "id": "shadow_fox",
+      "name": "Shadow Fox",
+      "role": "High-Speed Stealth & Optical Striker",
+      "min_rank": "F",
+      "hp": 135,
+      "armor": 13,
+      "speed": 24,
+      "en": 90,
+      "weight_limit": 42,
+      "weapons": [
+        { "id": "laser_claws", "name": "Strike Laser Claws", "range": "Close", "damage": 38, "en_cost": 8, "accuracy": 95, "weight": 8 },
+        { "id": "vulcan_30", "name": "30mm AZ Vulcan Pod", "range": "Mid", "damage": 44, "en_cost": 14, "accuracy": 90, "weight": 14 },
+        { "id": "tail_net", "name": "Tail Electromagnetic Net", "range": "Long", "damage": 32, "en_cost": 12, "accuracy": 88, "weight": 10 }
+      ]
+    },
+    "liger_zero": {
+      "id": "liger_zero",
+      "name": "Liger Zero",
+      "role": "CAS Close-Combat Apex Feline",
+      "min_rank": "E",
+      "hp": 185,
+      "armor": 18,
+      "speed": 22,
+      "en": 100,
+      "weight_limit": 60,
+      "weapons": [
+        { "id": "strike_laser_claw", "name": "Strike Laser Claw", "range": "Close", "damage": 56, "en_cost": 14, "accuracy": 93, "weight": 12 },
+        { "id": "az_shock_cannon", "name": "AZ 208mm Shock Cannon", "range": "Mid", "damage": 48, "en_cost": 16, "accuracy": 85, "weight": 18 },
+        { "id": "tail_vulcan", "name": "Dual Tail Vulcan", "range": "Long", "damage": 34, "en_cost": 10, "accuracy": 86, "weight": 10 }
+      ]
+    },
+    "blade_liger": {
+      "id": "blade_liger",
+      "name": "Blade Liger",
+      "role": "High-Velocity Laser Blade Duelist",
+      "min_rank": "C",
+      "hp": 230,
+      "armor": 22,
+      "speed": 25,
+      "en": 120,
+      "weight_limit": 68,
+      "weapons": [
+        { "id": "dual_laser_blades", "name": "Dual Laser Blades", "range": "Close", "damage": 74, "en_cost": 18, "accuracy": 94, "weight": 16 },
+        { "id": "pulse_laser", "name": "AZ Pulse Laser Gun", "range": "Mid", "damage": 54, "en_cost": 16, "accuracy": 88, "weight": 18 },
+        { "id": "shock_cannon", "name": "Booster Shock Cannon", "range": "Long", "damage": 46, "en_cost": 16, "accuracy": 84, "weight": 14 }
+      ]
+    },
+    "gun_sniper": {
+      "id": "gun_sniper",
+      "name": "Gun Sniper",
+      "role": "Long-Range Precision Artillery",
+      "min_rank": "F",
+      "hp": 125,
+      "armor": 12,
+      "speed": 17,
+      "en": 95,
+      "weight_limit": 40,
+      "weapons": [
+        { "id": "raptor_claws", "name": "Beam Claws", "range": "Close", "damage": 26, "en_cost": 6, "accuracy": 88, "weight": 6 },
+        { "id": "arm_missiles", "name": "8-Shot Micro-Missile Pod", "range": "Mid", "damage": 40, "en_cost": 14, "accuracy": 88, "weight": 12 },
+        { "id": "tail_sniper", "name": "AZ 144mm Sniper Rifle", "range": "Long", "damage": 54, "en_cost": 16, "accuracy": 92, "weight": 16 }
+      ]
+    }
+  },
+  "enemies": {
+    "pit_molga": {
+      "id": "pit_molga",
+      "name": "Iron Pit Molga",
+      "rank": "F",
+      "hp": 95,
+      "armor": 10,
+      "speed": 10,
+      "en": 50,
+      "preferred_range": "Mid",
+      "weapon_name": "20mm Autocannon",
+      "weapon_damage": 22,
+      "credits_reward": 3200,
+      "rank_points": 25,
+      "on_defeat_flag": "won_first_pit_fight",
+      "salvage_table": [
+        { "item": "Molga Armor Plate", "value": 900, "chance": 1.0 },
+        { "item": "Hydraulic Actuator", "value": 650, "chance": 0.65 }
+      ]
+    },
+    "pit_rev_raptor": {
+      "id": "pit_rev_raptor",
+      "name": "Iron Pit Rev Raptor",
+      "rank": "E",
+      "hp": 125,
+      "armor": 12,
+      "speed": 18,
+      "en": 65,
+      "preferred_range": "Close",
+      "weapon_name": "Hyper Counter Scythes",
+      "weapon_damage": 29,
+      "credits_reward": 4500,
+      "rank_points": 35,
+      "on_defeat_flag": "won_first_pit_fight",
+      "salvage_table": [
+        { "item": "Counter Scythe Alloy", "value": 1200, "chance": 1.0 },
+        { "item": "Zoid Core Shard", "value": 1500, "chance": 0.5 }
+      ]
+    },
+    "pit_gun_sniper": {
+      "id": "pit_gun_sniper",
+      "name": "Iron Pit Gun Sniper",
+      "rank": "D",
+      "hp": 145,
+      "armor": 14,
+      "speed": 17,
+      "en": 75,
+      "preferred_range": "Long",
+      "weapon_name": "AZ 144mm Sniper Rifle",
+      "weapon_damage": 35,
+      "credits_reward": 6000,
+      "rank_points": 45,
+      "on_defeat_flag": "won_first_pit_fight",
+      "salvage_table": [
+        { "item": "Optical Targeting Array", "value": 1800, "chance": 1.0 },
+        { "item": "Sniper Barrel Coil", "value": 1400, "chance": 0.6 }
+      ]
+    },
+    "raider_rev_raptor": {
+      "id": "raider_rev_raptor",
+      "name": "Ash Flats Raider Rev Raptor",
+      "rank": "E",
+      "hp": 130,
+      "armor": 12,
+      "speed": 17,
+      "en": 60,
+      "preferred_range": "Close",
+      "weapon_name": "Rusted Counter Scythes",
+      "weapon_damage": 28,
+      "credits_reward": 4800,
+      "rank_points": 35,
+      "on_defeat_flag": "cleared_ash_bounty",
+      "salvage_table": [
+        { "item": "Raider Transponder", "value": 1400, "chance": 1.0 },
+        { "item": "Counter Scythe Alloy", "value": 1100, "chance": 0.6 }
+      ]
+    },
+    "raider_saber_tiger": {
+      "id": "raider_saber_tiger",
+      "name": "Ash Flats Saber Tiger",
+      "rank": "D",
+      "hp": 165,
+      "armor": 16,
+      "speed": 19,
+      "en": 80,
+      "preferred_range": "Close",
+      "weapon_name": "Killer Saber Fangs",
+      "weapon_damage": 38,
+      "credits_reward": 6800,
+      "rank_points": 50,
+      "on_defeat_flag": "cleared_ash_bounty",
+      "salvage_table": [
+        { "item": "Saber Tiger Core Shard", "value": 2200, "chance": 1.0 },
+        { "item": "Thermal Cooling Fin", "value": 1300, "chance": 0.7 }
+      ]
+    },
+    "bc_red_horn": {
+      "id": "bc_red_horn",
+      "name": "Black Core Red Horn",
+      "rank": "C",
+      "hp": 210,
+      "armor": 22,
+      "speed": 13,
+      "en": 90,
+      "preferred_range": "Mid",
+      "weapon_name": "80mm Surface-to-Air Beam Gun",
+      "weapon_damage": 44,
+      "credits_reward": 8000,
+      "rank_points": 60,
+      "salvage_table": [
+        { "item": "Heavy Horn Plate", "value": 2600, "chance": 1.0 },
+        { "item": "Black Core Relay Chip", "value": 2100, "chance": 0.75 }
+      ]
+    },
+    "bc_iron_kong": {
+      "id": "bc_iron_kong",
+      "name": "Black Core Iron Kong",
+      "rank": "B",
+      "hp": 250,
+      "armor": 24,
+      "speed": 15,
+      "en": 105,
+      "preferred_range": "Mid",
+      "weapon_name": "6-Tube Shoulder Missile Pod",
+      "weapon_damage": 52,
+      "credits_reward": 9500,
+      "rank_points": 75,
+      "salvage_table": [
+        { "item": "Kong Servo Piston", "value": 3000, "chance": 1.0 },
+        { "item": "Charged Capacitor", "value": 2500, "chance": 0.75 }
+      ]
+    },
+    "bc_geno_saurer": {
+      "id": "bc_geno_saurer",
+      "name": "Black Core Geno Saurer Commander",
+      "rank": "B",
+      "hp": 295,
+      "armor": 24,
+      "speed": 20,
+      "en": 130,
+      "preferred_range": "Long",
+      "weapon_name": "Charged Particle Cannon",
+      "weapon_damage": 64,
+      "credits_reward": 14000,
+      "rank_points": 110,
+      "on_defeat_flag": "defeated_canyon_boss",
+      "salvage_table": [
+        { "item": "CPC Focusing Lens", "value": 4800, "chance": 1.0 },
+        { "item": "Black Core Encryption Key", "value": 3500, "chance": 1.0 }
+      ]
+    },
+    "bc_bio_weapon": {
+      "id": "bc_bio_weapon",
+      "name": "Black Core Bio-Weapon (Death Stinger Prototype)",
+      "rank": "S",
+      "hp": 380,
+      "armor": 28,
+      "speed": 22,
+      "en": 160,
+      "preferred_range": "Mid",
+      "weapon_name": "Hyper Charged Particle Cannon",
+      "weapon_damage": 74,
+      "credits_reward": 25000,
+      "rank_points": 200,
+      "on_defeat_flag": "defeated_bio_weapon",
+      "salvage_table": [
+        { "item": "Purified Ancient Zoid Core", "value": 12000, "chance": 1.0 }
+      ]
+    }
+  }
+}

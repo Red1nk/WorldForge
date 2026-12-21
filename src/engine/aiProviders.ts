@@ -19,6 +19,7 @@ import {
 } from './genreModules';
 import { buildDbzMudPromptContext, DBZ_MUD_START_VNUM } from './dbzMudWorld';
 import { buildLuminariPromptContext, LUMINARI_START_VNUM } from './luminariMudWorld';
+import { ZoidsFlavorPayload } from './zoidsMudEngine';
 import { getCompassDirection } from './worldBlueprints';
 
 function buildSystemPrompt(
@@ -692,10 +693,11 @@ export async function generateDynamicOpening(params: {
   settings: AISettings;
 }): Promise<{ narrative: string; suggestedActions: string[]; newNpc?: TurnMutation['newNpcs'] } | null> {
   const { campaign, genre, settings } = params;
-  // DBZ MUD & LuminariMUD Fantasy use exact 1-for-1 verbatim MUD start rooms on Turn 1
+  // DBZ MUD, LuminariMUD Fantasy & Deterministic Zoids MUD use exact 1-for-1 start rooms on Turn 1
   if (
     campaign.genreId === 'dbz_mud' ||
     campaign.genreId === 'dark_fantasy' ||
+    campaign.genreId === 'zoids' ||
     settings.provider === 'offline_oracle' ||
     settings.provider === 'on_device_gguf'
   ) {
@@ -771,6 +773,57 @@ Write a fresh, unhurried opening scene in JSON.`,
       suggestedActions: mut.suggestedActions.slice(0, 3),
       newNpc: mut.newNpcs,
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Strictly READ-ONLY Zoids Combat Flavor Narrator.
+ * Receives immutable deterministic combat JSON and returns at most 2 sentences of Zoids-anime narration.
+ * NEVER alters stats, inventory, rooms, or quest flags.
+ */
+export async function narrateZoidsFlavor(
+  settings: AISettings,
+  payload: ZoidsFlavorPayload
+): Promise<string | null> {
+  if (settings.provider === 'offline_oracle' || settings.provider === 'on_device_gguf') return null;
+
+  const sys =
+    'You are a read-only Zoids anime combat narrator. Write EXACTLY 2 punchy sentences describing ONLY the combat JSON given. Never invent new rooms, NPCs, items, or alter any numbers. Output valid JSON: {"narrative":"..."}';
+  const msg: ChatTurnMessage[] = [{ role: 'user', content: JSON.stringify(payload) }];
+
+  try {
+    let mut: TurnMutation | null = null;
+    if (settings.provider === 'gemini_free' && settings.geminiApiKey.trim()) {
+      mut = await callGeminiFree(settings, sys, msg);
+    } else if (settings.provider === 'groq_free' && settings.groqApiKey.trim()) {
+      mut = await callOpenAICompatible(
+        'https://api.groq.com/openai/v1/chat/completions',
+        settings.groqApiKey,
+        settings.groqModel || 'qwen/qwen3.8-27b',
+        sys,
+        msg
+      );
+    } else if (settings.provider === 'openrouter' && settings.openRouterApiKey.trim()) {
+      mut = await callOpenAICompatible(
+        'https://openrouter.ai/api/v1/chat/completions',
+        settings.openRouterApiKey,
+        settings.openRouterModel || 'openrouter/free',
+        sys,
+        msg,
+        { 'HTTP-Referer': 'https://github.com/Red1nk/WorldForge', 'X-Title': 'WorldForge RPG' }
+      );
+    } else if (settings.provider === 'lan_ollama' && settings.lanBaseUrl.trim()) {
+      mut = await callOpenAICompatible(
+        settings.lanBaseUrl.trim(),
+        '',
+        settings.lanModel || 'qwen3:8b',
+        sys,
+        msg
+      );
+    }
+    return mut?.narrative?.trim() || null;
   } catch {
     return null;
   }

@@ -1,0 +1,34 @@
+{
+  "acts": [
+    {
+      "act": 1,
+      "title": "Act I: Scrapwater Debt (Ranks F–D)",
+      "summary": "Pay off your 15,000 Credit Scrapwater Hangar debt via Iron Pit arena bouts and Ash Flats bounties, and climb to Rank C.",
+      "milestones": [
+        { "flag": "met_mechanic", "label": "Speak with Jules in Scrapwater Hangar" },
+        { "flag": "won_first_pit_fight", "label": "Win your first bout in the Iron Pit Arena" },
+        { "flag": "cleared_ash_bounty", "label": "Clear a raider bounty in the Ash Flats Badlands" },
+        { "flag": "debt_paid", "label": "Pay off the 15,000 Credit hangar debt & reach Rank C" }
+      ]
+    },
+    {
+      "act": 2,
+      "title": "Act II: Sunken Canyon & Black Core (Ranks C–B)",
+      "summary": "Enter the Sunken Canyon north of Central Plaza, scan the Ancient Zoidian Vault anomaly, and defeat Black Core's Geno Saurer at the Forward Relay.",
+      "milestones": [
+        { "flag": "vault_anomaly_scanned", "label": "Scan the seismic anomaly at the Ancient Zoidian Vault" },
+        { "flag": "black_core_exposed", "label": "Trace the energy siphon to Black Core's Forward Relay" },
+        { "flag": "defeated_canyon_boss", "label": "Defeat Black Core's Geno Saurer Commander & reach Rank A" }
+      ]
+    },
+    {
+      "act": 3,
+      "title": "Act III: Iron Circuit Finals (Ranks A–S)",
+      "summary": "Enter the Iron Circuit Stadium east of Sunken Canyon Rim and destroy Black Core's bio-weapon Zoid in the Finals Ring.",
+      "milestones": [
+        { "flag": "entered_iron_finals", "label": "Report to Director Vance at Iron Circuit Concourse" },
+        { "flag": "defeated_bio_weapon", "label": "Defeat the Black Core Bio-Weapon Zoid to claim Rank S" }
+      ]
+    }
+  ]
+}

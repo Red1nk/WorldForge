@@ -17,6 +17,13 @@ import { DiscoveryBadgeChip, ResourceBar } from '../components/ResourceBar';
 import { getDndTierName, getEffectiveDbzPowerLevel } from '../engine/genreModules';
 import { DBZ_MUD_START_VNUM, DBZ_MUD_TOTAL_ROOMS, getMudRoom } from '../engine/dbzMudWorld';
 import { getLuminariRoom, LUMINARI_START_VNUM, LUMINARI_TOTAL_ROOMS } from '../engine/luminariMudWorld';
+import {
+  createInitialZoidsPlayerState,
+  getResolvedZoidsExits,
+  getZoidsChassis,
+  getZoidsRoom,
+  ZOIDS_TOTAL_ROOMS,
+} from '../engine/zoidsMudEngine';
 import { getCompassDirection } from '../engine/worldBlueprints';
 
 function RollCard({ roll, theme }: { roll: DiceRollResult; theme: GenrePack['theme'] }) {
@@ -109,16 +116,22 @@ export function PlayScreen({
     campaign.genreId === 'dark_fantasy'
       ? getLuminariRoom(campaign.fantasyState?.currentVnum ?? LUMINARI_START_VNUM)
       : null;
+  const zoidsMudState =
+    campaign.genreId === 'zoids'
+      ? campaign.zoidsState?.mudState ?? createInitialZoidsPlayerState(campaign.character.archetypeId)
+      : null;
+  const zoidsMudRoom = zoidsMudState ? getZoidsRoom(zoidsMudState.current_room_id) : null;
+  const zoidsChassis = zoidsMudState ? getZoidsChassis(zoidsMudState.active_zoid_id) : null;
   const activeMudMeta = dbzMudRoom
     ? {
         name: dbzMudRoom.name,
         area: dbzMudRoom.area,
-        vnum: dbzMudRoom.vnum,
+        vnum: `#${dbzMudRoom.vnum}`,
         visitedCount: campaign.dbzState?.visitedVnums?.length ?? 1,
         totalRooms: DBZ_MUD_TOTAL_ROOMS,
         exits: dbzMudRoom.exits.map((e) => ({
           dir: e.dir,
-          toVnum: e.toVnum,
+          toVnum: String(e.toVnum),
           toName: e.toName,
           keyword: e.keyword,
           isSpecial: Boolean(e.isShuttle),
@@ -128,18 +141,35 @@ export function PlayScreen({
       ? {
           name: lumMudRoom.name,
           area: lumMudRoom.area,
-          vnum: lumMudRoom.vnum,
+          vnum: `#${lumMudRoom.vnum}`,
           visitedCount: campaign.fantasyState?.visitedVnums?.length ?? 1,
           totalRooms: LUMINARI_TOTAL_ROOMS,
           exits: lumMudRoom.exits.map((e) => ({
             dir: e.dir,
-            toVnum: e.toVnum,
+            toVnum: String(e.toVnum),
             toName: e.toName,
             keyword: e.keyword,
             isSpecial: Boolean(e.isPortal),
           })),
         }
-      : null;
+      : zoidsMudState && zoidsMudRoom
+        ? {
+            name: zoidsMudRoom.name,
+            area: zoidsMudRoom.zone,
+            vnum: `Act ${zoidsMudState.act}`,
+            visitedCount: zoidsMudState.visited_rooms.length,
+            totalRooms: ZOIDS_TOTAL_ROOMS,
+            exits: zoidsMudState.active_battle
+              ? []
+              : getResolvedZoidsExits(zoidsMudState).map((e) => ({
+                  dir: e.dir,
+                  toVnum: e.toRoomId,
+                  toName: e.locked ? `${e.label} [LOCKED]` : e.label,
+                  keyword: undefined,
+                  isSpecial: e.locked,
+                })),
+          }
+        : null;
   const connectedExits = currentLoc.connectedIds
     .map((id) => campaign.locations.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l));
@@ -180,7 +210,7 @@ export function PlayScreen({
             </Text>
             <Text style={[styles.locMeta, { color: theme.textMuted }]} numberOfLines={1}>
               {activeMudMeta
-                ? `${activeMudMeta.area} · #${activeMudMeta.vnum} · ${activeMudMeta.visitedCount}/${activeMudMeta.totalRooms} rooms · ${char.currency} ${genre.currencyName}`
+                ? `${activeMudMeta.area} · ${activeMudMeta.vnum} · ${activeMudMeta.visitedCount}/${activeMudMeta.totalRooms} rooms · ${char.currency} ${genre.currencyName}`
                 : `Day ${campaign.day} · ${campaign.timeOfDay} · Turn ${campaign.turn} · ${char.currency} ${genre.currencyName}`}
             </Text>
           </View>
@@ -434,61 +464,114 @@ export function PlayScreen({
           </View>
         )}
 
-        {campaign.zoidsState && (
+        {campaign.zoidsState && zoidsMudState && zoidsChassis && (
           <View style={[styles.moduleStrip, { backgroundColor: theme.bg, borderColor: `${theme.accent}55` }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '900' }}>
-                ZBC CLASS {campaign.zoidsState.commissionRank} ({campaign.zoidsState.arenaWins}
-                {campaign.zoidsState.commissionRank === 'C'
-                  ? '/20W'
-                  : campaign.zoidsState.commissionRank === 'B'
-                    ? '/30W'
-                    : 'W'}
-                ) · {campaign.zoidsState.pilotPoints} Pts
-                {campaign.zoidsState.commissionRank === 'A' ? ` · Cup ${campaign.zoidsState.royalCupFiles}/5` : ''}
+                ACT {zoidsMudState.act} · RANK {zoidsMudState.pilot_rank} ({zoidsMudState.rank_points} Pts)
+                {zoidsMudState.debt_remaining > 0
+                  ? ` · DEBT: ${zoidsMudState.debt_remaining.toLocaleString()} Cr`
+                  : ' · DEBT PAID'}
               </Text>
-              <Text style={{ color: campaign.zoidsState.systemFrozen ? theme.danger : theme.secondary, fontSize: 11, fontWeight: '800' }}>
-                {campaign.zoidsState.systemFrozen
-                  ? 'SYSTEM FROZEN!'
-                  : `${campaign.zoidsState.zoidName} (Stg ${campaign.zoidsState.zoidEvolutionStage}) · ${campaign.zoidsState.activeCas}`}
+              <Text style={{ color: theme.secondary, fontSize: 11, fontWeight: '800' }}>
+                {zoidsChassis.name} · ARM {zoidsChassis.armor} · SPD {zoidsChassis.speed}
               </Text>
             </View>
-            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit(`Enter ZBC Class ${campaign.zoidsState?.commissionRank} Sanctioned Match`)}
-                style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.accent }]}>ZBC Match</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Swap CAS armor')}
-                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.text }]}>Swap CAS</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() =>
-                  submit(
-                    campaign.zoidsState?.organoidBonded
-                      ? 'Activate Organoid Merge'
-                      : 'Search ancient ruins for an Organoid'
-                  )
-                }
-                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.secondary }]}>Organoid</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy || !!campaign.activeCombat}
-                onPress={() => submit('Use Zoid Tool Kit for field repair and vent heat')}
-                style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-              >
-                <Text style={[styles.modBtnText, { color: theme.success }]}>Repair</Text>
-              </Pressable>
-            </View>
+            {zoidsMudState.active_battle ? (
+              <View style={{ gap: 6, marginTop: 6 }}>
+                <Text style={{ color: theme.danger, fontSize: 11, fontWeight: '900' }}>
+                  VS {zoidsMudState.active_battle.enemyName} · HP {zoidsMudState.active_battle.enemyHp}/{zoidsMudState.active_battle.enemyMaxHp} · RANGE: {zoidsMudState.active_battle.range.toUpperCase()}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {zoidsChassis.weapons.map((w) => (
+                    <Pressable
+                      key={w.id}
+                      disabled={busy}
+                      onPress={() => submit(`fire ${w.name}`)}
+                      style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                    >
+                      <Text style={[styles.modBtnText, { color: theme.accent }]}>
+                        {w.name} ({w.range}/{w.en_cost}EN)
+                      </Text>
+                    </Pressable>
+                  ))}
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('advance')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.text }]}>Advance</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('retreat')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.text }]}>Retreat</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('defend')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.success }]}>Defend (+EN)</Text>
+                  </Pressable>
+                </ScrollView>
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+                <Pressable
+                  disabled={busy}
+                  onPress={() => submit('look')}
+                  style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.text }]}>Look</Text>
+                </Pressable>
+                <Pressable
+                  disabled={busy}
+                  onPress={() => submit('quests')}
+                  style={[styles.modBtn, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]}
+                >
+                  <Text style={[styles.modBtnText, { color: theme.accent }]}>Quests</Text>
+                </Pressable>
+                {zoidsMudRoom?.services.includes('repair') && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('repair')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.success }]}>Repair</Text>
+                  </Pressable>
+                )}
+                {zoidsMudRoom?.services.includes('swap_zoid') && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('swap zoid')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.secondary }]}>Swap Zoid</Text>
+                  </Pressable>
+                )}
+                {zoidsMudRoom?.services.includes('sell_salvage') && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('sell salvage')}
+                    style={[styles.modBtn, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.success }]}>Sell Salvage</Text>
+                  </Pressable>
+                )}
+                {zoidsMudRoom?.entities.enemies.length ? (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => submit('fight')}
+                    style={[styles.modBtn, { backgroundColor: `${theme.danger}25`, borderColor: theme.danger }]}
+                  >
+                    <Text style={[styles.modBtnText, { color: theme.danger }]}>Fight!</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
           </View>
         )}
 
@@ -615,7 +698,7 @@ export function PlayScreen({
         {!campaign.activeCombat && activeMudMeta && activeMudMeta.exits.length > 0 && (
           <View style={{ gap: 4 }}>
             <Text style={{ color: theme.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>
-              MUD EXITS · {activeMudMeta.area.toUpperCase()} (#{activeMudMeta.vnum})
+              MUD EXITS · {activeMudMeta.area.toUpperCase()} ({activeMudMeta.vnum})
             </Text>
             <ScrollView
               horizontal

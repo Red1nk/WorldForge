@@ -6,7 +6,7 @@ import {
   TurnMutation,
 } from '../types/game';
 import { clamp, makeId, pickRandom } from '../utils/id';
-import { generateTurnMutation } from './aiProviders';
+import { generateTurnMutation, narrateZoidsFlavor } from './aiProviders';
 import { applyXpAndLevelUp, spawnCombatEncounter } from './combat';
 import { addItemToInventory } from './crafting';
 import { actionRequiresDiceRoll, inferStatForAction, rollSkillCheck } from './dice';
@@ -30,6 +30,7 @@ import {
   LUMINARI_START_VNUM,
   parseLuminariDirectCommand,
 } from './luminariMudWorld';
+import { executeZoidsDeterministicCommand } from './zoidsMudEngine';
 import { getGmPersona } from './personas';
 
 const TIME_SLOTS: CampaignState['timeOfDay'][] = ['Dawn', 'Day', 'Dusk', 'Night'];
@@ -518,6 +519,32 @@ export async function processPlayerTurn(params: {
       next.updatedAt = Date.now();
       return { campaign: next };
     }
+  }
+
+  // 100% DETERMINISTIC ZOIDS STATE MACHINE (Evennia / RanvierMUD + Zoids Legacy)
+  // Zero free-form LLM world mutations; optional read-only AI flavor text on combat turns only.
+  if (next.genreId === 'zoids' && next.zoidsState) {
+    const zRes = executeZoidsDeterministicCommand(next, playerAction);
+    let finalNarrative = zRes.narrative;
+    if (zRes.flavorPayload && settings.provider !== 'offline_oracle' && settings.provider !== 'on_device_gguf') {
+      const flavor = await narrateZoidsFlavor(settings, zRes.flavorPayload);
+      if (flavor) {
+        finalNarrative = `${flavor}\n\n${zRes.narrative}`;
+      }
+    }
+    next.chronicle.push({
+      id: makeId('chr'),
+      turn: next.turn,
+      day: next.day,
+      role: 'gm',
+      text: finalNarrative,
+      badges: zRes.badges.length ? zRes.badges : undefined,
+      suggestedActions: zRes.suggestedActions,
+      timestamp: Date.now(),
+    });
+    if (next.chronicle.length > 80) next.chronicle = next.chronicle.slice(-80);
+    next.updatedAt = Date.now();
+    return { campaign: next };
   }
 
   // Only roll dice when the action is genuinely risky, contested, or uncertain (true tabletop DM pacing)
